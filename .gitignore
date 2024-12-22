@@ -6,11 +6,11 @@
 /TACO-master.zip
 /yolov8n.pt
 /yolov8x-cls.pt
-/__pycache_
+/__pycache__
 /data/images/
 /data/train/
 /data/val/
 /data/test/
 /first run terminal results.txt
 /Obsolete/
-*.txt
+/training_log.txt
