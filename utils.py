@@ -128,8 +128,12 @@ def copy_files(filename_list, image_dest, label_dest):
     with open(filename_list, 'r') as f:
         for line in f:
             jpg_file, txt_file = line.strip().split()
-            jpg_source = os.path.join('data', jpg_file)
-            txt_source = os.path.join('data', txt_file)
+            jpg_source = jpg_source.replace('/','\\')
+            txt_source = txt_source.replace('/','\\')
+            head, sep, jpg_file_name = jpg_source.split('\\')
+            head, sep, txt_file_name = txt_source.split('\\')
+            # jpg_source = os.path.join('data', jpg_source)
+            # txt_source = os.path.join('data', txt_source)
             jpg_destination = os.path.join(image_dest, jpg_file)
             txt_destination = os.path.join(label_dest, txt_file)
 

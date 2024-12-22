@@ -4,34 +4,15 @@ from ultralytics import YOLO
 import json
 import logging
 import os
-import split_dataset as split
+import utils
 import shutil
 from pathlib import Path
 import sys
 import yaml
 import numpy as np
 
-def copy_files(filename_list, image_dest, label_dest):
-    with open(filename_list, 'r') as f:
-        for line in f:
-            jpg_source, txt_source = line.strip().split()
-            jpg_source = jpg_source.replace('/','\\')
-            txt_source = txt_source.replace('/','\\')
-            head, sep, jpg_file_name = jpg_source.split('\\')
-            head, sep, txt_file_name = txt_source.split('\\')
-            # jpg_source = os.path.join('data', jpg_source)
-            # txt_source = os.path.join('data', txt_source)
-            jpg_destination = os.path.join(image_dest, jpg_file_name)
-            txt_destination = os.path.join(label_dest, txt_file_name)
 
-            try:
-                shutil.copy2(jpg_source, jpg_destination)
-                shutil.copy2(txt_source, txt_destination)
-                # print(f"Copied {jpg_source} to {jpg_destination} and {txt_source} to {txt_destination}")
-            except FileNotFoundError:
-                print(f"Error: File not found: {jpg_source} or {txt_source}")
-            except Exception as e:
-                print(f"An error occurred: {e}")
+
 
 path = r"C:\CodeProjects\Trash Detection\data"
 
