@@ -1,36 +1,5 @@
 # Trash Collection - Detection
 
-This is a build inspired by the following Project:
-
-<p align="center">
-<img src="https://raw.githubusercontent.com/wiki/pedropro/TACO/images/logonav.png" width="25%"/>
-</p>
-
-TACO is a growing image dataset of waste in the wild. It contains images of litter taken under
-diverse environments: woods, roads and beaches. These images are manually labeled and segmented
-according to a hierarchical taxonomy to train and evaluate object detection algorithms. Currently,
-images are hosted on Flickr and we have a server that is collecting more images and
-annotations @ [tacodataset.org](http://tacodataset.org)
-
-
-<div align="center">
-  <div class="column">
-    <img src="https://raw.githubusercontent.com/wiki/pedropro/TACO/images/1.png" width="17%" hspace="3">
-    <img src="https://raw.githubusercontent.com/wiki/pedropro/TACO/images/2.png" width="17%" hspace="3">
-    <img src="https://raw.githubusercontent.com/wiki/pedropro/TACO/images/3.png" width="17%" hspace="3">
-    <img src="https://raw.githubusercontent.com/wiki/pedropro/TACO/images/4.png" width="17%" hspace="3">
-    <img src="https://raw.githubusercontent.com/wiki/pedropro/TACO/images/5.png" width="17%" hspace="3">
-  </div>
-</div>
-</br>
-
-For convenience, annotations are provided in COCO format. Check the metadata here:
-http://cocodataset.org/#format-data
-
-For more details check their (https://pedropro.github.io/ and https://seomis.cc/) paper: https://arxiv.org/abs/2003.06975
-
-
-# The Story
 So this is... a mess.
 The premise is summed to one line - 
 I want to pick up trash I see while hiking, and I want drones to help me do it so it will be faster.
@@ -64,3 +33,34 @@ This is basically my TO-DO List:
 5. Download weights and make sure they infer correctly on test images.
 6. Move on to the next phase - Detecting & Classifying trash in videos.
 7. Move on to the next piece of this total project - Analizing drone videos and mapping trash unto a map.
+
+
+## Inspiration and Thanks
+This is a build inspired by the following Project:
+
+<p align="center">
+<img src="https://raw.githubusercontent.com/wiki/pedropro/TACO/images/logonav.png" width="25%"/>
+</p>
+
+TACO is a growing image dataset of waste in the wild. It contains images of litter taken under
+diverse environments: woods, roads and beaches. These images are manually labeled and segmented
+according to a hierarchical taxonomy to train and evaluate object detection algorithms. Currently,
+images are hosted on Flickr and we have a server that is collecting more images and
+annotations @ [tacodataset.org](http://tacodataset.org)
+
+
+<div align="center">
+  <div class="column">
+    <img src="https://raw.githubusercontent.com/wiki/pedropro/TACO/images/1.png" width="17%" hspace="3">
+    <img src="https://raw.githubusercontent.com/wiki/pedropro/TACO/images/2.png" width="17%" hspace="3">
+    <img src="https://raw.githubusercontent.com/wiki/pedropro/TACO/images/3.png" width="17%" hspace="3">
+    <img src="https://raw.githubusercontent.com/wiki/pedropro/TACO/images/4.png" width="17%" hspace="3">
+    <img src="https://raw.githubusercontent.com/wiki/pedropro/TACO/images/5.png" width="17%" hspace="3">
+  </div>
+</div>
+</br>
+
+For convenience, annotations are provided in COCO format. Check the metadata here:
+http://cocodataset.org/#format-data
+
+For more details check their (https://pedropro.github.io/ and https://seomis.cc/) paper: https://arxiv.org/abs/2003.06975
