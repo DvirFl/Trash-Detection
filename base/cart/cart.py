@@ -17,6 +17,10 @@ WHEEL_Y = OUT + 2 * T + 5 + 30            # 5 mm of washers, then half of the 60
 CASTER_X, CASTER_H, TRAIL = -550.0, 240.0, 50.0       # TRAIL is a guess: measure the caster
 RIB_H = 120.0                             # front rib under the arm plate
 TURRETS = ((-70.0, 90.0), (-70.0, -90.0))
+TIN = (7.0, 77.0, 49.0, 131.0, 204.0, 324.0)          # butt tin of the left arm, inside; on the front rib
+CAN_BOX = (-530.0, -330.0, -200.0, 200.0, 257.0, 407.0)  # inside; for the rake, on the shelf
+BATTERY = (-673.0, -540.0, -240.0, 30.0, 257.0, 432.0)   # room for the battery, and next to it for the computer
+COMPUTER = (-673.0, -540.0, 40.0, 240.0, 257.0, 357.0)
 E_PLY = 5000.0                            # N/mm2, assumed, low for birch
 PLY = 650e-9                              # kg/mm3, assumed
 
@@ -79,14 +83,17 @@ def overlaps() -> list:
     wheels = [Panel(f"wheel {s:+d}", (AXLE_X - 100, AXLE_X + 100, *sorted((s * (WHEEL_Y - 25), s * (WHEEL_Y + 25))), 0, 200))
               for s in (1, -1)]
     bay = Panel("turret servo", (-120, -20, -130, 130, DECK - T - 60, DECK - T))
-    return [(a.name, b.name) for a, b in combinations([*fitted, caster, *wheels, bay], 2) if hit(a.box, b.box)]
+    def walled(name, b, w):
+        return Panel(name, (b[0] - w, b[1] + w, b[2] - w, b[3] + w, b[4] - (0 if name == "can box" else w), b[5]))
+    load = [walled("butt tin", TIN, 1.6), walled("can box", CAN_BOX, 2.0), Panel("battery", BATTERY), Panel("computer", COMPUTER)]
+    return [(a.name, b.name) for a, b in combinations([*fitted, caster, *wheels, bay, *load], 2) if hit(a.box, b.box)]
 
 
 # (mass, x, y, z): guesses except for the arm
 FITTINGS = {"wheels, caster, bolts": (6.0, -270, 0, 110), "handle": (1.5, -690, 0, 550), "mast, camera": (1.0, -35, 0, 560),
-            "battery": (4.0, -600, 0, 330), "computer, supply": (2.0, -400, 0, 330), "arm base": (0.7, -70, 90, 390)}
+            "battery": (4.0, -607, -105, 340), "computer, supply": (2.0, -607, 140, 300), "can box": (1.0, -430, 0, 320), "arm base": (0.7, -70, 90, 390)}
 LOADS = {"one arm, 0.5 kg at 0.6 m": [(1.3, 230, 90, 300), (0.5, 530, 90, 50)],
-         "same, battery not loaded": [(1.3, 230, 90, 300), (0.5, 530, 90, 50), (-4.0, -600, 0, 330)],
+         "same, battery not loaded": [(1.3, 230, 90, 300), (0.5, 530, 90, 50), (-4.0, -607, -105, 340)],
          "two arms and motors": [(1.3, 230, 90, 300), (1.3, 230, -90, 300), (0.5, 530, 90, 50), (0.5, 530, -90, 50),
                                  (0.7, -70, -90, 390), (6.8, -100, 0, 100)]}
 

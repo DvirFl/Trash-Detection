@@ -69,15 +69,18 @@ def top(ax):
     for x in (-30, -170):
         for y in (-233, 233):
             ax.add_patch(Circle((x, y), 5, fc="white", ec=LINE, lw=.7))
-    ax.text(-500, 0, "open tray: battery on one side,\nmetal butt tin on the other", fontsize=8, ha="center", va="center")
+    for b, name in ((c.CAN_BOX, "can box\n200 x 400 x 150"), (c.BATTERY, "battery"), (c.COMPUTER, "computer"), (c.TIN, "butt\ntin")):
+        rect(ax, b[0], b[2], b[1] - b[0], b[3] - b[2], fc="#dfe7ee", ls="--")
+        ax.text((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, name, fontsize=8, ha="center", va="center", rotation=90 if "box" not in name else 0)
     ax.text(-190, 0, "arm plate", fontsize=8, ha="center", va="center", rotation=90)
-    dim(ax, (-700, -420), (0, -420)); dim(ax, (60, -361), (60, 361)); dim(ax, (-340, -250), (-340, 250))
-    dim(ax, (20, -90), (20, 90)); dim(ax, (-70, 140), (0, 140), "70", (0, 14))
-    finish(ax, "Top", (-740, 110), (-450, 400))
+    dim(ax, (-700, -420), (0, -420)); dim(ax, (105, -361), (105, 361)); dim(ax, (-310, -250), (-310, 250))
+    dim(ax, (20, -90), (20, 45), "180", (0, 0)); dim(ax, (-70, 140), (0, 140), "70", (0, 14))
+    finish(ax, "Top", (-740, 150), (-450, 400))
 
 
 HOLES = {"wall": [(40, 30, "8"), (160, 30, "8"), (40, 150, "8"), (160, 150, "8")],
          "axle plate": [(40, 90, "8"), (160, 90, "8"), (40, 210, "8"), (160, 210, "8"), (100, 40, "20")],
+         "front rib": [(365, 60, "4"), (315, 60, "4")],
          "arm plate": [(x, y, "8") for x in (30, 170) for y in (34, 500)] + [(x, y, "4") for x in (8.5, 308.5) for y in (100, 267, 434)]}
 SHEET = [  # name, x, y, length, height, on a 1220 mm wide strip
     ("wall", 0, 0, 700, 219), ("wall", 0, 225, 700, 219), ("arm plate", 710, 0, 317, 534), ("shelf", 0, 450, 500, 383),
@@ -103,6 +106,7 @@ NOTES = """HOLES, from the front edge and the lower edge of each part (mm)
 - Walls: 8.5 at 40 and 160 from the front, 30 and 150 up.
 - Axle plates: 8.5 at 40 and 160 from the front, 90 and 210 up. Axle: 20 at 100 from the front, 40 up.
 - Arm plate: 8.5 at 30 and 170 from the front, 34 from each side edge. Six 4 mm screw holes, 8.5 and 308.5 from the front, 100, 267 and 434 from the side.
+- Front rib: two 4 mm holes for the butt tin, 60 up, 65 and 115 left of the middle.
 - Turret centres: 70 from the front, 90 left and right of the middle. Slot 57 x 37 and four 4.5 holes on a 72 mm square. Use turret_plate as the template.
 
 ASSEMBLY
@@ -116,7 +120,9 @@ ASSEMBLY
 
 ARM
 One arm goes on the left turret place. Cut the right slot only when the second arm comes.
-The butt tin hangs on the front rib, 19 mm further forward from the turret than on the bench stand.
+Butt tin: on the front rib, straight ahead of the turret, inside 70 x 82 x 120, top 32 below the deck.
+Can box: on the shelf against the bulkhead, inside 200 x 400 x 150, in the middle.
+Elastic cord: a screw hook in the deck beside the turret ring. Place it with the arm mounted.
 
 MOTORS LATER
 Make new axle plates with the motor's own shaft hole. Wheels of 200 mm keep the deck level; smaller ones need the axle hole lower."""
@@ -124,8 +130,8 @@ Make new axle plates with the motor's own shaft hole. Wheels of 200 mm keep the 
 
 def notes(ax):
     ax.axis("off")
-    text = "\n".join("\n".join(textwrap.wrap(t, 88)) for t in NOTES.split("\n"))
-    ax.text(0, 1, text, fontsize=10, va="top", linespacing=1.45, transform=ax.transAxes)
+    text = "\n".join("\n".join(textwrap.wrap(t, 100)) for t in NOTES.split("\n"))
+    ax.text(0, 1, text, fontsize=9, va="top", linespacing=1.4, transform=ax.transAxes)
 
 
 def main():

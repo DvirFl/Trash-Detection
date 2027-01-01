@@ -26,6 +26,7 @@ def main(out="cart.png"):
     g += [cyl((c.CASTER_X - c.TRAIL, -25, 100), (c.CASTER_X - c.TRAIL, 25, 100), 100, dark), box((-600, -500, -50, 50, 215, 240), grey),
           cyl((-652, -310, 940), (-652, 310, 940), 14, grey), box((-55, -15, -20, 20, c.DECK, 770), ".95 .9 .8 1"),
           box((-60, 0, -62, 62, 760, 790), dark)]
+    g += [box(b, ".75 .8 .85 1") for b in (c.TIN, c.CAN_BOX)] + [box(c.BATTERY, ".25 .35 .55 1"), box(c.COMPUTER, ".3 .3 .3 1")]
     for _, y in c.TURRETS[:1]:
         g.append(cyl((-70, y, c.DECK), (-70, y, c.DECK + 30), 37, ".93 .45 .13 1"))
     m = mujoco.MjModel.from_xml_string(

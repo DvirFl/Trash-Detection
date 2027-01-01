@@ -52,8 +52,8 @@ Written for the stricter needs: creeping at 0.05 m/s. Prices without battery and
 Numbers from [base_check.py](base_check.py), on the cart frame with two arms. Masses, grip and rolling resistance are assumptions.
 
 - **Slow driving:** at 0.1 m/s it gets 652 position counts per second, a hoverboard motor only 17. How smooth it really runs must be tested.
-- **Standing still:** three contact points can't rock on uneven paving, and solid tyres don't bounce. With 6 kg of garbage it tips at 28 degrees or more.
-- **Ramps, loaded:** 10 degrees on paving needs 4.6 N*m per wheel, rated 5.5. Grass at 5 degrees needs 4.2, and grip allows 5.0. Grass at 10 degrees fails.
+- **Standing still:** three contact points can't rock on uneven paving, and solid tyres don't bounce. With 6 kg of garbage it tips at 26 degrees or more.
+- **Ramps, loaded:** 10 degrees on paving needs 4.7 N*m per wheel, rated 5.5. Grass at 5 degrees needs 4.3, and grip allows 4.8. Grass at 10 degrees fails.
 - **Lost connection:** the driver has a [timeout, 1 s by default](https://fabacademy.org/2025/labs/rwanda/students/reginald-itiseng/Final_Project/motor%20driver%20data%20sheets/485_help.pdf). Set it to about 0.2 s.
 
 **Weak point, also of the hoverboard:** no parking brake. When the stop cuts power on a ramp, the rover can roll. Test on flat ground first; ramps need a spring brake.

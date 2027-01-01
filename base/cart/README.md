@@ -1,17 +1,24 @@
 # Hand cart for the printed arm
 
 Becomes the rover base later. Carries one arm now, a second one later. Designed in CAD and calculated, **not built yet**.
-**Status:** frame frozen on 2027-01-01. The arm plate and deck height wait for the arm, which is being shortened. Buy and cut only after the arm has passed its table test and its final mount is confirmed here.
+**Status:** frozen on 2 January 2027 for the shortened arm, mount confirmed by the arm design. Buy it after the arm has passed the table test.
 Drawing with cut plan and assembly: [cart_drawing.pdf](cart_drawing.pdf). Picture: [cart.png](cart.png).
 
 | | |
 |---|---|
 | Size | 700 x 722 mm, deck 356 mm, handle 940 mm |
-| Weight | about 12 kg of plywood, 29 kg with arm, battery and computer |
-| Tipping | not below 24 degrees with one arm reaching out with 0.5 kg |
+| Weight | about 12 kg of plywood, 30 kg with arm, battery and computer |
+| Tipping | not below 23 degrees with one arm reaching out with 0.5 kg |
 | Arm mount | moves about 0.03 mm under that load, goal 0.5. At the tip that is about 0.4 mm |
 
 The stiffness assumes glued ribs and average plywood, and leaves out play in wheels and caster. The push test below decides.
+
+## Arm and boxes
+
+- Left turret: 70 mm behind the front edge, 90 mm left of the middle. Slot and holes from `turret_plate`.
+- Butt tin on the front rib, can box (200 x 400 x 150 mm inside) on the shelf, battery and computer behind it. Batteries are over 500 mm from the butt tin.
+- The camera mast stops the arm at 18 degrees to the right, so one arm covers the left and middle, not the near right corner.
+- Two arms side by side are not checked yet. Cut the right slot only after that.
 
 ## Parts
 
@@ -38,7 +45,7 @@ Not used again: the two wheels (₪141) and the M20 axle bolts (about ₪40, gue
 
 1. Put the battery's weight in the tray, lock the caster, and wedge both front wheels.
 2. Screw two stiff 700 mm battens side by side to the arm plate at the turret place, pointing forward 600 mm past the turret centre. They must not touch. One is the lever, the other only shows the movement.
-3. Pull the lever's end down with a kitchen or luggage scale to 1.15 kg. That equals the arm reaching out with 0.5 kg.
+3. Pull the lever's end down with a kitchen or luggage scale to 1.15 kg. That is more than the shortened arm needs: it reaches 445 mm.
 4. Read how far the end of the **other** batten moves against a ruler standing on the ground. Repeat three times, also pulling sideways.
 
 **Pass: 1 mm or less**, and back to the start when released. The calculation gives 0.4 mm without play. If it fails, remove wheel and caster play first (washers, tighter axle), then look for an unglued rib.
