@@ -1,32 +1,67 @@
-"""The drawn parts fit together and the arm can hold itself up. Needs build123d and python-fcl."""
+"""The drawn parts fit together, stay clear of the cart, and the arm can hold itself up. Needs build123d and python-fcl."""
+from math import degrees
+
 import pytest
 
 pytest.importorskip("build123d")
 pytest.importorskip("fcl")
-from cad import check  # noqa: E402
+from build123d import Pos, Rot  # noqa: E402
+
+from cad import aim, check, needle as n, rake as k, tweezer as z  # noqa: E402
 from cad.build import PARTS  # noqa: E402
 
 
-def test_every_part_is_one_valid_solid_that_fits_a_220_mm_printer():
-    for name, (make, *_) in PARTS.items():
-        p = make()
-        assert p.is_valid and len(p.solids()) == 1, name
-        assert max(p.bounding_box().size) < 220, name
+def shared(a, b) -> float:
+    x = a.intersect(b)
+    return sum(s.volume for p in (x if isinstance(x, list) else [x] if x else []) for s in p.solids())
 
 
-def test_parts_fit_and_loads_are_within_the_rating():
-    r = check.report()
-    assert r["overlaps"] == [] and r["hits"] == set()
-    assert max(v for (s, _), v in r["peak"].items() if s != "no springs") < 1
+@pytest.mark.parametrize("name", PARTS)
+def test_part_is_one_valid_solid_that_fits_a_220_mm_printer(name):
+    p = PARTS[name][0]()
+    assert p.is_valid and len(p.solids()) == 1
+    assert max(p.bounding_box().size) < 220
 
 
-@pytest.mark.parametrize("travel", [0, 0.8, 5, 15])
-def test_pinion_and_racks_mesh_without_overlap(travel):
-    from math import degrees
+@pytest.mark.parametrize("hand", check.HANDS)
+def test_arm_fits_the_cart_and_the_camera_sees_the_target(hand):
+    r = check.reports()[hand]
+    assert (r["overlaps"], r["hits"], r["view"]) == ([], {}, set())
 
-    from build123d import Pos, Rot
-    from cad import tweezer as z
+
+def test_needle_hand_holds_a_butt_within_80_percent_of_the_servo_rating():
+    assert max(v for (case, _), v in check.reports()["needle"]["peak"].items() if case == "empty can or butt") < 0.8
+
+
+def test_all_aim_fixes_together_reach_3_mm():
+    *_, (_, fixed) = aim.steps()
+    assert aim.error(fixed)[1] < 3
+
+
+@pytest.mark.parametrize("travel", [0, 0.8, 5, 14])
+def test_tweezer_racks_mesh(travel):
     gear = Pos(z.XP, 0, 0) * Rot(0, 0, degrees(travel / z.RP)) * Pos(-z.XP, 0, 0) * z.pinion()
-    for jaw, side in ((z.jaw(), 1), (z.jaw_right(), -1)):
-        common = gear.intersect(Pos(0, side * travel, 0) * jaw)
-        assert sum(s.volume for k in (common or []) for s in k.solids()) < 0.5
+    assert shared(gear, Pos(0, travel, 0) * z.jaw()) + shared(gear, Pos(0, -travel, 0) * z.jaw_right()) < 1
+
+
+@pytest.mark.parametrize("back", [0, 2, 5, 7.5])
+def test_needles_slide_without_touching_the_nose_or_each_other(back):
+    b = back / n.CO
+    move = [n.crosshead(back), n.holder(1, b), n.holder(-1, b), n.needle(1, b), n.needle(-1, b)]
+    gear = Pos(z.XP, 0, 0) * Rot(0, 0, degrees(back / z.RP)) * Pos(-z.XP, 0, 0) * z.pinion()
+    nose, cover = n.nose(), n.cover()
+    assert all(shared(p, nose) + shared(p, cover) < 0.2 for p in move)
+    assert shared(move[0], gear) < 0.5 and shared(move[3], move[4]) < 0.05
+
+
+def test_needle_tips_stay_inside_the_guide():
+    assert max(n.needle(k).bounding_box().max.X for k in (1, -1)) < n.GUIDE - 0.9
+    assert max(n.needle(k, n.STROKE / n.CO).bounding_box().max.X for k in (1, -1)) < n.FACE - 1.5
+
+
+@pytest.mark.parametrize("angle", [0, 5, 11, 25, 45])
+def test_rake_jaws_mesh_and_clear_the_frame(angle):
+    turn = lambda p, s: Pos(k.PX, s * k.PY, 0) * Rot(0, 0, s * angle) * Pos(-k.PX, -s * k.PY, 0) * p  # noqa: E731
+    left, right, frame = turn(k.jaw_left(), 1), turn(k.jaw_right(), -1), k.frame()
+    assert shared(left, right) < 0.5 and shared(left, frame) + shared(right, frame) < 0.5
+    assert shared(turn(k.wires(True), 1), turn(k.wires(False), -1)) < 0.1

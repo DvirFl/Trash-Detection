@@ -1,6 +1,6 @@
-# Build guide: one arm with a tweezer
+# Build guide: one arm with needle hand and rake
 
-![The arm on its test stand](cad_arm.png)
+![The arm on the cart](cad_arm.png)
 
 ```
 pip install build123d python-fcl
@@ -20,77 +20,94 @@ Print in **ASA**, in white or light grey: 4 walls, 30% infill, 0.2 mm layers.
 
 ## Printed parts
 
+**Arm**
+
 | Part | Count | Size as printed, mm | Plastic, g each | Supports |
 |---|---|---|---|---|
-| turret_plate | 1 | 92 x 92 x 9 | 35 | servo pocket |
-| turret_ring | 1 | 92 x 92 x 26 | 45 | no |
-| bearing_spacer | 1 | 65 x 65 x 6 | 2 | no |
-| turret_rotor | 1 | 55 x 55 x 27 | 32 | no |
-| turret_clamp | 1 | 55 x 55 x 2 | 4 | no |
-| shoulder_housing | 1 | 42 x 59 x 97 | 74 | lower pocket, foot |
-| elbow_housing | 1 | 81 x 59 x 76 | 99 | lower pocket, clamp |
-| servo_plate | 4 | 54 x 42 x 2 | 3 | no |
-| cheek | 4 | 124 x 32 x 7 | 13 | no |
-| cross_block_25 | 1 | 34 x 84 x 32 | 47 | no |
-| cross_block_20 | 1 | 34 x 84 x 32 | 51 | no |
-| spring_mast | 2 | 42 x 120 x 7 | 13 | no |
-| wrist_housing | 1 | 85 x 38 x 34 | 33 | yes |
-| wrist_plate | 1 | 36 x 31 x 2 | 2 | no |
-| wrist_puck | 1 | 18 x 18 x 8 | 1 | no |
-| wrist_yoke | 1 | 54 x 54 x 72 | 48 | yes |
-| roll_plate | 1 | 52 x 48 x 2 | 3 | no |
-| tweezer_base | 1 | 28 x 82 x 8 | 8 | no |
-| tweezer_carriage | 1 | 38 x 82 x 29 | 19 | yes |
-| jaw_left | 1 | 44 x 38 x 22 | 5 | yes |
-| jaw_right | 1 | 44 x 38 x 22 | 5 | yes |
-| blade_cover | 2 | 9 x 18 x 3 | 0 | no |
-| pinion | 1 | 22 x 22 x 8 | 1 | no |
-| butt_tin | 1 | 93 x 85 x 122 | 60 | no |
+| turret_plate | 1 | 92 x 92 x 9 | 34.9 | servo pocket |
+| turret_ring | 1 | 92 x 92 x 26 | 45.4 | no |
+| bearing_spacer | 1 | 65 x 65 x 6 | 1.6 | no |
+| turret_rotor | 1 | 55 x 55 x 27 | 31.6 | no |
+| turret_clamp | 1 | 55 x 55 x 2 | 3.5 | no |
+| shoulder_housing | 1 | 42 x 59 x 97 | 74.3 | lower pocket, foot |
+| elbow_housing | 1 | 81 x 59 x 76 | 98.7 | lower pocket, clamp |
+| servo_plate | 4 | 54 x 42 x 2 | 2.6 | no |
+| cheek | 4 | 124 x 32 x 7 | 13.4 | no |
+| cross_block_25 | 1 | 34 x 84 x 32 | 47.4 | no |
+| cross_block_20 | 1 | 34 x 84 x 32 | 51.5 | no |
+| spring_mast | 2 | 42 x 120 x 7 | 13.3 | no |
+| wrist_housing | 1 | 85 x 38 x 34 | 33.0 | yes |
+| wrist_plate | 1 | 36 x 31 x 2 | 1.5 | no |
+| wrist_puck | 1 | 18 x 18 x 8 | 1.3 | no |
+| wrist_yoke | 1 | 54 x 54 x 72 | 48.2 | yes |
+| roll_plate | 1 | 52 x 48 x 2 | 3.1 | no |
+| butt_tin | 1 | 73 x 85 x 122 | 52.1 | no |
 
-Total plastic about 0.66 kg, without supports.
+Together about 619 g, without supports.
 
-"Yes" means normal supports. Print the two housings with one servo pocket facing up. The butt tin can be any box of about 90 x 82 x 120 mm.
+**Needle hand**
 
-## Tubes, blades and stand
+| Part | Count | Size as printed, mm | Plastic, g each | Supports |
+|---|---|---|---|---|
+| hand_base | 1 | 82 x 82 x 28 | 11.2 | camera frame |
+| hand_carriage | 1 | 38 x 82 x 29 | 18.8 | yes |
+| pinion | 1 | 22 x 22 x 8 | 1.3 | no |
+| needle_nose | 1 | 90 x 60 x 25 | 28.8 | yes |
+| needle_cover | 1 | 45 x 60 x 5 | 5.1 | no |
+| needle_crosshead | 1 | 58 x 62 x 10 | 2.2 | rack |
+| needle_holder_l | 1 | 19 x 16 x 6 | 0.4 | no |
+| needle_holder_r | 1 | 19 x 16 x 6 | 0.4 | no |
+
+Together about 68 g, without supports.
+
+**Rake hand**
+
+| Part | Count | Size as printed, mm | Plastic, g each | Supports |
+|---|---|---|---|---|
+| rake_frame | 1 | 92 x 51 x 55 | 28.7 | yes |
+| rake_left | 1 | 126 x 45 x 60 | 25.1 | yes |
+| rake_right | 1 | 126 x 45 x 60 | 25.6 | yes |
+| rake_puck | 1 | 18 x 18 x 8 | 1.3 | no |
+
+Together about 81 g, without supports.
+
+**Tweezer, optional**
+
+| Part | Count | Size as printed, mm | Plastic, g each | Supports |
+|---|---|---|---|---|
+| jaw_left | 1 | 44 x 38 x 22 | 4.7 | yes |
+| jaw_right | 1 | 44 x 38 x 22 | 4.7 | yes |
+| blade_cover | 2 | 9 x 18 x 3 | 0.3 | no |
+
+Together about 10 g, without supports.
+
+"Yes" means normal supports. Print the two housings with one servo pocket facing up. The butt tin can be any box of about 70 x 82 x 120 mm, and the can box any open box of 200 x 400 x 150 mm.
+
+**Time:** my guess is 25 hours of your work without the cart, against 30 for the older version. The printer runs for another 30 to 40 hours.
+
+## Tubes, needles and wires
 
 | Part | Length | Holes, 4.5 mm, straight through, from the shoulder end |
 |---|---|---|
-| Upper tube, 25 mm | 224.8 mm | 13.8 and 199.8 mm |
-| Forearm tube, 20 mm | 182.1 mm | 13.8 and 165.8 mm |
+| Upper tube, 25 mm | 174.8 mm | 13.8 and 149.8 mm |
+| Forearm tube, 20 mm | 132.1 mm | 13.8 and 115.8 mm |
 
-- **Blades:** 4 x 0.9 mm spring steel, 56 mm long after bending. Bend each one inward by about 3 degrees, so that the tips meet first, and add a 0.8 mm lip at the tip. `blade` in `cad/tweezer.py` has the exact outline. Round the corners and edges.
-- **Stand:** the turret bolts to an 18 mm plywood tower, 356 mm above the board, which is the height of the rover's deck. The arm works above the board, so its weight cannot tip the stand. Saw a 57 x 37 mm slot in the top for the turret servo, and use `turret_plate` as the drill template. For a test on a real pavement, leave the board off and put at least 10 kg on a shelf in the tower.
+- **Needles:** cut the eye off, 36.5 mm long from the tip. Glue each one into its `needle_holder` with 22 mm sticking out, and press a 2 x 8 mm pin into the holder. Use pliers and glasses, because needles snap.
+- **Rake wires:** ten pieces of 1.6 mm spring steel, 50 mm long. 16 mm goes into the jaw, then bend the rest inwards to the line in `wires` in `cad/rake.py`. Round the ends and glue them in.
+- **Deck:** 356 mm above the ground. Turret centre 70 mm behind the front edge and 90 mm left of the middle. Four M4 holes on a 72 mm square and a 57 x 37 mm slot, with `turret_plate` as the drill template.
+- **Without the cart:** bolt the turret to any table edge 356 mm above the test ground, with at least 10 kg behind it. `cad/stand.py` has a plywood stand.
 
 ## Assembly order
 
-1. **Set the servo IDs one at a time**, before building: 1 turret, 2 and 3 shoulder, 4 and 5 elbow, 6 wrist, 7 roll, 8 tweezer. Centre each servo.
+1. **Set the servo IDs one at a time**, before building: 1 turret, 2 and 3 shoulder, 4 and 5 elbow, 6 wrist, 7 roll, 8 needle hand, 9 rake. Centre each servo.
 2. The two servos of a pair face away from each other, so they turn in opposite directions. Set that in software, and **test each pair without load first**. Otherwise they fight each other and overheat.
 3. Turret: bearings and spacer into the ring from below, rotor from above, clamp from below. Screw the servo under the plate, then bolt ring and plate to the deck.
 4. Bolt the shoulder housing to the rotor, then the rotor to the servo horn, with a long key through the hole in the housing. Put in the shoulder servos last.
 5. Cheeks, cross blocks and tubes. Then the elbow, wrist and roll.
-6. Tweezer: servo and pinion first, then the jaws at equal distance from the middle, then the guide rods.
-7. Springs last. Hook them on the top hole of the masts with the arm pointing up, when they are loose. Keep fingers away from the cheeks.
-
-## Loads
-
-Worst case over the field test area with the real part sizes, as a share of the torque the servos can hold all day:
-
-| Joint | With springs | Without springs |
-|---|---|---|
-| Shoulder, 2 x STS3250 | 84% | 117% |
-| Elbow, 2 x ST3215 | 64% | 64% |
-| Wrist, ST3215 | 6% | 6% |
-
-- The moving arm weighs about 1.3 kg. This assumes that printed parts are 70% solid.
-- Without springs the arm still moves, but hold it stretched out for a few seconds only.
-- Waiting pose: shoulder -80, elbow 150, wrist 0 deg. The simulated carry pose would push this tweezer into the deck.
-- Limits for the software: shoulder -190 to 30, elbow 0 to 150, wrist -95 to 110 deg.
-
-## Differences from the simulated arm
-
-- The elbow and shoulder are 94 mm wide, not 50 to 70 mm. That is fine for one arm. Check collisions again before mounting two or four.
-- The tweezer bolts on directly: there is no gripper change, and it is 89 mm wide across the slide.
-- Blades reach 46 mm beyond their clamps, not 50 mm.
+6. Needle hand: servo and pinion first. Then the nose on its two guide rods, holders and crosshead, and the cover last. Slide it by hand: the tips must stay inside the V. Check that the needles do not touch each other.
+7. Springs last, on the mast hole 50 mm above the shoulder axis. Hook them with the arm pointing up, when they are loose. Keep fingers away from the cheeks.
+8. Elastic cord from a mast bolt around the turret ring to a hook on the deck, pulling with about 2 N all the time. A second loop across the wrist, pulling with about 0.15 N*m.
+9. **Swapping hands:** power off, cap on the needles, undo four M3 screws and one servo plug.
 
 ## Dust
 
@@ -101,7 +118,7 @@ Nothing has to be added for the first test. For longer use:
 | Turret bearings | Sealed type (2RS), so nothing |
 | Servo output shafts | A felt ring, 20 mm inside, 1.5 mm thick, in the gap between plate and cheek. No dust rating is published for these servos |
 | Cable windows in the housings | Cloth tape over the gap |
-| Tweezer racks, rods and slide | No cover and **no grease**, which holds sand. Use dry PTFE spray and brush them after each session |
-| Gripper coupling, later | A printed cap when no gripper is on, and a brush at the rack |
+| Needle racks, rods and slide | No cover and **no grease**, which holds sand. Use dry PTFE spray and brush them after each session |
+| Camera glass | Wipe before each run |
 
 Log servo temperature from the bus. Stop at 65 C, and keep the arm in the shade between runs.

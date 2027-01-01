@@ -1,5 +1,8 @@
 # Which tool should pick up the litter?
 
+**Decided on 1 January 2027: we build our own printed arm.** This page stays as a record of the comparison. Its figures are for the arm before it was shortened.
+
+
 1 January 2027. Nothing should be ordered before the free test below.
 
 ## Recommendation
@@ -41,7 +44,7 @@ Highest risk first.
 | Risk | What is known | Cheapest test | Fix |
 |---|---|---|---|
 | 1. Play and sag | One STS3215 had [0.87 deg of play](https://robonine.com/testing-of-feetech-sts3215-servomotor-backlash-repeatability-and-torque/), ignored moves under 0.9 deg, and sagged 2 deg at 10 kg.cm. The STS3250 had [0.43 deg](https://robonine.com/feetech-sts3250-smart-actuator-evaluation-of-accuracy-torque-and-backlash/) | One servo, a 300 mm stick and a ruler: $27 | Camera at the tip ($20 to $40*), the better servo in the turret, now in the [parts list](PARTS.md), a light spring on the turret ($2*), shorter reach (free) |
-| 2. Servo heat | The STS3250 went from 40 to 70 C in 8 minutes at 40% load, in a 25 C room. A 35 C day is worse | [Bench test](BENCH_TEST.md) | Springs, rest pauses, shade |
+| 2. Servo heat | The STS3250 went from 40 to 70 C in 8 minutes at 40% load, in a 25 C room. A 35 C day is worse | [Bench test](../TEST_PLAN.md) | Springs, rest pauses, shade |
 | 3. Bent butts and cracks | The tweezer mostly fails in simulation | [Hand test](SUCTION_TEST.md) with tweezers | Suction |
 | 4. Printed brackets | Never printed or loaded. M2 and M3 screws [work loose in plastic](https://www.ay-robots.com/blog/en/servo-wear-and-arm-maintenance) | Print one joint, hang 1 kg on it for an hour in the sun | ASA, metal inserts, thread lock |
 | 5. Dust | No protection rating is published | Ten minutes of driving the tweezer over dry sand | Felt rings, no grease |

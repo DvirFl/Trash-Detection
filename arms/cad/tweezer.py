@@ -3,13 +3,13 @@
 Tool frame: x along the tool with 0 at the design's coupling face, y = opening direction. Without gripper changing it
 bolts straight to the roll horn, which sits at x = BACK.
 """
-from math import cos, pi, radians, sin, tan
+from math import pi, radians, tan
 
-from build123d import Plane, Polygon, extrude, make_face, Polyline
+from build123d import Polygon, Polyline, extrude, make_face
 
 from .common import *
+from .hand import BACK, camera_holder, gear, mount
 
-BACK = -(75.0 - 62.7)                    # roll horn face
 XP = 30.0                                # pinion axis
 M, TEETH = 1.0, 20
 RP = M * TEETH / 2
@@ -17,7 +17,7 @@ Z0 = -23.5                               # servo centre, so that its screw heads
 RACK = (-3.3, 2.7)                       # z range of pinion and racks
 SERVO = Pos(XP, 0, Z0) * Rot(0, 0, 90)   # horn up, tail towards -y
 TRAVEL = (0.8, 16.0)                     # each jaw, from the middle
-FLOAT = 15.0
+FLOAT = 14.0
 POST_Y, ROD_Z = 34.0 + 2, 8.5            # side posts; height of the jaw guide rods
 RODS_X = (XP - 10.0, XP + 10.0)
 JAW = (3.5, 15.5)                        # y range of a jaw carrier when closed
@@ -26,26 +26,8 @@ FRONT_X = 48.6                           # blade seats start here, clear of the 
 LASH = 0.12
 
 
-def _involute_gear() -> Part:
-    rb, ro, rr = RP * cos(radians(20)), RP + M, RP - 1.25 * M
-    inv = lambda r: tan(a := _acos(rb / r)) - a
-    half = pi / (2 * TEETH) - LASH / 2 / RP + inv(RP)
-    flank = [(r, half - inv(r)) for r in [rb + (ro - rb) * i / 6 for i in range(7)]]
-    pts = []
-    for t in range(TEETH):
-        c = 2 * pi * t / TEETH
-        pts += [(rr, c - half)] + [(r, c - a) for r, a in flank] + [(r, c + a) for r, a in reversed(flank)] + [(rr, c + half)]
-    xy = [(r * cos(a), r * sin(a)) for r, a in pts]
-    return extrude(make_face(Polyline(*xy, close=True)), RACK[1] - RACK[0])
-
-
-def _acos(v):
-    from math import acos
-    return acos(min(1.0, v))
-
-
 def pinion() -> Part:
-    g = Pos(0, 0, RACK[0]) * _involute_gear() + rod(2 * HORN_R - 0.5, (0, 0, Z0 + HORN), RACK[0] - Z0 - HORN)
+    g = Pos(0, 0, RACK[0]) * gear(M, TEETH, RACK[1] - RACK[0], LASH) + rod(2 * HORN_R - 0.5, (0, 0, Z0 + HORN), RACK[0] - Z0 - HORN)
     g -= horn_holes(-20, 20, d=3.0, turn=9) + rod(6.5, (0, 0, -20), 40)  # four M3 grub screws drive it, each below a tooth
     return Pos(XP, 0, 0) * g
 
@@ -115,7 +97,7 @@ def blade(left=True) -> Part:
 
 
 def carriage() -> Part:
-    """Carries the servo, the jaw rods and the slide. Moves back up to 15 mm when the tips touch the ground."""
+    """Carries the servo, the jaw rods and the slide. Moves back up to 14 mm when the tips touch the ground."""
     zf = Z0 + FRONT
     c = box(XP - 18, XP + 18, -41, 41, zf, zf + 2)
     c += box(XP - 18, XP + 18, 17, 41, zf - 4, zf) + box(XP - 18, XP + 18, -41, -37.5, zf - 8, zf)
@@ -133,12 +115,9 @@ def carriage() -> Part:
 
 
 def base() -> Part:
-    """Bolts to the roll horn and holds the two M4 x 60 slide screws."""
-    b = rod(28, (BACK, 0, 0), 8, "x") + box(BACK, BACK + 8, -41, 41, -7.5, 7.5)
-    k = HORN_PCD * 2 ** -0.5
+    """Bolts to the roll horn, holds the two M4 x 60 slide screws and the tip camera."""
+    b = mount(box(BACK, BACK + 8, -41, 41, -7.5, 7.5)) + camera_holder((BLADE[2], 0, 0))
     for a in (1, -1):
-        for c in (1, -1):
-            b -= rod(M3_CLEAR, (BACK - 1, a * k, c * k), 20, "x") + rod(6.3, (BACK + 4, a * k, c * k), 9, "x")
         b -= rod(4.2, (BACK - 1, a * POST_Y, -1), 20, "x")
         b -= Pos(BACK - 0.01, a * POST_Y, -1) * Rot(0, 90, 0) * box(-3.6, 3.6, -3.6, 3.6, 0, 3.4)
     return b
