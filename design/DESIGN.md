@@ -1,0 +1,120 @@
+# Rover design
+
+Owner: design lead. Updated 2027-01-01, round 1 running.
+**Main case:** general garbage in parks, curbs and event venues. **First field test:** cigarette butts on sidewalks. **Later:** dog poop, drone scouting.
+
+## Requirements
+
+Numbers are targets set by the lead, not measurements, unless a source is given.
+
+| # | Requirement | Target |
+|---|---|---|
+| R1 | Collect general garbage, from a butt to a 0.5 L bottle | at least 90% of the items in an area |
+| R2 | Same on dry pavement, curb, short grass, and partly under shrubs | 90%, shrubs 65% for now |
+| R3 | Work between emptying stops | at least 10 min at 5 items/m2 |
+| R4 | First field test: butts on a dry, flat sidewalk, including cracks of 10 mm or wider | 90% on open ground; cracks reported separately |
+| R5 | Safe around people | an operator with a wireless stop that works without the radio network; grippers closed or covered while driving |
+| R6 | Works alone with no link; other machines' messages are hints | never grasp from a message |
+| R10 | Tell trash from rocks, plants and other natural objects | at most 5 of 100 grabs are not trash; no pulling on living plants |
+| R8 | Servo load in normal work | at most 80% of continuous rating, lifting a full 0.5 L bottle |
+| R9 | Working time per battery | at least 2 h |
+| R7 | Dog poop can be added without a redesign | own gripper and sealed container, never shared; wheels avoid it |
+
+## Measures that compare designs
+
+1. **Net rate (decides):** items binned per minute, including driving, looking, gripper changes and emptying. Counts only if R1 is met.
+2. **Share collected.**
+3. **Wrong grabs:** non-trash items per 100 grabs, always reported together with the share of trash missed. Each wrong grab also costs its time in the net rate.
+4. **Busy share of each arm:** shows whether a weak result comes from the arm or from rover positioning.
+5. **Cost and mass added** per unit of net rate.
+6. **Contacts** between arms, rover and surroundings.
+
+Reference cases, flat ground: general garbage (half small, half large) at 1, 5 and 15 items/m2, and butts only at 5. **5 items/m2 general garbage decides.** These densities are guesses at "busy park" to "after a festival"; a photo count at a real site would replace them.
+
+## Current design
+
+| Part | Now | State |
+|---|---|---|
+| Base | JPL Open Source Rover, 0.25 m/s while working | simulated |
+| Arms | four equal long arms, all change grippers (v1.1), 2.5 kg per pair | frozen for round 1; two or four is **open** |
+| Grippers | tweezer, tines, flat; needles on trial | chosen by item size, not by label |
+| Container | bag-lined rear bin, goal 30 L inside (arms v1.2 draft); 2.2 L butt tin | **shape being redone**: the 33 L version hits the steering rear wheels |
+| Battery | about 450 Wh LiFePO4 for four arms, 270 Wh for two | fit in the body unchecked |
+| Cameras | one on the mast, one per arm | rear arms need one too |
+| Detector | 11 types, CPU-trained | finds 29% of litter in real photos: **the weakest part of the system** |
+| Communication | rovers claim 10 m ground blocks over LoRa; marker at the drop point as shared reference; each works alone without a link | simulated, no radio hardware tested |
+
+## Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | The result "four arms add little" is withdrawn | strips up to 0.8 m wide, straight driving, and rear areas 7 times smaller than true reach |
+| D2 | Four arms win if the net rate is at least **1.4 times** two arms in the deciding case, and the 95% interval stays above 1.2 | a second arm pair costs about 40% of a two-arm rover (estimate below) |
+| D3 | Reach comes from the arm model through `reach(arm, kind, xy)`, never from `design.AREAS` | the small hand-set areas caused D1 |
+| D4 | Both crews use the same v1.1 model; the two-arm crew just has no rear arms. Each uses its own best lanes, stops and grippers, tuned on other layouts than the ones scored | otherwise arm count and arm design are mixed up |
+| D5 | The container becomes at least 30 L | see below |
+| D7 | Rear bin that clears the wheels at full steering and suspension travel, with the missing volume behind the wheels; 25 L is the fallback | clearing the wheels leaves about 25 L of the 33 L outline; front arms can't reach a trailer |
+| D6 | With GPS error larger than item spacing, rovers claim ground areas, not single items | at 5 items/m2 items are about 0.45 m apart |
+| D8 | Shared position between rovers comes from a printed marker at the drop point, not RTK GPS | simulated 123 min against 119 with RTK and 154 with plain GPS, if odometry drifts about 0.5 m or less between visits |
+
+**D2 estimate:** rover $1,600 ([JPL](https://github.com/nasa-jpl/open-source-rover)), mast camera $429, computer $399, arm pair about $1,600 to $1,700 (EUR 670 ex VAT for 10 large servos, plus $900 for 8 small servos, two wrist cameras and a guessed $100 for frame and grippers; 1.05 to 1.2 $/EUR assumed). That is 39 to 41%, so the 1.4 threshold stays.
+
+**D5 check** ([capacity.py](checks/capacity.py)): half-large garbage, uncrushed, 55% packing and 3 min per emptying are assumptions. Gross rate 8 per min for two arms.
+
+| Container | Items until full | Two arms, net per min | Left of a 1.4 times gain |
+|---|---|---|---|
+| 8.6 L (now) | 27 | 4.3 | 1.18 |
+| 30 L | 95 | 6.4 | 1.30 |
+| 60 L | 190 | 7.1 | 1.34 |
+
+So a faster crew is largely wasted until the container grows. Volume is the limit, not weight.
+
+## Interfaces
+
+| Interface | Owner | Rule |
+|---|---|---|
+| Arm model (`rover_arms`, `reach`, `GRIPPERS`, `BINS`, `drop`) | Arms | new layouts go in a new folder and are frozen once announced |
+| `GraspBatch`, `GraspResult`, camera data | Vision | size and height are the truth, `label` is a hint. Being added: `p_trash` per target and the outcome `not_trash` after a close look |
+| `plan_stop(pose, items, reach, cycle, busy) -> Stop(pose, jobs)` | Vision | proposes arm and order; the arm controller may reassign within a stop |
+| Simulation scenes, results, reference cases | Simulation | every row stores the arm model hash, planner version and seed |
+| Rover and drone messages | Communication | carry position error; no message can start a grasp or a drive without the rover's own checks |
+
+## Repository layout
+
+`arms/`, `sim/`, `vision/`, `comms/` and `design/` sit side by side, and each holds only its current version; git keeps the older ones.
+
+- Code finds a neighbour through `$ROVER_ARMS_DIR` or `$ROVER_VISION_DIR`, otherwise next to its own folder (`../arms`). Nothing refers to `/mnt/project-files`.
+- No generated frames, datasets, radio keys, or files over 10 MB. `python design/checks/layout.py` checks this.
+
+Dependencies: `arms` and `design` need nothing, `vision` needs `arms` for its arm comparison, `sim` needs `arms` and the planner in `vision`, and the `comms` tests need `vision`.
+
+## Rounds
+
+**Round 1, running: two or four arms, and how large a container?** Physics results pending.
+
+Early timing model only (no missed grasps, no arms blocking each other, 3 layouts, not split into tuning and scoring): four arms 11.8 items per min against 7.4 before emptying, 1.59 times, at 5 items/m2 of general garbage. With 3 min per emptying that becomes about 1.43 times with 30 L and 1.40 with 22 L, so the result is close to the threshold and the container can tip it.
+
+**Round 2, scenes being built during round 1: hard scenes** (Dvir, 1 January). Round 1 scoring goes first on the simulation's computer.
+
+| Scene | Trash | Not trash |
+|---|---|---|
+| H1 pavement with debris | butts, torn wrappers, caps, glass | pebbles, twigs, dry leaves, acorns, bark |
+| H2 short grass | the same, partly sunk in; crushed cans, cartons | flowers, mushrooms, clover, clods, stones |
+| H3 shrub edge, mulch | bags, bottles, cups, partly buried | roots, stems, wood chips, rocks, living leaves |
+| H4 after an event | dense mix, crushed, wet, overlapping, dark bags | all of the above |
+
+- Each scene runs at three levels of clutter, with a perfect detector, then the real one. The gap shows whether the arms or the vision fail.
+- Simulated images test behaviour and geometry. **They can't prove recognition**: that is scored on real photos, including photos with natural objects and no trash.
+- Some object types and textures are kept out of training and used only for scoring.
+- Also in round 2: thin flat items.
+
+## Open questions
+
+- Real litter density, mix and container emptying time at a target site.
+- Rover payload: JPL gives none. The arms, batteries and a 30 L container must be weighed.
+- **Servo load:** first results for v1.2 are 75% at the elbow and 73% at the shoulder with a full bottle, not yet confirmed by collision checks and trials. Ratings are assumed at a third of stall; at a quarter, both would be at about 100%. Needs a bench test before servos are ordered.
+- **Energy:** estimated 52 W for two arms and 104 W for four at 70% busy, plus an assumed 25 W for everything else. 2 h needs 215 or 360 Wh, or 270 and 450 Wh when only 80% of the battery is used.
+- **Arms on one side** can clash above the main bin, so they take turns there.
+- **Odometry drift** between visits to the drop point: D8 depends on it and nobody has measured it. To be logged in the first drive tests.
+- GPU training of the detector, which needs Dvir's Colab run.
+- Crushed cans, soft bags and wet litter: the simulation treats every item as rigid.

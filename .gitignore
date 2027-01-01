@@ -16,3 +16,10 @@
 /data/train.txt
 /data/validate.txt
 /data/test.txt
+
+# Rover
+__pycache__/
+*.egg-info/
+/keys/
+/comms/keys/
+/sim/frames*/
