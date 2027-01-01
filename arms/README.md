@@ -60,16 +60,16 @@ Single-item checks in `scripts/run_trials.py`: nine pickups per item, with the a
 - Tipping: needs a slope of at least 45 deg in the worst checked pose, at low speed.
 - Paths to the bins clear the mast, bins, other arm and wheels in 26 of 27 checked cases. At (0.55, -0.2) with the tool low, the wrist meets the front wheel.
 
-Random scenes in `garbage_sim` (100 each, up to 3 tries, this version):
+Random scenes in `garbage_sim`, run by the simulation thread on arms v0.4 (100 each, up to 3 tries). The second look from `picker_cam` is modelled as aim noise of 1 mm, 1.5 mm in z and 3 deg (sd).
 
-| Scene | Aim 2.5 mm, 7.5 deg (sd) | Aim 1 mm, 3 deg (sd) |
+| Scene | With second look | Without |
 |---|---|---|
-| Flat sidewalk | 99% | |
-| Curb | 94% | |
-| Crack, 10-30 mm wide | 82% (first try 68%) | 94% (first try 88%) |
-| Crack with grit and a raised slab | 87% (first try 66%) | 91% (first try 84%) |
-| Mixed garbage (v0.3) | 100% | |
-| Under a shrub (v0.3) | 77% | |
+| Flat sidewalk | 100% | |
+| Curb | 100% | |
+| Crack, 10-30 mm wide | 97% | 85% |
+| Crack with grit and a raised slab | 94% | 81% |
+| Mixed garbage | 100% | |
+| Under a shrub | 67% | |
 
 At the closer aim, one-try success on round butts rose from 25% to 72% in 8 mm cracks and from 82% to 100% in 10 mm cracks against the v0.2 blade (60 trials each, 20 mm deep). At the coarser aim, the two blades are not distinguishable. So cracks need a second, closer look more than another blade.
 The lip makes end grips on flat ground weaker (6/9, was 9/9), so grip across there.
@@ -77,7 +77,9 @@ The lip makes end grips on flat ground weaker (6/9, was 9/9), so grip across the
 ## Not proven yet
 
 - The simulation covers flattened and wet butts and bending branches, but not grass, paper stuck to the ground, blade bending or servo backlash.
-- Bent butts in narrow cracks mostly fail: about 5% on one try at 12 mm wide. The grabber cannot lift flat items such as sticks, so those go to the picker.
+- Bent butts in cracks under 15 mm wide mostly fail on one try (25% at 12 mm).
+- The picker camera seems to catch on branches: under shrubs the picker got 22 of 46 items, against 30 of 46 with the camera box made non-colliding. Sidewalks are not affected.
+- The grabber cannot lift flat items such as sticks, so those go to the picker.
 - Gravity sag is cancelled in the trials, as wrist-camera correction would do. Servo backlash (up to 0.5 deg, about 4 mm at the picker tip) is not modelled. Cracks need that correction.
 - Link masses, rover mass (about 15 kg), STS3215 mass, and STS3250 rated torque and stall current are estimates. The OSR repository gives no measured mass, so weigh the rover.
 - No printable or machinable parts exist yet.

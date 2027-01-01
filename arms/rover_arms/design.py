@@ -169,8 +169,5 @@ MAST = (0.05, 0.0, 0.50)
 CARRY = {a.name: {"turret": a.side * rad(120), "upper": rad(-45), "fore": rad(150), "wrist": rad(-60)}
          for a in ARMS}
 
-# Old carry pose, which blocks mast_cam. Kept only until garbage_sim uses CARRY.
-READY = {"upper": rad(-100), "fore": rad(150), "wrist": rad(40)}
-
 # Raised pose for turning between the ground and the bins: clears wheels, bins and the other arm.
 TRANSIT = {"upper": rad(-85), "fore": rad(60), "wrist": rad(95)}
