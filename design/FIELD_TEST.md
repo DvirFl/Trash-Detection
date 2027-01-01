@@ -14,7 +14,7 @@ Each step has a check that must pass before money is spent on the next.
 | 2 | Film the ground ([guide](../vision/RECORDING.md)) | | detector tested on your clips; retrain if it finds under 90% of butts in a full pass |
 | 3 | Weigh, measure and squeeze 30 real butts | small scale | replaces guesses in the simulation |
 | 4 | Servo bench test (`BENCH_TEST.md` in `arms`) | about $165 | both servos pass level B |
-| 5 | Camera and computer on a stand 77 cm high | $828 | finds butts live; speed and heat of the computer |
+| 5 | Camera and computer on a stand 77 cm high | $828 | finds butts live; speed and heat of the computer; depth still right in direct midday sun, which the maker gives no figure for |
 | 6 | One arm on a table, calibrated to the camera | about $500 (estimate, half an arm pair without its wrist camera) | aim within 5 mm; 45 of 50 butts picked from a paving stone |
 | 7 | Rover base, driven by remote first | $1,600 | drives straight; drift over 50 m logged; total mass weighed |
 | 8 | Wireless stop, arm supply, battery, bin | not priced yet | stop works at 30 m with the computer switched off |

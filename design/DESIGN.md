@@ -99,7 +99,16 @@ Dependencies: `arms` and `design` need nothing, `vision` needs `arms` for its ar
 
 **Round 1, running: two or four arms, and how large a container?** Physics results pending.
 
-Early timing model only (no missed grasps, no arms blocking each other, 3 layouts, not split into tuning and scoring): four arms 11.8 items per min against 7.4 before emptying, 1.59 times, at 5 items/m2 of general garbage. With 3 min per emptying that becomes about 1.43 times with 30 L and 1.40 with 22 L, so the result is close to the threshold and the container can tip it.
+Vision's timing model (real sight distance, 2% memory drift, gripper changes included; no arms blocking each other, no missed grasps), general garbage at 5 items/m2, 8 layouts. Net counts 3 min per emptying of 30 L:
+
+| Case | Two arms, per min | Four arms | Ratio | Net ratio |
+|---|---|---|---|---|
+| Looks as it goes | 6.8 | 8.5 | 1.25 | 1.20 |
+| Drives all lanes once first | 7.4 | 9.7 | 1.31 | 1.24 |
+| Sight 1.8 times longer | 7.9 | 11.3 | 1.43 | 1.32 |
+| Free map, as from a drone | 8.4 | 12.8 | 1.52 | 1.37 |
+
+**Sight limits four arms, not reach:** they wait for work most of the time. So with one camera, four arms look below the 1.4 limit. Cheaper arm cameras (about $50 instead of $325) would lower that limit to about 1.31. Physics runs are to confirm this.
 
 **Round 2, scenes being built during round 1: hard scenes** (Dvir, 1 January). Round 1 scoring goes first on the simulation's computer.
 
