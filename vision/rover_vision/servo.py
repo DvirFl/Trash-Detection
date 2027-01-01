@@ -19,8 +19,8 @@ class HandCamera:
     the jaws will close, x axis in the plane of lens and tool. `h` is the height of the closed tips above the ground."""
     f: float                         # px
     c: tuple[float, float]           # px
-    lens: tuple[float, float, float] = (-0.045, 0.0, 0.143)      # from the closed tips, in the hand frame, z up along the tool
-    tilt: float = np.radians(19)     # towards the jaws
+    lens: tuple[float, float, float] = (-0.045, 0.0, 0.100)      # from the closed tips, in the hand frame, z up along the tool
+    tilt: float = np.radians(24)     # towards the jaws
     turn: float = 0.0                # about the tool
     lean: float = 0.0                # sideways
 

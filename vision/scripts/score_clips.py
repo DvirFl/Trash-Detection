@@ -97,6 +97,7 @@ class Spot:
     at: np.ndarray                   # mosaic px
     size: float
     votes: dict
+    lengths: list                    # mm, long side in each frame
     seen: int = 1
 
 
@@ -119,6 +120,7 @@ def prepare(a):
             for d in det(img):
                 q = warp(H, d.corners)
                 at, size = q.mean(0), float(np.ptp(q, 0).max())
+                long = 1000 / a.scale * float(max(np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[2] - q[1])))
                 if size > 0.6 * a.scale or cv2.pointPolygonTest(seen, tuple(map(float, d.corners.mean(0))), False) < 0:
                     continue                           # larger than any litter here, or outside the part that counts
                 found.append(dict(at=at.tolist(), size=size, label=d.label, confidence=d.confidence))
@@ -126,9 +128,10 @@ def prepare(a):
                 if near:
                     s = min(near, key=lambda s: np.linalg.norm(s.at - at))
                     s.at, s.seen = (s.at * s.seen + at) / (s.seen + 1), s.seen + 1
+                    s.lengths.append(long)
                     s.votes[d.label] = s.votes.get(d.label, 0) + d.confidence
                 else:
-                    spots.append(Spot(at, size, {d.label: d.confidence}))
+                    spots.append(Spot(at, size, {d.label: d.confidence}, [long]))
             kept.append((img, H, found))
         if not kept:
             print(clip.name, "no usable frames")
@@ -151,7 +154,8 @@ def prepare(a):
             cv2.putText(flat, str(n), (c[0] + 12, c[1] - 12), 0, 0.8, (0, 0, 0), 5)
             cv2.putText(flat, str(n), (c[0] + 12, c[1] - 12), 0, 0.8, (0, 255, 255), 2)
         cv2.imwrite(str(out / "ground.jpg"), flat)
-        truth = [dict(n=n, at=(s.at - lo).round().tolist(), label=max(s.votes, key=s.votes.get), seen=s.seen, checked=False)
+        truth = [dict(n=n, at=(s.at - lo).round().tolist(), label=max(s.votes, key=s.votes.get), seen=s.seen,
+                      length=round(float(np.median(s.lengths)), 1), checked=False)
                  for n, s in enumerate(spots)]
         if not (out / "truth.json").exists() or a.overwrite:
             (out / "truth.json").write_text(json.dumps(truth, indent=0))
@@ -195,6 +199,7 @@ def score(folder: Path, limit: float):
 
 def report(a):
     folders = sorted(p.parent for p in a.out.glob("*/truth.json"))
+    lengths(folders)
     for limit in a.limits:
         rows = [score(f, limit) for f in folders]
         if limit == a.limits[0]:
@@ -209,6 +214,15 @@ def report(a):
                 line += f"{name} {h[k].sum() / c[k].sum():.0%} per frame, {(h[k] > 0).mean():.0%} at least once; "
         g, w = sum(r["grabs"] for r in rows), sum(r["wrong"] for r in rows)
         print(line + f"{w} of {g} detected spots are not trash ({100 * w / max(g, 1):.0f} of 100)")
+
+
+def lengths(folders):
+    """Long stubs matter for the needles: there the middle of the butt is no longer on the filter."""
+    mm = np.array([t["length"] for f in folders for t in json.loads((f / "truth.json").read_text())
+                   if t["label"] == "cigarette_butt" and t.get("length")])
+    if len(mm):
+        print(f"butt length, flat ground assumed: median {np.median(mm):.0f} mm, 90 % under {np.percentile(mm, 90):.0f} mm, "
+              f"longer than 40 mm: {(mm > 40).mean():.0%} of {len(mm)}")
 
 
 def main():

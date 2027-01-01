@@ -62,10 +62,42 @@ turret 2.9 mm, wrist 2.6 mm, roll 0.9 deg of turn only. So the elbow comes first
 ring gives roughly 4,000 lux at 15 cm. It would take a 5 W ring with narrow lenses to match the shade. Cheaper: a short fixed exposure set
 for the sunny ground, and the two steps above. Keep a small ring as an option for dusk.
 
-**Mount:** lens 15 cm from the tips and 45 mm from the tool's axis, in the plane midway between the jaws, tilted 19 deg inwards, fixed to the part
-that turns with the jaws. The view from lens to tips must stay clear with the jaws open and closed.
+**Using it on the arm** (`pick.py`): `Picker.step(picture, joints, taken, now)` returns the next joint positions and the small move to get there.
+`run` does the whole pick. What the real arm's code must supply:
 
-**Cameras** (seen January 2027, focus from 10 cm; the lens sits 15 cm from the tips):
+```python
+class Servos:
+    def read(self): ...          # joint positions, rad: turret, upper, fore, wrist, roll
+    def write(self, q): ...      # where to go
+
+def take_picture(): ...          # newest picture, and when it was taken (same clock as time.monotonic)
+
+picker = Picker(hand_camera, ArmKinematics(arm, gripper, ik.solve, ground=z), start=(x, y, yaw))
+servos.write(picker.first())     # then wait until the arm rests
+end = run(picker, take_picture, servos, Recorder("picks/0001", start=(x, y, yaw)))
+```
+
+- It ends with `ready` (close the tool) or `gave up` and a reason: butt not found or lost, blocked joint, out of reach, landing keeps slipping, too slow.
+- The servo code must add up small moves that the servo ignores, and keep its own limits for load, heat and the stop button. `pick.py` has none of these.
+- Every picture, joint reading and move is saved. `replay(folder, Picker(...))` runs a recorded pick again, for example with changed settings.
+- Tested with a made-up tool, drawn pictures, a dead band and a 5 mm calibration error. Not yet with a real arm, real pictures in motion, or contact.
+
+**Mount** (arm thread's design): lens 45 mm from the tool's axis and about 100 mm from the needle tips (140 mm for the rake), tilted towards the tips,
+fixed to the part that turns with the tool. That is the maker's shortest focus. Lock the focus at about 11 cm: by calculation the blur then stays
+under 0.2 mm from 10 to 13 cm, and the picture covers about 125 x 70 mm.
+
+**With the field arm's figures** (ST3215 in every joint, 0.87 deg play, 0.26 deg of dead band left by the controller, needles, landing accepted at 4 mm), 95 %:
+
+| | Across | Along | Gave up |
+|---|---|---|---|
+| Servo pairs pushed against each other, cords on turret and wrist | 3.0 mm | 3.3 mm | 0 % |
+| The same, butt hidden for the last 5 mm / 10 mm | 3.1 / 3.2 mm | 3.3 / 3.4 mm | 1 / 2 % |
+| No push | 4.4 mm | 8.8 mm | 0.4 % |
+| No push, hidden for the last 5 mm / 10 mm | 6.0 / 5.7 mm | 9.1 / 9.6 mm | 1 / 9 % |
+
+**So the push matters, and the V guide may hide the butt at the end** (set `Settings.blind`), as long as the push works. Sag under load is not in this model.
+
+**Cameras** (seen January 2027, focus from 10 cm; the lens sits 10 to 14 cm from the tips):
 
 | Camera | Price | Size | For |
 |---|---|---|---|
@@ -73,5 +105,5 @@ that turns with the jaws. The view from lens to tips must stay clear with the ja
 | [Arducam IMX219 autofocus, USB](https://www.arducam.com/4k-8mp-imx219-autofocus-usb-camera-module-with-microphone-1080p-mini-uvc-usb2-0-webcam-standard-module.html) | $34.99 | 38 x 38 mm | 1080p at 30 per second; round USB cable, focus can be locked in software |
 
 **Take the USB one.** It works as a standard webcam, and its cable survives a turning wrist better. No page gives its weight: plan 20 g with cable
-(a guess) and weigh it. One shop says it focuses from 4 cm, the maker says 10 cm, so keep 15 cm. Lock the focus at that distance.
+(a guess) and weigh it. One shop says it focuses from 4 cm, the maker says 10 cm, so 10 cm is the limit. Lock the focus.
 The RealSense D405 ($325) is only worth it later, for butts deep in cracks.

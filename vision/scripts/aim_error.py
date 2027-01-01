@@ -68,7 +68,7 @@ def trial(rng, a, play, dead, camera):
     arm = Joints(rng, play, dead, a.offset, a.slips)
     tip, hand, tilt = forward(arm.go(solve(*want, height, heading)))
 
-    nominal = HandCamera(a.f, (960, 540))
+    nominal = HandCamera(a.f, (960, 540), (-0.045, 0.0, a.lens / 1000), np.arctan(45 / a.lens))
     real = HandCamera(a.f, (960, 540), tuple(np.array(nominal.lens) + rng.normal(0, 0.001, 3)),
                       *(np.array([nominal.tilt, 0, 0]) + rng.normal(0, np.radians(1.5), 3)))
     hs = np.linspace(0.005, 0.06, 6)
@@ -117,7 +117,7 @@ def trial(rng, a, play, dead, camera):
 def glide(rng, a, arm, item, yaw, want, heading, real, cam, bias):
     """The same, correcting on the way down. Time runs in steps of 1 / a.fps; the arm follows with a lag, the pictures arrive late."""
     dt, now, tries = 1 / a.fps, 0.0, 0
-    g = Glide(want, heading, 0.03, speed=a.speed, gate=a.land / 1000)
+    g = Glide(want, heading, 0.03, speed=a.speed, gate=a.land / 1000, hold=max(3.0, a.blind + 1) / 1000)
     told = solve(*want, 0.03, heading)
     smooth, late, down = told, [], 0
     while now < 8:
@@ -126,7 +126,7 @@ def glide(rng, a, arm, item, yaw, want, heading, real, cam, bias):
         d, c, s = item - tip[:2], np.cos(hand), np.sin(hand)
         rel = np.array([c * d[0] + s * d[1], c * d[1] - s * d[0]])
         seen = None
-        if rng.random() > a.miss:
+        if rng.random() > a.miss and tip[2] >= a.blind / 1000:
             px = real.to_pixel([[*(rel + bias + rng.normal(0, a.follow / 1000, 2)), -max(tip[2], 0.0)]])
             seen = Look(cam.to_ground(px, g.h + a.h_err)[0], yaw - hand + rng.normal(0, np.radians(4)))
         late.append((now, seen))
@@ -138,7 +138,7 @@ def glide(rng, a, arm, item, yaw, want, heading, real, cam, bias):
         now += dt
         down = down + 1 if ground else 0
         if down * dt > a.delay + 3 * a.lag + dt:               # settled on the ground, and the last pictures show it
-            if abs(np.median(g.off)) < a.land / 1000:
+            if a.blind or abs(np.median(g.off)) < a.land / 1000:
                 return np.hypot(*rel), abs(rel[1]), abs(rel[0]), now / a.step
             tries, down = tries + 1, 0
             if tries == 4:
@@ -152,6 +152,8 @@ CASES = {  # play and dead band per joint, degrees
     "and servos ignore 0.9": (PLAY, np.array([0.45, 0.45, 0.9, 0.9, 0.9])),
     "all joints 0.9 and 0.9": (np.full(5, 0.9), np.full(5, 0.9)),
     "servos ignore +-0.9": (PLAY, np.full(5, 1.8)),
+    "field arm, pairs pushed": (np.array([0, 0, 0, 0, 0.87]), np.full(5, 0.26)),      # arm thread's plan: cords, servo pairs pushed apart, +-0.13 left
+    "field arm, no push": (np.array([0, 0.87, 0.87, 0, 0.87]), np.full(5, 0.26)),
     "cord, small moves added": (PLAY * [0, 1, 1, 1, 1], np.full(5, 0.2)),      # turret cord; a controller that adds up what the servo ignored
 }
 
@@ -173,6 +175,8 @@ def main():
     p.add_argument("--speed", type=float, default=0.03, help="m/s on the way down")
     p.add_argument("--land", type=float, default=2.0, help="mm across, accepted after landing; otherwise lift and land again")
     p.add_argument("--goal", type=float, default=3.0, help="mm across that the tool tolerates: 3 for jaws, 6 for needles with a V guide")
+    p.add_argument("--lens", type=float, default=143.0, help="mm from the tips up to the lens; it sits 45 mm to the side")
+    p.add_argument("--blind", type=float, default=0.0, help="mm above the ground below which the tool hides the butt")
     p.add_argument("--follow", type=float, default=0.3, help="mm, error of the tracker from picture to picture")
     a = p.parse_args()
     print(f"{'joints':25}{'camera':8}{'median':>7}{'95%':>7}{'across 95%':>12}{'along 95%':>11}{f'within {a.goal:g} mm':>13}{'looks':>7}{'seconds':>9}{'gave up':>9}")
