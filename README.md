@@ -24,6 +24,18 @@ To say the least this was and is excruciating and horrible, and I don't even hav
 Would take me ~60 Hours each time. <br/>
 Well I guess now is the time to move on to cloud computing, and I'll go with the easy choice for now - Google Colab.
 
+## The rover
+This project now also covers a rover that collects general trash with several arms, built on the
+[JPL Open Source Rover](https://github.com/nasa-jpl/open-source-rover). Its first field test is cigarette butts on sidewalks.
+
+| Folder | Content |
+|---|---|
+| [design](design/DESIGN.md) | requirements, decisions, interfaces and the results of each design round |
+| `arms` | arms, grippers and container |
+| `sim` | pickup physics in MuJoCo |
+| `vision` | detection, navigation and stop planning |
+| `comms` | messages between rovers, and later the drone |
+
 ## State-of-the-Mess
 This is basically my TO-DO List:
 1. Join all the helper functions into a Utils package.
