@@ -9,19 +9,36 @@ import numpy as np
 
 from rover_vision.detect import OnnxObbDetector
 from rover_vision.mission import Mission, Mode
+from rover_vision.plan import REACH, REACH_FRONT_ONLY
 from rover_vision.sim import Sidewalk, SimRover, TruthDetector
 from rover_vision.types import BUTT, GraspResult, Outcome
 
 
+def busiest(targets, arms) -> int:
+    """Items handled by the busiest arm. The left and right front arms share the strip in the middle."""
+    if arms == 1:
+        return len(targets)
+    load = {"fl": 0, "fr": 0, "rl": 0, "rr": 0}
+    for g in sorted(targets, key=lambda g: -abs(g.position[1])):
+        y = g.position[1]
+        if g.from_memory:
+            load["rl" if y > 0 else "rr"] += 1
+        elif abs(y) < 0.06:
+            load[min(("fl", "fr"), key=load.get)] += 1
+        else:
+            load["fl" if y > 0 else "fr"] += 1
+    return max(load.values())
+
+
 def run(seed=0, model=None, conf=0.25, length=5.0, width=2.0, n=10, posts=(), dt=0.5, max_time=1200,
-        half_opening=0.0095, shot=None, mount_deg=0.15, n_other=0, arms=1,
+        half_opening=0.0095, shot=None, mount_deg=0.15, n_other=0, arms=1, groups=0,
         cycle=15.0):
-    world = Sidewalk(length, width, n, posts=posts, seed=seed, n_other=n_other)
+    world = Sidewalk(length, width, n, posts=posts, seed=seed, n_other=n_other, groups=groups)
     rover = SimRover(world, (0.0, 0.35, 0.0), seed, mount_deg=mount_deg)
     det = OnnxObbDetector(model, conf) if model else TruthDetector(rover, seed=seed)
     area = [(0, 0), (length, 0), (length, width), (0, width)]
-    m = Mission(rover.nominal, det, area)
-    t, errors, false_grasps, wrong_type, batches, trail = 0.0, [], 0, 0, [], []
+    m = Mission(rover.nominal, det, area, reach=REACH if arms == 4 else REACH_FRONT_ONLY)
+    t, errors, false_grasps, wrong_type, memory, batches, trail = 0.0, [], 0, 0, 0, [], []
     while m.mode != Mode.DONE and t < max_time:
         img, z = rover.frame(image=model is not None)
         step = m.step(img, z, rover.odom.copy(), t)
@@ -42,24 +59,26 @@ def run(seed=0, model=None, conf=0.25, length=5.0, width=2.0, n=10, posts=(), dt
                 e, dyaw, b = min(truth, key=lambda q: np.linalg.norm(q[0]), default=(np.full(3, 9.0), 0, None))
                 dyaw = (dyaw + np.pi / 2) % np.pi - np.pi / 2
                 out = Outcome.MISSED
-                if np.linalg.norm(e[:2]) > 0.03:
+                if np.linalg.norm(e[:2]) > (0.04 if g.from_memory else 0.03):
                     false_grasps += 1
                 else:
                     small = b.label == BUTT
                     xy, dz, da = np.linalg.norm(e[:2]), abs(e[2]), abs(np.degrees(dyaw))
-                    if small:
+                    memory += g.from_memory
+                    if g.from_memory:                     # the arm's own camera corrects the aim
+                        xy = da = 0.0
+                    elif small:
                         errors.append([xy, dz, da])
                     wrong_type += g.label != b.label
                     if xy < (half_opening if small else 0.02) and dz < 0.012 and (da < 25 or b.length < 1.4 * b.width):
                         world.take(b)
                         out = Outcome.SUCCESS
                 results.append((g.id, out))
-            # The arms work in parallel and share the items evenly.
-            t += cycle * int(np.ceil(len(results) / arms))
+            t += cycle * busiest(step.batch.targets, arms)
             for i, out in results:
                 m.on_grasp_result(GraspResult(i, out, t))
     return {"seed": seed, "picked": sum(b.taken for b in world.items), "items": len(world.items),
-            "stops": len(batches), "per_stop": round(float(np.mean(batches or [0])), 1), "wrong_type": wrong_type, "false_grasps": false_grasps,
+            "stops": len(batches), "per_stop": round(float(np.mean(batches or [0])), 1), "rear": memory, "wrong_type": wrong_type, "false_grasps": false_grasps,
             "minutes": round(t / 60, 1), "finished": m.mode == Mode.DONE,
             "max_y": round(float(np.max(np.array(trail)[:, 1])), 2),
             "post_gap": None if not posts else round(float(rover.min_post), 2), "errors": errors}
@@ -73,7 +92,8 @@ def main():
     p.add_argument("--length", type=float, default=5.0, help="sidewalk length, m")
     p.add_argument("--butts", type=int, default=10)
     p.add_argument("--other", type=int, default=0, help="cans, bottles, caps and so on")
-    p.add_argument("--arms", type=int, default=1, help="arms that work at the same time")
+    p.add_argument("--groups", type=int, default=0, help="gather the butts in this many groups")
+    p.add_argument("--arms", type=int, default=1, choices=(1, 2, 4), help="4 adds the two rear arms")
     p.add_argument("--post", action="store_true", help="put a post on the sidewalk")
     p.add_argument("--mount-deg", type=float, default=0.15, help="camera mounting error, one sigma")
     p.add_argument("--out", type=Path)
@@ -83,7 +103,7 @@ def main():
     for s in a.seeds:
         t0 = time.time()
         r = run(s, a.model, a.conf, a.length, n=a.butts, posts=[(2.5, 1.0)] if a.post else (), shot=a.shot, mount_deg=a.mount_deg,
-                n_other=a.other, arms=a.arms)
+                n_other=a.other, arms=a.arms, groups=a.groups)
         print({k: v for k, v in r.items() if k != "errors"}, f"{time.time() - t0:.0f}s", flush=True)
         runs.append(r)
     e = np.array([x for r in runs for x in r["errors"]])

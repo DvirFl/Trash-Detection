@@ -21,6 +21,8 @@ target has a `GraspResult`.
 | `normal` | unit normal of the supporting surface |
 | `cov` | 3x3 position covariance, m^2 |
 | `yaw_std` | rad |
+| `from_memory` | true for items beside the rear arms. The mast camera can't see them now, so look with the arm's camera first |
+| `filter_point`, `filter_yaw` | optional, butts with a visible cork-coloured filter: its middle (x, y) and the direction from the burnt end to the filter end |
 | `crack_yaw`, `crack_width`, `crack_point` | optional, set only after a wrist-camera look at an item in a crack. `crack_point` is (x, y) on the crack's centre line beside the item |
 
 Types: `cigarette_butt`, `bottle_cap`, `can`, `bottle`, `cup`, `wrapper` (film, packets, foil, paper, tissue),
@@ -28,7 +30,7 @@ Types: `cigarette_butt`, `bottle_cap`, `can`, `bottle`, `cup`, `wrapper` (film, 
 `rover_vision/taxonomy.py` maps the TACO names to them. Vision names no grippers.
 
 Sent only when the rover is stopped. Accuracy to design for (95 %): 5 mm in x-y, 7 mm in z, 15 deg in yaw.
-This fits `picker`: 40 mm opening, 7-8 mm butt, 15 mm sprung float.
+`height` from the mast camera is good to a few mm. For butts, caps, sticks and shards it is a typical value, not a measurement.
 
 ## Arms -> vision: `GraspResult`, one per target
 
@@ -37,7 +39,7 @@ Vision uses it to clear the map, retry after a new look, and label training imag
 
 ## Camera for the simulation
 
-Mast camera `mast_cam`, on `base_link` at (0.05, 0, 0.50), pitched 50 deg down, no roll or yaw.
+Mast camera `mast_cam`, on `base_link` at (0.165, 0, 0.50), pitched 50 deg down, no roll or yaw.
 1920x1440 RGB, 66 deg horizontal FOV, plus aligned depth in metres.
 Needed per frame: RGB (uint8 HxWx3), depth (float32, metres along the optical axis), base pose, and true butt poses.
 

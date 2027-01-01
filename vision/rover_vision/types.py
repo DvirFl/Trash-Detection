@@ -61,6 +61,9 @@ class GraspTarget(_Json):
     cov: tuple                       # 3x3, m^2
     yaw_std: float
     height: float = 0.0              # above the supporting surface, m
+    from_memory: bool = False        # beside or behind the rover, out of the mast camera's view: look first
+    filter_point: tuple[float, float] | None = None  # butts only: middle of the filter (x, y), if its colour shows
+    filter_yaw: float | None = None  # direction from the burnt end to the filter end, (-pi, pi]
     crack_yaw: float | None = None   # set only when the item lies in a crack
     crack_width: float | None = None
     crack_point: tuple[float, float] | None = None   # on the crack's centre line, beside the item (x, y)

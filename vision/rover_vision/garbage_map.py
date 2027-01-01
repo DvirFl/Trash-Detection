@@ -1,7 +1,7 @@
 """Persistent 2D map of litter in the map frame, fused over frames and machines."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -32,6 +32,8 @@ class Track:
     remote: bool = False             # only known from another machine so far
     last_seen: float = 0.0
     sources: set = field(default_factory=set)
+    target: GraspTarget | None = None                # last sighting, and the rover pose it came from
+    pose: np.ndarray | None = None
     votes: dict = field(default_factory=dict)        # label -> summed confidence
 
     def vote(self, label, weight):
@@ -46,6 +48,18 @@ class Track:
     @property
     def open(self) -> bool:
         return self.state == ReportState.SEEN
+
+
+def recall(t: Track, pose, drift=0.02) -> GraspTarget:
+    """The track as a grasp target from the rover's current pose, for items the camera no longer sees."""
+    turn = pose[2] - t.pose[2]
+    R = np.eye(3)
+    R[:2, :2] = [[np.cos(turn), np.sin(turn)], [-np.sin(turn), np.cos(turn)]]
+    moved = np.linalg.norm(np.asarray(pose[:2]) - t.pose[:2]) + 0.3 * abs(turn)
+    cov = R @ np.array(t.target.cov) @ R.T + np.eye(3) * (drift * moved) ** 2
+    return replace(t.target, position=(*map(float, to_base(pose, t.xy)), t.target.position[2]),
+                   yaw=float((t.target.yaw - turn + np.pi / 2) % np.pi - np.pi / 2), normal=tuple((R @ t.target.normal).tolist()),
+                   cov=tuple(map(tuple, cov.tolist())), label=t.label, from_memory=True, filter_point=None, filter_yaw=None)
 
 
 class GarbageMap:
@@ -92,6 +106,7 @@ class GarbageMap:
                 P = t.cov + np.eye(2) * self.odom_std ** 2
                 K = P @ np.linalg.inv(P + cov)
                 t.xy, t.cov = t.xy + K @ (xy - t.xy), (np.eye(2) - K) @ P
+            t.target, t.pose = g, np.array(pose, float)
             t.vote(g.label, g.confidence)
             t.odds = min(6.0, t.odds + 2.0 * (g.confidence - 0.15))
             t.looks, t.last_seen, t.remote = t.looks + 1, stamp, False

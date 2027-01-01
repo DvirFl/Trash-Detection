@@ -122,9 +122,9 @@ def follow(pose, path, v_max=0.25, lookahead=0.35) -> Command:
 
 @dataclass(frozen=True)
 class PickZone:
-    """Where an item must lie in base_link for the picker to reach straight down in front of the wheels."""
-    x: float = 0.415
-    y: float = 0.075
+    """Rectangle on the ground in base_link: centre and half sizes."""
+    x: float = 0.50
+    y: float = 0.0
     dx: float = 0.035
     dy: float = 0.05
 
@@ -136,29 +136,38 @@ def rect(x0, x1, y0, y1) -> PickZone:
     return PickZone((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2)
 
 
-SMALL = (rect(0.38, 0.45, 0.025, 0.125),)
-LARGE = (rect(0.40, 0.60, -0.35, 0.05),)
-
-
 class Reach:
-    """Ground areas in base_link that some arm can reach, per type. The first zone is where the rover docks."""
+    """Ground areas in base_link that the arms reach, from `design.AREAS` of the arm package less a margin.
 
-    def __init__(self, zones: dict[str, tuple[PickZone, ...]], default=LARGE):
-        self.zones, self.default = zones, default
+    Front areas are in the mast camera's view. Rear areas are not: items there are known from the map.
+    """
 
-    def of(self, label) -> tuple[PickZone, ...]:
-        return self.zones.get(label, self.default)
+    def __init__(self, front: dict[str, PickZone], default: PickZone, rear: dict[str, tuple[PickZone, ...]]):
+        self.front, self.default, self.rear = front, default, rear
 
-    def contains(self, label, p) -> bool:
-        return any(z.contains(p) for z in self.of(label))
+    def zone(self, label) -> PickZone:
+        return self.front.get(label, self.default)
 
-    def dock_zone(self, label) -> PickZone:
-        """The middle of the first zone, so that small position errors stay inside it."""
-        z = self.of(label)[0]
-        return PickZone(z.x, z.y, min(z.dx, 0.035), min(z.dy, 0.05))
+    def in_front(self, label, p) -> bool:
+        return self.zone(label).contains(p)
+
+    def in_rear(self, label, p) -> bool:
+        return any(z.contains(p) for z in self.rear.get(label, ()))
+
+    def dock_zones(self, label) -> list[PickZone]:
+        """Places inside the front area where the rover may put the item. The middle comes first."""
+        z = self.zone(label)
+        dx, dy = min(z.dx, 0.035), min(z.dy, 0.05)
+        xs = [z.x] if z.dx < 0.06 else [z.x, z.x - z.dx + dx, z.x + z.dx - dx]
+        return [PickZone(x, z.y + k * (z.dy - dy), dx, dy) for k in (0, -0.5, 0.5, -1, 1) for x in xs]
 
 
-REACH = Reach({k: SMALL for k in ("cigarette_butt", "bottle_cap", "stick", "glass_shard")})
+
+TWEEZER = ("cigarette_butt", "bottle_cap", "stick")
+REAR = (rect(-0.28, -0.12, 0.34, 0.43), rect(-0.28, -0.12, -0.43, -0.34))
+REACH = Reach({**{k: rect(0.42, 0.58, -0.38, 0.38) for k in TWEEZER}, "bottle": rect(0.455, 0.50, -0.38, 0.38)},
+              default=rect(0.47, 0.58, -0.38, 0.38), rear={k: REAR for k in TWEEZER})
+REACH_FRONT_ONLY = Reach(REACH.front, REACH.default, {})
 
 
 def stop_pose(pose, xy, zone: PickZone) -> np.ndarray:
@@ -176,7 +185,7 @@ def dock(target_xy, zone=PickZone(), v_max=0.15) -> Command:
     if zone.contains((x, y)):
         return Command()
     d = np.hypot(x, y)
-    bearing = np.arctan2(y, x) - np.arcsin(np.clip(zone.y / max(d, abs(zone.y)), -1, 1))
+    bearing = np.arctan2(y, x) - np.arcsin(np.clip(zone.y / max(d, abs(zone.y), 1e-6), -1, 1))
     ahead = d - np.hypot(zone.x, zone.y)
     near = abs(ahead) < 2 * zone.dx
     if abs(bearing) > (np.radians(5) if near else np.radians(20)):

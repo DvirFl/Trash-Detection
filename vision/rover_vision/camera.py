@@ -30,7 +30,7 @@ class Camera:
     t: np.ndarray                    # camera centre in base_link
 
     @classmethod
-    def mast(cls, width=1920, height=1440, hfov=np.radians(66), pitch=np.radians(50), pos=(0.05, 0.0, 0.50)):
+    def mast(cls, width=1920, height=1440, hfov=np.radians(66), pitch=np.radians(50), pos=(0.165, 0.0, 0.50)):
         f = width / 2 / np.tan(hfov / 2)
         return cls(width, height, f, rot("y", pitch) @ LOOK_FORWARD, np.array(pos, float))
 

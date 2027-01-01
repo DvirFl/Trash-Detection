@@ -42,13 +42,17 @@ class Post:
 class Sidewalk:
     """x in [0, length], y in [0, width]. Beyond y = width is a road 12 cm lower."""
 
-    def __init__(self, length=6.0, width=2.0, n_butts=12, n_distractors=25, posts=(), seed=0, curb=0.12, n_other=0):
+    def __init__(self, length=6.0, width=2.0, n_butts=12, n_distractors=25, posts=(), seed=0, curb=0.12, n_other=0, groups=0):
         self.rng = np.random.default_rng(seed)
         self.length, self.width, self.curb, self.margin = length, width, curb, 1.2
         self.posts = [Post(np.array(p, float)) for p in posts]
         self.items: list[Item] = []
+        lo, hi = np.array([0.5, 0.2]), np.array([length - 0.2, width - 0.2])
+        centres = self.rng.uniform(lo + 0.2, hi - 0.2, (groups, 2)) if groups else None
         while len(self.items) < n_butts:
-            xy = self.rng.uniform([0.5, 0.2], [length - 0.2, width - 0.2])
+            xy = self.rng.uniform(lo, hi)
+            if groups:                                      # butts gather at benches and bus stops
+                xy = np.clip(self.rng.normal(centres[self.rng.integers(groups)], 0.25), lo, hi)
             far = all(np.linalg.norm(xy - b.xy) > 0.06 for b in self.items)
             if far and all(np.linalg.norm(xy - p.xy) > 0.55 for p in self.posts):
                 self.items.append(Item(xy, self.rng.uniform(-np.pi / 2, np.pi / 2), self.rng.uniform(0.022, 0.045)))

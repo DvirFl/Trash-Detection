@@ -6,9 +6,9 @@ import pytest
 from rover_vision.camera import BASE_Z, Camera, rot
 from rover_vision.detect import nms, tile_origins
 from rover_vision.fleet import Fleet, MemoryBus, wgs84_to_map
-from rover_vision.garbage_map import GarbageMap, to_base
+from rover_vision.garbage_map import GarbageMap, recall, to_base
 from rover_vision.learn import SampleLog
-from rover_vision.localize import find_crack, localize, on_rover, plausible
+from rover_vision.localize import find_crack, find_filter, localize, on_rover, plausible
 from rover_vision.plan import MIN_RADIUS, REACH, Command, PickZone, astar, dock, lanes, safe, steer, stop_pose
 from rover_vision.terrain import BLOCKED, TerrainMap
 from rover_vision.types import Detection, GarbageReport, GraspBatch, GraspResult, GraspTarget, Outcome, ReportState
@@ -50,7 +50,7 @@ def test_projection_round_trip():
     px, z = CAM.project(p)
     assert np.allclose(CAM.on_plane(px, np.array([0, 0, 1.0]), -BASE_Z), p)
     assert np.allclose(CAM.t + CAM.rays(px) * z[:, None], p)
-    assert CAM.sees(np.array([[0.415, 0.075, -BASE_Z]])).all()       # the pick zone is in view
+    assert CAM.sees(np.array([[0.44, 0.35, -BASE_Z]])).all()       # the pick zone is in view
 
 
 @pytest.mark.parametrize("yaw", [-1.2, 0.0, 0.7, 1.5])
@@ -280,14 +280,16 @@ def test_batch_survives_json_and_label_is_voted():
 
 @pytest.mark.parametrize("label", ["cigarette_butt", "can"])
 def test_stop_pose_puts_item_in_its_zone(label):
-    z, xy = REACH.dock_zone(label), np.array([2.0, 1.0])
-    assert np.allclose(to_base(stop_pose(np.array([0.5, 0.2, 0.3]), xy, z), xy), [z.x, z.y], atol=1e-6)
+    xy = np.array([2.0, 1.0])
+    for z in REACH.dock_zones(label):
+        assert np.allclose(to_base(stop_pose(np.array([0.5, 0.2, 0.3]), xy, z), xy), [z.x, z.y], atol=1e-6)
+        assert REACH.in_front(label, (z.x + z.dx * 0.9, z.y - z.dy * 0.9))
 
 
 @pytest.mark.parametrize("start", [(1.2, 0.5), (0.9, -0.6), (0.2, 0.3)])
 def test_dock_reaches_zone_on_the_other_side(start):
     x, y = start
-    z = REACH.dock_zone("can")
+    z = PickZone(0.5, -0.2, 0.035, 0.05)
     for _ in range(300):
         c = dock((x, y), z)
         if c == Command():
@@ -296,3 +298,29 @@ def test_dock_reaches_zone_on_the_other_side(start):
         x -= c.v * 0.2
         x, y = x * np.cos(a) + y * np.sin(a), -x * np.sin(a) + y * np.cos(a)
     assert z.contains((x, y))
+
+
+def test_recall_follows_the_rover():
+    m, a, b = GarbageMap(), np.array([0, 0, 0.0]), np.array([0.7, -0.35, 0.2])
+    for i in range(3):
+        m.observe(a, targets((0.5, 0.0)), lambda p: np.ones(len(p), bool), i)
+    t = m.confirmed()[0]
+    g = recall(t, b)
+    assert g.from_memory and np.allclose(g.position[:2], to_base(b, [0.5, 0.0]), atol=1e-6)
+    assert g.yaw == pytest.approx(-0.2) and np.array(g.cov)[0, 0] > np.array(t.target.cov)[0, 0]
+
+
+@pytest.mark.parametrize("yaw", [0.3, 0.3 + np.pi, -2.0])
+def test_filter_end_from_colour(yaw):
+    import cv2
+    img = np.full((1440, 1920, 3), 130, np.uint8)
+    u, p = np.array([np.cos(yaw), np.sin(yaw)]), np.array([0.5, 0.0])
+    for s0, s1, col in ((-0.015, -0.003, (228, 226, 222)), (-0.003, 0.015, (62, 128, 205))):
+        q = boxed(CAM, p + u * (s0 + s1) / 2, yaw, s1 - s0).corners
+        cv2.fillConvexPoly(img, q.round().astype(np.int32), col)
+    d = boxed(CAM, p, yaw)
+    t = find_filter(CAM, img, d, localize(CAM, d))
+    assert abs(np.angle(np.exp(1j * (t.filter_yaw - yaw)))) < 0.05
+    assert np.allclose(t.filter_point, p + u * 0.006, atol=0.003)
+    white = np.where(img == [62, 128, 205], np.uint8(225), img).astype(np.uint8)
+    assert find_filter(CAM, white, d, localize(CAM, d)).filter_point is None

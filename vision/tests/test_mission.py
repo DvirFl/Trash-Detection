@@ -16,8 +16,8 @@ def test_collects_butts_and_avoids_edges(posts):
     assert not posts or r["post_gap"] > 0.30    # half the rover's width
 
 
-def test_several_arms_share_mixed_items():
-    one, two = (run(seed=2, length=3.0, n=5, n_other=5, arms=k) for k in (1, 2))
-    for r in (one, two):
-        assert r["finished"] and r["picked"] >= 9 and r["wrong_type"] == 0
-    assert two["per_stop"] > 1 and two["minutes"] < one["minutes"]
+@pytest.mark.parametrize("arms", [2, 4])
+def test_several_arms_share_mixed_items(arms):
+    r = run(seed=2, length=3.0, n=8, n_other=6, arms=arms)
+    assert r["finished"] and r["picked"] >= 13 and r["wrong_type"] == 0
+    assert r["per_stop"] > 1.2

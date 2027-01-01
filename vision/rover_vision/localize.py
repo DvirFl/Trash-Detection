@@ -122,6 +122,33 @@ def find_crack(cam: Camera, depth, target: GraspTarget, patch=0.06, deeper=0.006
                    crack_point=tuple(map(float, point)))
 
 
+def find_filter(cam: Camera, image, det: Detection, target: GraspTarget, filter_len=0.021) -> GraspTarget:
+    """Add where the filter is, from its cork colour against white paper or ash.
+
+    Leaves it out for white filters, and for short stubs that are all filter-coloured or all pale.
+    """
+    if det.label != BUTT or target.length < 0.012 or image.shape[:2] != (cam.height, cam.width):
+        return target
+    e = det.corners
+    long_first = np.linalg.norm(e[1] - e[0]) > np.linalg.norm(e[2] - e[1])
+    a, b = ((e[0] + e[3]) / 2, (e[1] + e[2]) / 2) if long_first else ((e[0] + e[1]) / 2, (e[2] + e[3]) / 2)
+    side = (e[3] - e[0] if long_first else e[1] - e[0]) * 0.25
+    s, w = np.meshgrid(np.linspace(0.05, 0.95, 30), np.linspace(-1, 1, 5))
+    px = (a + s[..., None] * (b - a) + w[..., None] * side).astype(np.float32)
+    strip = cv2.remap(image, px[..., 0], px[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    hsv = cv2.cvtColor(strip, cv2.COLOR_BGR2HSV).astype(float)
+    cork = np.median((hsv[..., 0] > 4) & (hsv[..., 0] < 28) & (hsv[..., 1] > 90) & (hsv[..., 2] > 60), 0) > 0
+    first, last, share = cork[:10].mean(), cork[-10:].mean(), cork.mean()
+    if abs(first - last) < 0.7 or not 0.2 < share < 0.95:
+        return target
+    d = np.array(target.normal) @ target.position
+    p0, p1 = cam.on_plane(np.array([a, b] if first > last else [b, a]), np.array(target.normal), d + 0.004)
+    u = (p0 - p1) / np.linalg.norm(p0 - p1)              # towards the filter end
+    length = min(share * target.length, filter_len)
+    point = np.array(target.position) + u * (target.length - length) / 2
+    return replace(target, filter_point=tuple(map(float, point[:2])), filter_yaw=float(np.arctan2(u[1], u[0])))
+
+
 def localize(cam: Camera, det: Detection, depth=None, stamp=0.0, id="", err=Errors()) -> GraspTarget:
     n, d, h = surface_under(cam, depth, det, ITEM_HEIGHT.get(det.label))
 
@@ -157,10 +184,16 @@ def combine(targets: list[GraspTarget], outlier=0.01) -> GraspTarget:
     p = np.array([t.position for t in ts])
     z = np.mean([np.exp(2j * t.yaw) for t in ts])
     last = ts[-1]
+    filt = [t for t in ts if t.filter_point]
+    if len(filt) > len(ts) / 2:
+        a = np.angle(np.mean([np.exp(1j * t.filter_yaw) for t in filt]))
+        extra = {"filter_point": tuple(np.median([t.filter_point for t in filt], 0).tolist()), "filter_yaw": float(a)}
+    else:
+        extra = {}
     return GraspTarget(last.id, last.stamp, last.label, float(np.mean([t.confidence for t in ts])),
                        tuple(map(float, p.mean(0))), float((np.angle(z) / 2 + np.pi / 2) % np.pi - np.pi / 2),
                        float(np.median([t.length for t in ts])), float(np.median([t.width for t in ts])),
-                       last.normal, last.cov, last.yaw_std, float(np.median([t.height for t in ts])))
+                       last.normal, last.cov, last.yaw_std, float(np.median([t.height for t in ts])), **extra)
 
 
 def on_rover(cam: Camera, depth, det: Detection) -> bool:
