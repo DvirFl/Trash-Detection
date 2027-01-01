@@ -155,7 +155,7 @@ All three clear JPL's wheel, bracket and rocker meshes by 10 mm over +-66 deg of
 - `flat` and `needle` in random scenes. The simulation thread ran only tweezers and tines: 92 to 100% picked in up to 3 tries on pavement, curbs and cracks, and 65% under a shrub.
 - Four arms moving together in physics, latch wear, dirt on the contacts, and servo backlash.
 - Link masses, STS3215 mass, and STS3250 rated torque and stall current are estimates.
-- No printable or machinable parts exist yet.
+- Printable parts exist for one arm with a tweezer ([BUILD.md](BUILD.md), [PARTS.md](PARTS.md)). They have never been printed. The gripper coupling, tines, rack and bins have no drawings yet.
 
 ## Main parts
 
