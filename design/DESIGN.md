@@ -38,11 +38,11 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | Base | JPL Open Source Rover, 0.25 m/s while working | simulated |
 | Arms | four equal long arms, all change grippers (v1.1), 2.5 kg per pair | frozen for round 1; two or four is **open** |
 | Grippers | tweezer, tines, flat; needles on trial | chosen by item size, not by label |
-| Container | bag-lined rear bin, goal 30 L inside (arms v1.2 draft); 2.2 L butt tin | **shape being redone**: the 33 L version hits the steering rear wheels |
-| Battery | about 450 Wh LiFePO4 for four arms, 270 Wh for two | fit in the body unchecked |
+| Container | bag-lined rear bin, 30 L inside, up to 6 kg (arms v1.3 draft); tins of 0.9 and 1.2 L | clears the wheels at full steering and suspension travel |
+| Battery | two 256 Wh packs under the body for four arms (need: 410 Wh), one for two arms | current rating unconfirmed |
 | Cameras | one on the mast, one per arm | rear arms need one too |
 | Detector | 11 types, CPU-trained | on real photos among plants, soil and stones it misses 70% of trash, and 30 of 100 detections are not on labelled trash: **the weakest part of the system** |
-| Communication | rovers claim 10 m ground blocks over LoRa; marker at the drop point as shared reference; each works alone without a link | simulated, no radio hardware tested |
+| Communication | rovers claim ground blocks (10 m, or 5 m from about 8 rovers) over LoRa; marker at the drop point as shared reference; each works alone without a link | simulated, no radio hardware tested |
 
 ## Decisions
 
@@ -53,9 +53,10 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | D3 | Reach comes from the arm model through `reach(arm, kind, xy)`, never from `design.AREAS` | the small hand-set areas caused D1 |
 | D4 | Both crews use the same v1.1 model; the two-arm crew just has no rear arms. Each uses its own best lanes, stops and grippers, tuned on other layouts than the ones scored | otherwise arm count and arm design are mixed up |
 | D5 | The container becomes at least 30 L | see below |
-| D7 | Rear bin that clears the wheels at full steering and suspension travel, with the missing volume behind the wheels; 25 L is the fallback | clearing the wheels leaves about 25 L of the 33 L outline; front arms can't reach a trailer |
+| D7 | Rear bin of 30 L inside with one sloping wall. The earlier 33 L shape hit the rear wheels | tips at 30 degrees or more with 6 kg; release point 60 mm higher, still in reach |
 | D6 | With GPS error larger than item spacing, rovers claim ground areas, not single items | at 5 items/m2 items are about 0.45 m apart |
 | D8 | Shared position between rovers comes from a printed marker at the drop point, not RTK GPS | simulated 123 min against 119 with RTK and 154 with plain GPS, if odometry drifts about 0.5 m or less between visits |
+| D9 | Plan one drop point per 4 rovers on dense litter | simulated: with 6 rovers, a second drop point raises the group's rate from 19.8 to 29.9 items per min |
 
 **D2 estimate:** rover $1,600 ([JPL](https://github.com/nasa-jpl/open-source-rover)), mast camera $429, computer $399, arm pair about $1,600 to $1,700 (EUR 670 ex VAT for 10 large servos, plus $900 for 8 small servos, two wrist cameras and a guessed $100 for frame and grippers; 1.05 to 1.2 $/EUR assumed). That is 39 to 41%, so the 1.4 threshold stays.
 
@@ -112,8 +113,8 @@ Early timing model only (no missed grasps, no arms blocking each other, 3 layout
 
 - Real litter density, mix and container emptying time at a target site.
 - Rover payload: JPL gives none. The arms, batteries and a 30 L container must be weighed.
-- **Servo load:** first results for v1.2 are 75% at the elbow and 73% at the shoulder with a full bottle, not yet confirmed by collision checks and trials. Ratings are assumed at a third of stall; at a quarter, both would be at about 100%. Needs a bench test before servos are ordered.
-- **Energy:** estimated 52 W for two arms and 104 W for four at 70% busy, plus an assumed 25 W for everything else. 2 h needs 215 or 360 Wh, or 270 and 450 Wh when only 80% of the battery is used.
+- **Servo load:** at most 75% of the assumed rating with a full bottle, but a data sheet hints at a lower rating. The bench test in the arms folder decides before servos are ordered.
+- **Curbs:** a first model says the motors climb only about 3 cm loaded (29 kg) and 7 to 8 cm empty. Until solved, curbs are obstacles to go around. A slower gearbox is being checked, since JPL's 1.6 m/s is three times what we need.
 - **Arms on one side** can clash above the main bin, so they take turns there.
 - **Odometry drift** between visits to the drop point: D8 depends on it and nobody has measured it. To be logged in the first drive tests.
 - **Lane width:** the planner prefers 1.6 m, but assumes perfect sight. What the detector can see at the lane edge is being measured.
