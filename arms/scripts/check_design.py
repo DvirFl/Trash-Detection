@@ -11,7 +11,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rover_arms import ik  # noqa: E402
 from rover_arms.analysis import Statics, check_collect, interp, swap_path  # noqa: E402
-from rover_arms.design import AREAS, BASE_Z, BY_NAME, SLOTS, START  # noqa: E402
+from rover_arms.design import AREAS, FAR, BASE_Z, BY_NAME, SLOTS, START  # noqa: E402
 
 
 def area(job):
@@ -55,6 +55,7 @@ def jobs():
     down, A = np.pi / 2, AREAS
     return [
         ("front, tweezer", "fl", "tweezer", None, .004, down, .05, A["fl", "tweezer"]),
+        ("front, tweezer, far", "fl", "tweezer", None, .004, down, .05, FAR["fl", "tweezer"]),
         ("rear, tweezer", "rl", "tweezer", None, .004, down, .05, A["rl", "tweezer"]),
         ("front, needle", "fl", "needle", fit("needle_1"), .008, down, .01, A["fl", "needle"]),
         ("front, tines, can", "fl", "tines", fit("tines_1"), .033, down, .05, A["fl", "tines"]),

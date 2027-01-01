@@ -127,3 +127,6 @@ _LEFT = {("fl", "tweezer"): ((0.40, 0.60), (0.06, 0.40)), ("fl", "needle"): ((0.
          ("fl", "tines"): ((0.45, 0.60), (0.06, 0.40)), ("fl", "flat"): ((0.45, 0.60), (0.06, 0.40)),
          ("rl", "tweezer"): ((-0.30, -0.10), (0.32, 0.45)), ("rl", "needle"): ((-0.30, -0.10), (0.32, 0.45))}
 AREAS = _LEFT | {(a[0] + "r", k): (x, (-y[1], -y[0])) for (a, k), (x, y) in _LEFT.items()}
+
+# Extra ground ahead of the front tweezer area, tool down. Only near the centre, where the arm still reaches.
+FAR = {("fl", "tweezer"): ((0.60, 0.68), (0.06, 0.22)), ("fr", "tweezer"): ((0.60, 0.68), (-0.22, -0.06))}

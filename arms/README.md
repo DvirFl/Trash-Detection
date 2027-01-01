@@ -15,7 +15,7 @@ Four arms with swappable grippers for the JPL Open Source Rover (OSR). Every dim
 
 One front arm at a time can also work the centre strip (\|y\| < 0.06).
 
-**Build the front pair first.** The rear pair adds little (see Collection rate).
+**Build the front pair first.** The rear pair adds little or nothing (see Collection rate).
 
 ## Grippers
 
@@ -71,7 +71,17 @@ The two measures differ. The needle numbers are an upper limit: they assume that
 | 20 | 6.0 | 9.3 | 10.9 |
 | 60 | 6.9 | 12.1 | 15.1 |
 
-The rear arms add 10 to 25%, because they reach only the outer strips and share the bins with the front arms.
+In this model the rear arms add 10 to 25%, because they reach only the outer strips and share the bins with the front arms.
+
+The vision thread's driving simulation is less kind: 24 butts on 4 x 2 m, 15 s per pick, four random layouts each, no gripper changes counted.
+
+| Layout | 1 arm | 2 front arms | 4 arms |
+|---|---|---|---|
+| Spread-out butts | 9.6 min | 8.1 | 8.4 |
+| Butts in groups | 8.8 min | 6.9 | 7.0 |
+
+There the rear pair saves nothing, since fewer than one butt per run ends up in its areas. All four arms can't serve the front: only two turrets fit across it, and a long arm on a rear turret would reach x = 0.42 m at most.
+Front arms also reach `design.FAR` (x up to 0.68 m, \|y\| up to 0.22 m), which adds 19% to their tweezer area.
 
 ## Why four is the limit
 
@@ -107,7 +117,7 @@ Frame: OSR `base_link`, 0.273745 m above ground, x forward, y left. SI units, ra
 
 - Each pickup case ran once, with perfect aim: butt (front and rear arm), can, full bottle and tray reached the bin.
 - Checked servo loads stay at or below 93% of rated torque (flat gripper, 150 g). A full 0.5 L bottle must be at x = 0.50 m or nearer.
-- Clear paths, except six of 210 checks with the tines near the front wheels (wheel contact).
+- Clear paths, except six of 240 checks with the tines near the front wheels (wheel contact).
 - Both front arms out: tips over at a 48 deg slope, standing still.
 
 ## Not proven yet
