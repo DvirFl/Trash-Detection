@@ -18,7 +18,7 @@ Each step has a check that must pass before money is spent on the next.
 | 5 | Camera and computer on a stand 77 cm high | $828 | finds butts live; speed and heat of the computer; depth still right in direct midday sun, which the maker gives no figure for |
 | 6 | Our printed arm on a table, with a camera at the tip, calibrated to the body camera | about $450 in all (estimate, landed) | aim within 3 mm in 19 of 20 tries; 18 of 20 butts and 9 of 10 cans picked |
 | 7 | The same arm, camera and computer on a hand cart, stopped for each pick | cart about $220, battery not priced yet | 45 of 50 butts on a real sidewalk, in sun and shade |
-| 8 | Driving base ([needs](DESIGN.md#what-a-base-must-do)) and wireless stop | about $490 to $670 with battery and stop (estimate) | drives straight; drift over 50 m logged; stop works at 30 m with the computer switched off |
+| 8 | Driving base ([needs](DESIGN.md#what-a-base-must-do)) and wireless stop | about $490 to $670 with battery and stop (estimate) | drives straight; drift over 50 m logged; stop works at 30 m with the computer switched off; needles stay in when the main computer is switched off or restarted (D19) |
 | 9 | Everything together in a yard, then the sidewalk | | goal above |
 
 Prices leave out shipping, import tax and VAT. Steps 7 and 8 are separate on purpose: step 7 is already a first field test.
