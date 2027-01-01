@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDERS = ("arms", "sim", "vision", "comms", "design")
+FOLDERS = ("arms", "base", "sim", "vision", "comms", "design")
 LIMIT = 10e6                                    # bytes per file
 TEXT = {".py", ".toml", ".ipynb", ".json", ".yaml", ".yml"}
 LOCAL = "/mnt/" + "project-files"               # split, so that this file passes its own check
