@@ -43,7 +43,7 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 
 | Part | Now | State |
 |---|---|---|
-| Base | **open**: a simpler base than the JPL Open Source Rover is being sought, see below | the simulation still uses the JPL body |
+| Base | flat frame with two front drive wheels and one rear caster, built first as a hand cart; motors **open** | compared on paper; the simulation still uses the JPL body |
 | Arms | one long arm first, then two. The mounts must not rule out four later (v1.1 to v1.4) | simulated only; no real arm has been built |
 | Grippers | tweezer, tines, flat; needles on trial | chosen by item size, not by label |
 | Container | bag-lined rear bin, 30 L inside, up to 6 kg (arms v1.3 draft); tins of 0.9 and 1.2 L | clears the wheels at full steering and suspension travel |
@@ -60,6 +60,7 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | D2 | Four arms would need a net rate at least **1.4 times** that of two arms | a second arm pair costs about 40% of a two-arm rover (estimate below) |
 | D14 | Plan for two arms and stop the two-arm and four-arm physics runs | the timing model gives a net gain of 1.24 with one camera, below D2, and arms blocking each other could only lower it. The body it was run on may change. Provisional: look again if sight improves or a drone supplies the map |
 | D15 | The arm is proven on a table, then on a cart pushed by hand, before a base is bought | separates arm problems from driving problems |
+| D16 | Own flat frame instead of the JPL rover | about $840 with servo hub motors, without battery and stop, against about $1,890 with VAT for JPL; a weekend instead of 100 hours. No curbs, no wet or steep grass |
 | D3 | Reach comes from the arm model through `reach(arm, kind, xy)`, never from `design.AREAS` | the small hand-set areas caused D1 |
 | D4 | Both crews use the same v1.1 model; the two-arm crew just has no rear arms. Each uses its own best lanes, stops and grippers, tuned on other layouts than the ones scored | otherwise arm count and arm design are mixed up |
 | D5 | The container becomes at least 30 L | see below |
@@ -89,8 +90,8 @@ So a faster crew is largely wasted until the container grows. Volume is the limi
 | | Need |
 |---|---|
 | Payload | 20 kg: two arms 5, container 1.6 with 6 of garbage, battery 3, electronics and frame 3, rounded up |
-| Ground | sidewalk, ramps and slopes up to 10 degrees, short grass. No curbs needed |
-| Speed | creeps at 0.05 to 0.25 m/s and stops within 2 cm; 0.5 m/s for transfers |
+| Ground | sidewalk, and paved slopes up to 10 degrees once it has a brake; short dry grass up to 5 degrees. No curbs |
+| Speed | 0.1 to 0.25 m/s while working, stops within 5 cm with the position then known within 1 cm; 0.5 m/s for transfers |
 | Stillness | doesn't rock while an arm reaches 0.6 m out with 0.5 kg |
 | Room | open ground in front, about 1.2 m wide, for the arms and the camera at 0.77 m height; a 30 L bin within arm reach |
 | Turning | on the spot, or a radius of 0.5 m or less |
