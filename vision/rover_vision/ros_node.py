@@ -35,7 +35,7 @@ class VisionNode(Node):
                                log=SampleLog(get("samples")))
         self.bridge, self.pose, self.busy = CvBridge(), None, False
         self.drive = self.create_publisher(Twist, "/cmd_vel", 1)
-        self.target = self.create_publisher(String, "/garbage/grasp_target", 1)
+        self.batch = self.create_publisher(String, "/garbage/grasp_batch", 1)
         self.create_subscription(String, "/garbage/grasp_result", self.on_result, 1)
         self.create_subscription(Odometry, "/odom", self.on_odom, 5)
         rgb, depth = Subscriber(self, Image, "/mast/rgb"), Subscriber(self, Image, "/mast/depth")
@@ -61,8 +61,8 @@ class VisionNode(Node):
         # (see calculate_rotate_in_place_cmd: left wheels forward, right wheels backward).
         m.linear.x, m.angular.z, m.angular.y = step.command.v, step.command.w, -step.command.spin
         self.drive.publish(m)
-        if step.grasp:
-            self.target.publish(String(data=step.grasp.to_json()))
+        if step.batch:
+            self.batch.publish(String(data=step.batch.to_json()))
 
     def on_result(self, m):
         self.mission.on_grasp_result(GraspResult.from_json(m.data))

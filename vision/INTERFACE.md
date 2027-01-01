@@ -1,26 +1,36 @@
-# Vision interface (v0.1)
+# Vision interface (v0.2)
 
 Python types: `rover_vision/types.py`. On the wire: the same fields as JSON. SI units, radians.
 Frame `base_link`: OSR URDF, 0.273745 m above flat ground, x forward, y left, z up (same as `rover_arms`).
 
-## Vision -> arm: `GraspTarget`
+## Vision -> arms: `GraspBatch`
+
+One message per stop: `id`, `stamp` and `targets`, a list of `GraspTarget` for everything in reach.
+The arms decide who takes what, in which order and with which gripper. The rover stays still until every
+target has a `GraspResult`.
+
+### `GraspTarget`
 
 | Field | Meaning |
 |---|---|
 | `id`, `stamp` | track id (string), seconds |
-| `label`, `confidence` | `cigarette_butt` for the first test, 0..1 |
+| `label`, `confidence` | type (below), 0..1 |
 | `position` | centre of the item's **top-down footprint, on the supporting surface** (x, y, z) |
 | `yaw` | long axis in the x-y plane, range [-pi/2, pi/2). Close the jaws **perpendicular** to it |
-| `length`, `width` | footprint, m |
+| `length`, `width`, `height` | footprint and height above the surface, m |
 | `normal` | unit normal of the supporting surface |
 | `cov` | 3x3 position covariance, m^2 |
 | `yaw_std` | rad |
 | `crack_yaw`, `crack_width`, `crack_point` | optional, set only after a wrist-camera look at an item in a crack. `crack_point` is (x, y) on the crack's centre line beside the item |
 
+Types: `cigarette_butt`, `bottle_cap`, `can`, `bottle`, `cup`, `wrapper` (film, packets, foil, paper, tissue),
+`stick` (straws, cutlery), `carton` (boxes, food containers), `bag`, `glass_shard`, `other`.
+`rover_vision/taxonomy.py` maps the TACO names to them. Vision names no grippers.
+
 Sent only when the rover is stopped. Accuracy to design for (95 %): 5 mm in x-y, 7 mm in z, 15 deg in yaw.
 This fits `picker`: 40 mm opening, 7-8 mm butt, 15 mm sprung float.
 
-## Arm -> vision: `GraspResult`
+## Arms -> vision: `GraspResult`, one per target
 
 `target_id`, `outcome` (`success | missed | dropped | unreachable`), `stamp`.
 Vision uses it to clear the map, retry after a new look, and label training images.

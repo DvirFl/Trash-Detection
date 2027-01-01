@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from typing import Protocol
 
+import ast
+
 import cv2
 import numpy as np
 
-from .types import BUTT, Detection
+from .types import Detection
 
 
 class Detector(Protocol):
@@ -30,6 +32,9 @@ def nms(dets: list[Detection], iou=0.3) -> list[Detection]:
             if np.linalg.norm(d.centre - k.centre) > 400:
                 continue
             b = cv2.contourArea(k.corners.astype(np.float32))
+            # Different types may overlap, such as a cap on a bottle, unless they are the same object.
+            if d.label != k.label and max(a, b) > 2 * min(a, b):
+                continue
             inter = cv2.intersectConvexConvex(d.corners.astype(np.float32), k.corners.astype(np.float32))[0]
             if inter > iou * (a + b - inter) or inter > 0.7 * min(a, b):
                 break
@@ -39,14 +44,15 @@ def nms(dets: list[Detection], iou=0.3) -> list[Detection]:
 
 
 class OnnxObbDetector:
-    def __init__(self, path, conf=0.25, overlap=128, labels=(BUTT,), providers=None, threads=0):
+    def __init__(self, path, conf=0.25, overlap=128, providers=None, threads=0):
         import onnxruntime as ort
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = threads
         self.net = ort.InferenceSession(str(path), opts, providers=providers or ort.get_available_providers())
         inp = self.net.get_inputs()[0]
         self.name, self.tile = inp.name, int(inp.shape[2])
-        self.conf, self.overlap, self.labels = conf, overlap, labels
+        self.conf, self.overlap = conf, overlap
+        self.labels = ast.literal_eval(self.net.get_modelmeta().custom_metadata_map["names"])   # class -> label
 
     def _run(self, tile_bgr: np.ndarray):
         """Yields cx, cy, w, h, confidence, class, angle."""

@@ -12,9 +12,9 @@ from .fleet import Fleet
 from .garbage_map import GarbageMap, to_base, to_map
 from .learn import SampleLog
 from .localize import combine, localize, on_rover, plausible
-from .plan import CLEARANCE, Command, PickZone, astar, dock, follow, lanes, safe
+from .plan import CLEARANCE, REACH, Command, Reach, astar, dock, follow, lanes, safe, stop_pose
 from .terrain import TerrainMap
-from .types import GraspResult, GraspTarget, Outcome
+from .types import GraspBatch, GraspResult, GraspTarget, Outcome
 
 
 class Mode(Enum):
@@ -28,23 +28,24 @@ class Mode(Enum):
 @dataclass
 class Step:
     command: Command = field(default_factory=Command)
-    grasp: GraspTarget | None = None      # set once, when the arm should act
+    batch: GraspBatch | None = None       # set once, when the arms should act
 
 
 class Mission:
     def __init__(self, camera: Camera, detector: Detector, area, name="rover1", fleet_port=None,
-                 log: SampleLog | None = None, zone=PickZone(), looks=5, detour=1.6, speed=0.25):
-        self.cam, self.detect, self.zone, self.n_looks = camera, detector, zone, looks
+                 log: SampleLog | None = None, reach: Reach = REACH, looks=5, detour=1.6, speed=0.25):
+        self.cam, self.detect, self.reach, self.n_looks = camera, detector, reach, looks
         self.detour, self.speed, self.log = detour, speed, log
         area = np.asarray(area, float)
         self.terrain = TerrainMap((*(area.min(0) - 1.0), *(area.max(0) + 1.0)))
         self.map = GarbageMap(name)
         self.fleet = Fleet(self.map, fleet_port) if fleet_port else None
         self.todo = lanes(area)
-        self.mode, self.goal, self.looks, self.path = Mode.SEARCH, None, [], None
-        self.sent: GraspTarget | None = None
+        self.mode, self.goal, self.looks, self.path = Mode.SEARCH, None, {}, None
+        self.pending: dict[str, GraspTarget] = {}      # sent to the arms, no result yet
         self.started = self.look_frames = 0
-        self.skipped: dict[str, float] = {}
+        self.skipped: dict[str, float] = {}            # track id -> time to try again
+        self.second_round = False
         self.last = None
         self.escape, self.progress = (Command(), 0), (0, 0.0)     # (command, frames left), (waypoints left, since)
 
@@ -58,14 +59,18 @@ class Mission:
     def _next_item(self, pose, now):
         xy = np.array(pose[:2])
         items = [(np.linalg.norm(t.xy - xy), t) for t in self.map.confirmed()
-                 if now - self.skipped.get(t.id, -1e9) > 120
+                 if now >= self.skipped.get(t.id, 0)
                  and (self.fleet is None or self.fleet.free(t, now))]
-        for d, t in sorted(items, key=lambda i: i[0]):
-            if d > self.detour and len(self.todo):
-                break
+        near = [(d, t) for d, t in items if d <= self.detour] or ([] if len(self.todo) else items)
+        for d, t in sorted(near, key=lambda i: -self._worth(pose, i[1], items) / (0.5 + i[0])):
             if self.fleet is None or self.fleet.claim(t, now):
                 return t
         return None
+
+    def _worth(self, pose, t, items) -> int:
+        """How many items the arms could reach if the rover docked at this one."""
+        stop = stop_pose(pose, t.xy, self.reach.dock_zone(t.label))
+        return sum(self.reach.contains(o.label, to_base(stop, o.xy)) for _, o in items)
 
     def _search(self, pose, now) -> Command:
         item = self._next_item(pose, now)
@@ -76,7 +81,10 @@ class Mission:
         while len(self.todo) and np.linalg.norm(self.todo[0] - pose[:2]) < 0.36:   # at least the lookahead
             self.todo, self.path = self.todo[1:], None
         if not len(self.todo):
-            self._set(Mode.DONE, now)
+            if self.skipped and not self.second_round:       # the way may be clear now, or the angle better
+                self.skipped, self.second_round = {}, True
+            else:
+                self._set(Mode.DONE, now)
             return Command()
         blocked = self.terrain.blocked(CLEARANCE)
         line = np.vstack([pose[:2], self.todo[:4]])
@@ -100,37 +108,42 @@ class Mission:
     def _approach(self, pose, now) -> Command:
         t = self.map.tracks.get(self.goal)
         if t is None or not t.open or now - self.started > 60:
-            self.skipped[self.goal] = now
+            self.skipped[self.goal] = now + 120
             self._set(Mode.SEARCH, now)
             return Command()
         p = to_base(pose, t.xy)
-        if self.zone.contains(p):
-            self.looks, self.look_frames = [], 0
+        zone = self.reach.dock_zone(t.label)
+        if zone.contains(p):
+            self.looks, self.look_frames = {}, 0
             self._set(Mode.LOOK, now)
             return Command()
-        return dock(p, self.zone)
+        return dock(p, zone)
 
-    def _look(self, pose, targets, now) -> GraspTarget | None:
-        """Gather several views while stopped. Only the camera decides the grasp, never the map."""
-        t = self.map.tracks.get(self.goal)
+    def _look(self, pose, seen, now) -> GraspBatch | None:
+        """Gather several views while stopped, for every item in reach. `seen` pairs this frame's map
+        tracks with their targets. Only the camera decides a grasp, never the map."""
         self.look_frames += 1
-        if t is not None and targets:
-            p = to_base(pose, t.xy)
-            near = min(targets, key=lambda g: np.linalg.norm(np.array(g.position[:2]) - p))
-            if np.linalg.norm(np.array(near.position[:2]) - p) < 0.06:
-                self.looks.append(near)
-        if len(self.looks) >= self.n_looks:
-            self.sent = replace(combine(self.looks), id=self.goal, stamp=now)
-            self._set(Mode.GRASP, now)
-            return self.sent
-        if t is None or self.look_frames > 3 * self.n_looks:
-            self.skipped[self.goal] = now
+        for track, target in seen:
+            if track.open and self.reach.contains(track.label, target.position):
+                self.looks.setdefault(track.id, []).append(target)
+        done = len(self.looks.get(self.goal, ())) >= self.n_looks
+        if not done and self.look_frames <= 3 * self.n_looks:
+            return None
+        need = (self.n_looks + 1) // 2
+        ready = [replace(combine(v), id=i, stamp=now, label=self.map.tracks[i].label) for i, v in self.looks.items()
+                 if len(v) >= need and self.map.tracks[i].open
+                 and (self.fleet is None or self.fleet.claim(self.map.tracks[i], now))]
+        if not ready:
+            self.skipped[self.goal] = now + 120
             self._set(Mode.SEARCH, now)
-        return None
+            return None
+        self.pending = {t.id: t for t in ready}
+        self._set(Mode.GRASP, now)
+        return GraspBatch(f"{self.map.name}-{now:.3f}", now, ready)
 
     def step(self, image, depth, pose, now: float) -> Step:
         """`pose` is the rover in the map frame: x, y, heading."""
-        if self.mode == Mode.GRASP:           # the arm is in view and moving, so do not map
+        if self.mode == Mode.GRASP:           # never drive or map while an arm may be moving
             return Step()
         dets = [d for d in self.detect(image) if not on_rover(self.cam, depth, d)]
         targets = [localize(self.cam, d, depth, now) for d in dets]
@@ -140,11 +153,11 @@ class Mission:
             self.log.frame(image, dets, now)
         if depth is not None:
             self.terrain.update(self.cam, depth, pose)
-        self.map.observe(pose, targets, self.visible, now)
+        seen = self.map.observe(pose, targets, self.visible, now)
         if self.fleet:
             self.fleet.sync(now)
         if self.mode == Mode.LOOK:
-            return Step(grasp=self._look(pose, targets, now))
+            return Step(batch=self._look(pose, seen, now))
         cmd = {Mode.SEARCH: self._search, Mode.APPROACH: self._approach}.get(
             self.mode, lambda *_: Command())(pose, now)
         return Step(self._guard(pose, cmd, now))
@@ -164,7 +177,7 @@ class Mission:
         if cmd == Command() or safe(self.terrain, pose, cmd):
             return cmd
         if self.mode == Mode.APPROACH:
-            self.skipped[self.goal] = now
+            self.skipped[self.goal] = now + 20
             self._set(Mode.SEARCH, now)
         elif len(self.todo) > 1:
             self.todo = self.todo[1:] if self.path is not None else self.todo
@@ -177,13 +190,17 @@ class Mission:
         return Command()
 
     def on_grasp_result(self, r: GraspResult):
-        """Called by the arm. After a miss the item stays on the map and gets a fresh look."""
+        """Called by the arms, once per target. A missed item stays on the map and gets a fresh look.
+        The rover moves on when every target has a result."""
+        target = self.pending.pop(r.target_id, None)
+        if target is None:
+            return
         self.map.result(r.target_id, r.outcome, r.stamp)
-        if self.log and self.last and self.sent and self.last[1]:
-            px = self.cam.project(np.array(self.sent.position))[0][0]
+        if self.log and self.last and self.last[1]:
+            px = self.cam.project(np.array(target.position))[0][0]
             det = min(self.last[1], key=lambda d: np.linalg.norm(d.centre - px))
             self.log.grasp(self.last[0], det, r.outcome, self.last[1], r.stamp)
         if r.outcome == Outcome.UNREACHABLE:
-            self.skipped[r.target_id] = r.stamp
-        self.sent = None
-        self._set(Mode.SEARCH, r.stamp)
+            self.skipped[r.target_id] = r.stamp + 120
+        if not self.pending:
+            self._set(Mode.SEARCH, r.stamp)

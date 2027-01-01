@@ -6,12 +6,12 @@ import pytest
 from rover_vision.camera import BASE_Z, Camera, rot
 from rover_vision.detect import nms, tile_origins
 from rover_vision.fleet import Fleet, MemoryBus, wgs84_to_map
-from rover_vision.garbage_map import GarbageMap
+from rover_vision.garbage_map import GarbageMap, to_base
 from rover_vision.learn import SampleLog
 from rover_vision.localize import find_crack, localize, on_rover, plausible
-from rover_vision.plan import MIN_RADIUS, Command, PickZone, astar, dock, lanes, safe, steer
+from rover_vision.plan import MIN_RADIUS, REACH, Command, PickZone, astar, dock, lanes, safe, steer, stop_pose
 from rover_vision.terrain import BLOCKED, TerrainMap
-from rover_vision.types import Detection, GarbageReport, GraspResult, GraspTarget, Outcome, ReportState
+from rover_vision.types import Detection, GarbageReport, GraspBatch, GraspResult, GraspTarget, Outcome, ReportState
 
 CAM = Camera.mast()
 COV2 = ((1e-4, 0.0), (0.0, 1e-4))
@@ -256,3 +256,43 @@ def test_rejects_rover_parts_and_bottles():
     g = TerrainMap((-1, -1, 3, 1))
     g.update(CAM, depth_of(CAM, lambda x, y: np.where((x < 0.36) & (np.abs(y) > 0.13) & (np.abs(y) < 0.3), 0.1, 0.0)), (0, 0, 0))
     assert not (g.state() == BLOCKED).any()
+
+
+def test_measures_height_of_larger_items():
+    def can(x, y):
+        return np.where((np.abs(x - 0.6) < 0.055) & (np.abs(y) < 0.03), 0.055, 0.0)
+    c = np.array([0.6, 0, -BASE_Z + 0.0275])
+    q = CAM.project(c + np.array([[-0.055, -0.03, 0], [0.055, -0.03, 0], [0.055, 0.03, 0], [-0.055, 0.03, 0]]))[0]
+    t = localize(CAM, Detection(q, 0.9, "can"), depth_of(CAM, can))
+    assert t.height == pytest.approx(0.055, abs=0.005)
+    assert np.allclose(t.position, [0.6, 0, -BASE_Z], atol=0.006)
+
+
+def test_batch_survives_json_and_label_is_voted():
+    t = targets((0.5, 0.0))[0]
+    b = GraspBatch.from_json(GraspBatch("x", 1.0, [t, t]).to_json())
+    assert len(b.targets) == 2 and b.targets[0].label == t.label
+    m = GarbageMap()
+    for i, label in enumerate(["wrapper", "bag", "wrapper", "wrapper"]):
+        m.observe(np.zeros(3), [GraspTarget(**{**t.__dict__, "label": label})], lambda p: np.ones(len(p), bool), i)
+    assert [x.label for x in m.confirmed()] == ["wrapper"]
+
+
+@pytest.mark.parametrize("label", ["cigarette_butt", "can"])
+def test_stop_pose_puts_item_in_its_zone(label):
+    z, xy = REACH.dock_zone(label), np.array([2.0, 1.0])
+    assert np.allclose(to_base(stop_pose(np.array([0.5, 0.2, 0.3]), xy, z), xy), [z.x, z.y], atol=1e-6)
+
+
+@pytest.mark.parametrize("start", [(1.2, 0.5), (0.9, -0.6), (0.2, 0.3)])
+def test_dock_reaches_zone_on_the_other_side(start):
+    x, y = start
+    z = REACH.dock_zone("can")
+    for _ in range(300):
+        c = dock((x, y), z)
+        if c == Command():
+            break
+        a = (c.w if c.v else c.spin) * 0.2
+        x -= c.v * 0.2
+        x, y = x * np.cos(a) + y * np.sin(a), -x * np.sin(a) + y * np.cos(a)
+    assert z.contains((x, y))

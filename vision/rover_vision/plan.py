@@ -132,14 +132,52 @@ class PickZone:
         return abs(p[0] - self.x) < self.dx and abs(p[1] - self.y) < self.dy
 
 
+def rect(x0, x1, y0, y1) -> PickZone:
+    return PickZone((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2)
+
+
+SMALL = (rect(0.38, 0.45, 0.025, 0.125),)
+LARGE = (rect(0.40, 0.60, -0.35, 0.05),)
+
+
+class Reach:
+    """Ground areas in base_link that some arm can reach, per type. The first zone is where the rover docks."""
+
+    def __init__(self, zones: dict[str, tuple[PickZone, ...]], default=LARGE):
+        self.zones, self.default = zones, default
+
+    def of(self, label) -> tuple[PickZone, ...]:
+        return self.zones.get(label, self.default)
+
+    def contains(self, label, p) -> bool:
+        return any(z.contains(p) for z in self.of(label))
+
+    def dock_zone(self, label) -> PickZone:
+        """The middle of the first zone, so that small position errors stay inside it."""
+        z = self.of(label)[0]
+        return PickZone(z.x, z.y, min(z.dx, 0.035), min(z.dy, 0.05))
+
+
+REACH = Reach({k: SMALL for k in ("cigarette_butt", "bottle_cap", "stick", "glass_shard")})
+
+
+def stop_pose(pose, xy, zone: PickZone) -> np.ndarray:
+    """Where the rover ends up if it drives straight at an item and docks with it in `zone`."""
+    dx, dy = np.asarray(xy) - pose[:2]
+    d = np.hypot(dx, dy)
+    h = np.arctan2(dy, dx) - np.arcsin(np.clip(zone.y / max(d, abs(zone.y), 1e-6), -1, 1))
+    c, s = np.cos(h), np.sin(h)
+    return np.array([xy[0] - c * zone.x + s * zone.y, xy[1] - s * zone.x - c * zone.y, h])
+
+
 def dock(target_xy, zone=PickZone(), v_max=0.15) -> Command:
     """Bring an item (base_link) into the pick zone."""
     x, y = target_xy
     if zone.contains((x, y)):
         return Command()
     d = np.hypot(x, y)
-    bearing = np.arctan2(y, x) - np.arcsin(np.clip(zone.y / max(d, zone.y), -1, 1))
-    ahead = np.hypot(d, 0) - np.hypot(zone.x, zone.y)
+    bearing = np.arctan2(y, x) - np.arcsin(np.clip(zone.y / max(d, abs(zone.y)), -1, 1))
+    ahead = d - np.hypot(zone.x, zone.y)
     near = abs(ahead) < 2 * zone.dx
     if abs(bearing) > (np.radians(5) if near else np.radians(20)):
         return Command(spin=float(np.clip(1.5 * bearing, -0.5, 0.5)) + 0.05 * np.sign(bearing))

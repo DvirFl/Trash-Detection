@@ -10,18 +10,26 @@ import numpy as np
 from .camera import BASE_Z, Camera
 from .garbage_map import to_base, to_map
 from .plan import Command
-from .types import Detection
+from .types import BUTT, Detection
 
 RES = 0.0008                         # ground texture, m per pixel
 
 
 @dataclass
-class Butt:
+class Item:
     xy: np.ndarray
     yaw: float
     length: float
     taken: bool = False
     width: float = 0.0078
+    height: float = 0.0078
+    label: str = BUTT
+
+
+# length, width, height in m, and BGR colour
+KINDS = {"bottle_cap": (0.029, 0.028, 0.010, (190, 90, 30)), "can": (0.115, 0.060, 0.055, (40, 40, 190)),
+         "bottle": (0.20, 0.064, 0.060, (215, 190, 150)), "cup": (0.09, 0.065, 0.060, (235, 235, 235)),
+         "wrapper": (0.07, 0.045, 0.012, (30, 180, 220)), "stick": (0.11, 0.009, 0.004, (120, 165, 205))}
 
 
 @dataclass
@@ -34,19 +42,26 @@ class Post:
 class Sidewalk:
     """x in [0, length], y in [0, width]. Beyond y = width is a road 12 cm lower."""
 
-    def __init__(self, length=6.0, width=2.0, n_butts=12, n_distractors=25, posts=(), seed=0, curb=0.12):
+    def __init__(self, length=6.0, width=2.0, n_butts=12, n_distractors=25, posts=(), seed=0, curb=0.12, n_other=0):
         self.rng = np.random.default_rng(seed)
         self.length, self.width, self.curb, self.margin = length, width, curb, 1.2
         self.posts = [Post(np.array(p, float)) for p in posts]
-        self.butts: list[Butt] = []
-        while len(self.butts) < n_butts:
+        self.items: list[Item] = []
+        while len(self.items) < n_butts:
             xy = self.rng.uniform([0.5, 0.2], [length - 0.2, width - 0.2])
-            far = all(np.linalg.norm(xy - b.xy) > 0.06 for b in self.butts)
+            far = all(np.linalg.norm(xy - b.xy) > 0.06 for b in self.items)
             if far and all(np.linalg.norm(xy - p.xy) > 0.55 for p in self.posts):
-                self.butts.append(Butt(xy, self.rng.uniform(-np.pi / 2, np.pi / 2), self.rng.uniform(0.022, 0.045)))
+                self.items.append(Item(xy, self.rng.uniform(-np.pi / 2, np.pi / 2), self.rng.uniform(0.022, 0.045)))
+        while len(self.items) < n_butts + n_other:
+            xy = self.rng.uniform([0.5, 0.25], [length - 0.2, width - 0.25])
+            if all(np.linalg.norm(xy - o.xy) > 0.18 for o in self.items) and \
+                    all(np.linalg.norm(xy - p.xy) > 0.55 for p in self.posts):
+                kind = str(self.rng.choice(list(KINDS)))
+                l, w, h, _ = KINDS[kind]
+                self.items.append(Item(xy, self.rng.uniform(-np.pi / 2, np.pi / 2), l, width=w, height=h, label=kind))
         self.ground = self._texture(n_distractors)
         self.image = self.ground.copy()
-        for b in self.butts:
+        for b in self.items:
             self._draw(b)
 
     def _noise(self, shape, scale):
@@ -73,13 +88,16 @@ class Sidewalk:
         """Texture column = y, row = x."""
         return tuple(int(round((v + self.margin) / RES)) for v in (xy[1], xy[0]))
 
-    def _draw(self, b: Butt):
+    def _draw(self, b: Item):
         u, v = np.array([np.cos(b.yaw), np.sin(b.yaw)]), np.array([-np.sin(b.yaw), np.cos(b.yaw)])
 
         def quad(s0, s1, w=1.0, shift=0.0):
             p = [b.xy + u * s * b.length / 2 + v * (k * w * b.width / 2 + shift)
                  for s, k in ((s0, -1), (s1, -1), (s1, 1), (s0, 1))]
             return np.array([self._px(q) for q in p], np.int32)
+        if b.label != BUTT:
+            cv2.fillConvexPoly(self.image, quad(-1, 1), KINDS[b.label][3], cv2.LINE_AA)
+            return
         cv2.fillConvexPoly(self.image, quad(-1, 1, 1.0, 0.003), (70, 74, 76), cv2.LINE_AA)
         split = 1 - 2 * min(0.9, 0.021 / b.length)
         cv2.fillConvexPoly(self.image, quad(-1, split), (222, 226, 228), cv2.LINE_AA)
@@ -87,10 +105,10 @@ class Sidewalk:
         cv2.fillConvexPoly(self.image, quad(split, 1, 0.3, -0.001), (100, 165, 232), cv2.LINE_AA)
         cv2.fillConvexPoly(self.image, quad(-1, -0.88), (50, 52, 55), cv2.LINE_AA)
 
-    def take(self, b: Butt):
+    def take(self, b: Item):
         b.taken = True
         self.image = self.ground.copy()
-        for o in self.butts:
+        for o in self.items:
             if not o.taken:
                 self._draw(o)
 
@@ -108,6 +126,15 @@ class Sidewalk:
         px = ((o[1] + z * d[..., 1] + self.margin) / RES).astype(np.float32)
         py = ((o[0] + z * d[..., 0] + self.margin) / RES).astype(np.float32)
         img = cv2.remap(self.image, px, py, cv2.INTER_LINEAR, borderValue=(90, 95, 95))
+        for b in self.items:                                # top faces of tall items, sides are left out
+            if b.taken or b.height < 0.01:
+                continue
+            t = (b.height - o[2]) / np.minimum(d[..., 2], -1e-3)
+            x, y = o[0] + t * d[..., 0] - b.xy[0], o[1] + t * d[..., 1] - b.xy[1]
+            c, s = np.cos(b.yaw), np.sin(b.yaw)
+            hit = (np.abs(x * c + y * s) < b.length / 2) & (np.abs(y * c - x * s) < b.width / 2)
+            z = np.where(hit, t, z)
+            img[hit] = KINDS[b.label][3]
         for p in self.posts:
             m = o[:2] - p.xy
             a = (d[..., :2] ** 2).sum(-1)
@@ -155,7 +182,7 @@ class SimRover:
         z = z + n * 0.25 * z * z / (800 * 0.075)
         return img, cv2.resize(z, size, interpolation=cv2.INTER_NEAREST)
 
-    def truth(self, b: Butt) -> tuple[np.ndarray, float]:
+    def truth(self, b: Item) -> tuple[np.ndarray, float]:
         """True position and yaw in base_link."""
         yaw = (b.yaw - self.true[2] + np.pi / 2) % np.pi - np.pi / 2
         return np.append(to_base(self.true, b.xy), -BASE_Z), yaw
@@ -176,7 +203,7 @@ class TruthDetector:
 
     def __call__(self, image):
         out = []
-        for b in self.r.world.butts:
+        for b in self.r.world.items:
             if b.taken or self.rng.random() < self.miss:
                 continue
             p, yaw = self.r.truth(b)
@@ -185,11 +212,11 @@ class TruthDetector:
                 continue
             u = np.array([np.cos(yaw), np.sin(yaw), 0]) * b.length / 2
             v = np.array([-np.sin(yaw), np.cos(yaw), 0]) * b.width / 2
-            c = p + [0, 0, b.width / 2]
+            c = p + [0, 0, b.height / 2]
             px, z = self.r.cam.project([c - u - v, c + u - v, c + u + v, c - u + v])
             if (z > 0).all() and (px > 0).all() and (px < [self.r.cam.width, self.r.cam.height]).all():
                 out.append(Detection(px + self.rng.normal(0, self.noise, 2) + self.rng.normal(0, self.noise / 2, (4, 2)),
-                                     float(self.rng.uniform(0.5, 0.95))))
+                                     float(self.rng.uniform(0.5, 0.95)), b.label))
         if self.rng.random() < self.false_rate:
             c = self.rng.uniform([200, 200], [self.r.cam.width - 200, self.r.cam.height - 200])
             out.append(Detection(c + np.array([[-15, -5], [15, -5], [15, 5], [-15, 5]]), 0.4))

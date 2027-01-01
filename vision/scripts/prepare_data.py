@@ -1,133 +1,107 @@
-"""Build a YOLO-OBB dataset of cigarette butts from COCO sources.
-
-Real photos are cut into native-resolution tiles and split by photo, so no photo is in two splits.
-Synthetic cut-paste images only ever go to train.
-"""
+"""Build a YOLO-OBB dataset of litter types from TACO. Split by photo, so no photo is in two splits."""
 import argparse
 import json
-import random
+import zlib
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import cv2
 import numpy as np
+from download_data import FILES
 
-CIGARETTE = 59
+from rover_vision.taxonomy import type_of
+from rover_vision.types import BUTT, LABELS
+
 TILE = 640
 
 
-def obb(seg):
-    pts = np.concatenate([np.asarray(s, np.float32).reshape(-1, 2) for s in seg])
-    return cv2.boxPoints(cv2.minAreaRect(pts))
-
-
-def load_coco(path, category=None):
-    d = json.loads(Path(path).read_text())
-    boxes = {}
-    for a in d["annotations"]:
-        if (category is None or a["category_id"] == category) and a["segmentation"]:
-            boxes.setdefault(a["image_id"], []).append(obb(a["segmentation"]))
-    return {i["id"]: i for i in d["images"]}, boxes
-
-
-def write(out, split, name, img, boxes):
+def write(out, split, name, img, items):
     for sub in ("images", "labels"):
         (out / sub / split).mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(out / "images" / split / f"{name}.jpg"), img, [cv2.IMWRITE_JPEG_QUALITY, 92])
-    h, w = img.shape[:2]
-    rows = ["0 " + " ".join(f"{v:.6f}" for v in (np.clip(b / [w, h], 0, 1)).ravel()) for b in boxes]
-    (out / "labels" / split / f"{name}.txt").write_text("\n".join(rows))
+    size = img.shape[1::-1]
+    (out / "labels" / split / f"{name}.txt").write_text("\n".join(
+        f"{LABELS.index(k)} " + " ".join(f"{v:.6f}" for v in np.clip(np.array(b) / size, 0, 1).ravel()) for k, b in items))
 
 
-def tiles(img, boxes, rng, per_box, n_neg, max_len=200):
-    """Crops around butts plus random background crops. Very large butts are shrunk first."""
-    if boxes:
-        longest = max(np.linalg.norm(b - np.roll(b, 1, 0), axis=1).max() for b in boxes)
-        if longest > max_len:
-            s = max_len / longest
-            img, boxes = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA), [b * s for b in boxes]
-    h, w = img.shape[:2]
-    ph, pw = max(0, TILE - h), max(0, TILE - w)
-    if ph or pw:
-        img = cv2.copyMakeBorder(img, 0, ph, 0, pw, cv2.BORDER_CONSTANT, value=(114,) * 3)
-        h, w = img.shape[:2]
-    origins = []
-    for b in boxes:
-        c = b.mean(0)
-        for _ in range(per_box):
-            o = c - rng.uniform(0.15, 0.85, 2) * TILE
-            origins.append(np.clip(o, 0, [w - TILE, h - TILE]).astype(int))
-    for _ in range(n_neg):
-        origins.append(np.array([rng.integers(0, w - TILE + 1), rng.integers(0, h - TILE + 1)]))
-    for x, y in origins:
-        keep, cut = [], False
-        for b in boxes:
-            q = b - [x, y]
-            inside = ((q >= 0) & (q <= TILE)).all(1).mean()
-            c = q.mean(0)
-            if inside == 1 or ((c > 0) & (c < TILE)).all():
-                keep.append(q)
-            elif inside > 0:
-                cut = True
-        if not cut:
-            yield img[y:y + TILE, x:x + TILE], keep
+def crop(img, items, x, y):
+    """One tile with its labels. Items cut by the edge keep the visible part if it is large enough."""
+    frame = np.array([[x, y], [x + TILE, y], [x + TILE, y + TILE], [x, y + TILE]], np.float32)
+    keep = []
+    for k, b in items:
+        area, part = cv2.intersectConvexConvex(np.array(b, np.float32), frame)
+        if area > 0.35 * max(cv2.contourArea(np.array(b, np.float32)), 1):
+            keep.append((k, cv2.boxPoints(cv2.minAreaRect(part)) - [x, y]))
+    return img[y:y + TILE, x:x + TILE], keep
+
+
+def tiles(img, items, rng):
+    """Tiles around items, with more weight on butts, plus one random tile."""
+    pad = [max(0, TILE - s) for s in img.shape[:2]]
+    img = cv2.copyMakeBorder(img, 0, pad[0], 0, pad[1], cv2.BORDER_CONSTANT, value=(114,) * 3)
+    top = np.array([img.shape[1] - TILE, img.shape[0] - TILE])
+    butts = [i for i, (k, _) in enumerate(items) if k == BUTT]
+    rest = [i for i, (k, _) in enumerate(items) if k != BUTT]
+    pick = list(rng.permutation(butts)[:4]) + list(rng.permutation(rest)[:1])
+    for i in pick:
+        o = np.array(items[i][1]).mean(0) - rng.uniform(0.25, 0.75, 2) * TILE
+        yield crop(img, items, *np.clip(o, 0, top).astype(int))
+    yield crop(img, items, *(rng.uniform(0, 1, 2) * top).astype(int))
+
+
+def split_of(stem, fixed_test):
+    h = zlib.crc32(stem.encode()) % 100
+    return "test" if stem in fixed_test or h < 12 else "val" if h < 18 else "train"
+
+
+def work(job):
+    photo, out = job
+    img = cv2.imread(photo["path"])
+    if img is None:
+        return None
+    s = np.array(img.shape[1::-1]) / photo.pop("full")
+    photo["boxes"] = [(np.array(b) * s).tolist() for b in photo["boxes"]]
+    photo["size"] = img.shape[1::-1]
+    items = list(zip(photo["labels"], photo["boxes"]))
+    if photo["split"] != "test":              # test photos are scored whole by evaluate.py
+        rng = np.random.default_rng(zlib.crc32(photo["stem"].encode()))
+        for j, (t, kept) in enumerate(tiles(img, items, rng)):
+            write(out, photo["split"], f"{photo['stem']}_{j}", t, kept)
+    return photo
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--repo-data", type=Path, required=True, help="data/ folder of Trash-Detection")
-    p.add_argument("--taco", type=Path, required=True, help="annotations*.json and img/[ou]NNNNNN.jpg")
-    p.add_argument("--synthetic", type=Path, required=True, help="folder with coco_annotations.json and images/")
+    p.add_argument("--taco", type=Path, required=True, help="folder made by download_data.py")
     p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--n-synthetic", type=int, default=600)
-    p.add_argument("--exclude", type=Path, help="text file of photo stems with bad labels")
+    p.add_argument("--data", type=Path, default=Path("data"), help="bad labels and fixed test photos")
     a = p.parse_args()
-    rng = np.random.default_rng(0)
-    bad = set(a.exclude.read_text().split()) if a.exclude else set()
-
-    photos = []                                   # (stem, path, boxes)
-    for tag, f in (("o", "annotations.json"), ("u", "annotations_unofficial.json")):
-        images, boxes = load_coco(a.taco / f, CIGARETTE)
-        for i in images:
-            path = a.taco / "img" / f"{tag}{i:06d}.jpg"
-            if not path.exists() and tag == "o":
-                path = a.repo_data / "images" / f"{i:06d}.jpg"
-            if path.exists() and f"{tag}{i:06d}" not in bad:
-                photos.append((f"{tag}{i:06d}", path, boxes.get(i, []), (images[i]["width"], images[i]["height"])))
-    random.Random(0).shuffle(photos)
-    count = {"train": [0, 0, 0], "val": [0, 0, 0], "test": [0, 0, 0]}
-    k, manifest = {True: 0, False: 0}, []
-    for stem, path, boxes, size in photos:
-        img = cv2.imread(str(path))
-        if img is None:
-            continue
-        sx, sy = img.shape[1] / size[0], img.shape[0] / size[1]
-        if abs(sx - sy) > 0.02:                   # labelled before EXIF rotation was applied
-            img = cv2.imread(str(path), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
-            sx, sy = img.shape[1] / size[0], img.shape[0] / size[1]
-        if abs(sx - sy) > 0.02:
-            print("size mismatch, skipped:", stem, img.shape, size)
-            continue
-        boxes = [b * [sx, sy] for b in boxes]
-        i = k[bool(boxes)]; k[bool(boxes)] += 1
-        split = "test" if i % 10 < 3 else "val" if i % 10 == 3 else "train"
-        train = split == "train"
-        for j, (t, bs) in enumerate(tiles(img, boxes, rng, 3 if train else 1, 1)):
-            write(a.out, split, f"{stem}_{j}", t, bs)
-            count[split][1] += 1; count[split][2] += len(bs)
-        count[split][0] += 1
-        manifest.append({"stem": stem, "split": split, "path": str(path), "size": img.shape[1::-1],
-                         "boxes": [b.tolist() for b in boxes]})
-    (a.out / "photos.json").write_text(json.dumps(manifest))
-
-    images, boxes = load_coco(a.synthetic / "coco_annotations.json")
-    for i in random.Random(0).sample(sorted(images), a.n_synthetic):
-        img = cv2.imread(str(a.synthetic / "images" / Path(images[i]["file_name"]).name))
-        s = rng.uniform(0.35, 1.0)                # match butt size seen from the mast
-        img = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
-        write(a.out, "train", f"syn{i:05d}", img, [b * s for b in boxes.get(i, [])])
-    (a.out / "data.yaml").write_text(
-        f"path: {a.out.resolve()}\ntrain: images/train\nval: images/val\ntest: images/test\nnames: [cigarette_butt]\n")
-    print("split: photos, tiles, butts", count)
+    bad = set((a.data / "bad_labels.txt").read_text().split())
+    fixed = set(json.loads((a.data / "butt_test_photos.json").read_text()))
+    jobs = []
+    for tag, name in FILES.items():
+        d = json.loads((a.taco / name).read_text())
+        names = {c["id"]: type_of(c["name"]) for c in d["categories"]}
+        found = {}
+        for x in d["annotations"]:
+            if x["segmentation"]:
+                pts = np.concatenate([np.asarray(s, np.float32).reshape(-1, 2) for s in x["segmentation"]])
+                found.setdefault(x["image_id"], []).append((names[x["category_id"]], cv2.boxPoints(cv2.minAreaRect(pts)).tolist()))
+        for i in d["images"]:
+            stem = f"{tag}{i['id']:06d}"
+            path = a.taco / "img" / f"{stem}.jpg"
+            if path.exists() and stem not in bad:
+                items = found.get(i["id"], [])
+                jobs.append(({"stem": stem, "split": split_of(stem, fixed), "path": str(path), "full": [i["width"], i["height"]],
+                              "labels": [k for k, _ in items], "boxes": [b for _, b in items]}, a.out))
+    a.out.mkdir(parents=True, exist_ok=True)
+    with ProcessPoolExecutor() as pool:
+        photos = [x for x in pool.map(work, jobs, chunksize=16) if x]
+    (a.out / "photos.json").write_text(json.dumps(photos))
+    (a.out / "data.yaml").write_text(f"path: {a.out.resolve()}\ntrain: images/train\nval: images/val\nnames: {list(LABELS)}\n")
+    for split in ("train", "val", "test"):
+        labels = [k for x in photos if x["split"] == split for k in x["labels"]]
+        print(split, sum(x["split"] == split for x in photos), "photos", {k: labels.count(k) for k in LABELS})
 
 
 if __name__ == "__main__":

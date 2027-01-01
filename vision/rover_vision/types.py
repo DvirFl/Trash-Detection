@@ -8,6 +8,7 @@ from enum import StrEnum
 import numpy as np
 
 BUTT = "cigarette_butt"
+LABELS = (BUTT, "bottle_cap", "can", "bottle", "cup", "wrapper", "stick", "carton", "bag", "glass_shard", "other")
 
 
 class Outcome(StrEnum):
@@ -59,9 +60,23 @@ class GraspTarget(_Json):
     normal: tuple[float, float, float]
     cov: tuple                       # 3x3, m^2
     yaw_std: float
+    height: float = 0.0              # above the supporting surface, m
     crack_yaw: float | None = None   # set only when the item lies in a crack
     crack_width: float | None = None
     crack_point: tuple[float, float] | None = None   # on the crack's centre line, beside the item (x, y)
+
+
+@dataclass(frozen=True)
+class GraspBatch(_Json):
+    """Everything in reach at one stop. The arms share it out and return one GraspResult per target."""
+    id: str
+    stamp: float
+    targets: list
+
+    @classmethod
+    def from_json(cls, text: str):
+        d = json.loads(text)
+        return cls(d["id"], d["stamp"], [GraspTarget(**t) for t in d["targets"]])
 
 
 @dataclass(frozen=True)

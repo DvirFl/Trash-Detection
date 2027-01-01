@@ -32,6 +32,12 @@ class Track:
     remote: bool = False             # only known from another machine so far
     last_seen: float = 0.0
     sources: set = field(default_factory=set)
+    votes: dict = field(default_factory=dict)        # label -> summed confidence
+
+    def vote(self, label, weight):
+        """The detector may call one item a wrapper in one frame and a bag in the next."""
+        self.votes[label] = self.votes.get(label, 0.0) + weight
+        self.label = max(self.votes, key=self.votes.get)
 
     @property
     def probability(self) -> float:
@@ -54,11 +60,11 @@ class GarbageMap:
         self.tracks[t.id] = t
         return t
 
-    def _match(self, xy, cov, label, used=()) -> Track | None:
+    def _match(self, xy, cov, used=()) -> Track | None:
         """Nearest track inside the gate. The gate is small: butts often lie in groups."""
         best, best_d = None, np.inf
         for t in self.tracks.values():
-            if t.id in used or t.label != label:
+            if t.id in used:
                 continue
             d = np.linalg.norm(t.xy - xy)
             limit = max(self.gate, 2.5 * np.sqrt(np.linalg.eigvalsh(t.cov + cov)[-1]))
@@ -66,14 +72,15 @@ class GarbageMap:
                 best, best_d = t, d
         return best
 
-    def observe(self, pose, targets: list[GraspTarget], visible, stamp: float) -> list[Track]:
-        """Fuse one frame. `visible(xy_base)` tells which map points the camera could see."""
+    def observe(self, pose, targets: list[GraspTarget], visible, stamp: float) -> list[tuple[Track, GraspTarget]]:
+        """Fuse one frame. `visible(xy_base)` tells which map points the camera could see.
+        Returns the tracks seen in this frame, each with its target."""
         R = np.array([[np.cos(pose[2]), -np.sin(pose[2])], [np.sin(pose[2]), np.cos(pose[2])]])
-        seen = set()
+        seen = {}
         for g in sorted(targets, key=lambda g: -g.confidence):
             xy = to_map(pose, g.position[:2])
             cov = R @ np.array(g.cov)[:2, :2] @ R.T + np.eye(2) * self.odom_std ** 2
-            t = self._match(xy, cov, g.label, seen)
+            t = self._match(xy, cov, seen)
             if t is None:
                 t = self._new(g.label, xy, cov)
             elif t.state == ReportState.COLLECTED:
@@ -85,9 +92,10 @@ class GarbageMap:
                 P = t.cov + np.eye(2) * self.odom_std ** 2
                 K = P @ np.linalg.inv(P + cov)
                 t.xy, t.cov = t.xy + K @ (xy - t.xy), (np.eye(2) - K) @ P
+            t.vote(g.label, g.confidence)
             t.odds = min(6.0, t.odds + 2.0 * (g.confidence - 0.15))
             t.looks, t.last_seen, t.remote = t.looks + 1, stamp, False
-            seen.add(t.id)
+            seen[t.id] = g
         rest = [t for t in self.tracks.values() if t.id not in seen and t.open]
         if rest:
             for t, v in zip(rest, visible(to_base(pose, np.array([t.xy for t in rest])))):
@@ -97,7 +105,7 @@ class GarbageMap:
                         t.state = ReportState.NOT_FOUND
         for t in [t for t in rest if t.state == ReportState.NOT_FOUND and not t.sources]:
             del self.tracks[t.id]
-        return [self.tracks[i] for i in seen if i in self.tracks]
+        return [(self.tracks[i], g) for i, g in seen.items() if i in self.tracks]
 
     def result(self, track_id: str, outcome: Outcome, stamp: float):
         t = self.tracks.get(track_id)
@@ -117,7 +125,7 @@ class GarbageMap:
     def merge(self, r: GarbageReport):
         """Add a report from another machine, already converted to the map frame."""
         cov = np.array(r.cov, float)
-        t = self._match(np.array(r.position), cov, r.label)
+        t = self._match(np.array(r.position), cov)
         if t is None:
             if r.state != ReportState.SEEN:
                 return None

@@ -9,8 +9,11 @@ import numpy as np
 from .camera import BASE_Z, ROVER_FRONT, ROVER_SIDE, Camera
 from .types import BUTT, Detection, GraspTarget
 
-ITEM_HEIGHT = {BUTT: 0.0078}         # typical lying height, m
-MAX_SIZE = {BUTT: (0.11, 0.025)}     # length, width: rejects bottles and straws that look like butts
+# Lying height of small items, m. Depth noise is too large to measure it. Other items are measured.
+ITEM_HEIGHT = {BUTT: 0.0078, "bottle_cap": 0.010, "stick": 0.004, "glass_shard": 0.005}
+# Largest believable length and width, m: rejects, say, a bottle that looks like a butt.
+MAX_SIZE = {BUTT: (0.11, 0.025), "bottle_cap": (0.06, 0.06), "can": (0.25, 0.12), "bottle": (0.40, 0.15),
+            "cup": (0.25, 0.15), "stick": (0.30, 0.05), "glass_shard": (0.15, 0.15)}
 
 
 @dataclass(frozen=True)
@@ -48,9 +51,10 @@ def _mask(shape, origin, corners, scale):
     return m
 
 
-def surface_under(cam: Camera, depth, det: Detection, height: float):
-    """Local ground plane around the item, lowered if the item sits below it (in a crack)."""
-    flat = np.array([0.0, 0.0, 1.0]), -BASE_Z
+def surface_under(cam: Camera, depth, det: Detection, height: float | None):
+    """Local ground plane (n, d) around the item and the item's height. The plane is lowered when a
+    small item sits below it (in a crack)."""
+    flat = np.array([0.0, 0.0, 1.0]), -BASE_Z, height or 0.0
     if depth is None:
         return flat
     c, r = det.centre, 1.6 * np.linalg.norm(det.corners - det.centre, axis=1).max() + 25
@@ -73,10 +77,13 @@ def surface_under(cam: Camera, depth, det: Detection, height: float):
     n, d = plane
     item = points(_mask(near.shape, org, det.corners, 0.6))
     if len(item) >= 15:
-        top = float(np.median(item @ n) - d)      # about `height` when lying on the surface, 0 if crushed
+        above = item @ n - d
+        if height is None:
+            return n, d, float(np.clip(np.percentile(above, 80), 0, 0.4))
+        top = float(np.median(above))      # about `height` when lying on the surface, 0 if crushed
         if top < -max(0.006, 0.006 * np.linalg.norm(item.mean(0) - cam.t)):
             d += top - height
-    return n, d
+    return n, d, height or 0.0
 
 
 def find_crack(cam: Camera, depth, target: GraspTarget, patch=0.06, deeper=0.006) -> GraspTarget:
@@ -116,8 +123,7 @@ def find_crack(cam: Camera, depth, target: GraspTarget, patch=0.06, deeper=0.006
 
 
 def localize(cam: Camera, det: Detection, depth=None, stamp=0.0, id="", err=Errors()) -> GraspTarget:
-    h = ITEM_HEIGHT.get(det.label, 0.0)
-    n, d = surface_under(cam, depth, det, h)
+    n, d, h = surface_under(cam, depth, det, ITEM_HEIGHT.get(det.label))
 
     def footprint(px):
         # The visible outline sits at about half the item's height.
@@ -140,7 +146,7 @@ def localize(cam: Camera, det: Detection, depth=None, stamp=0.0, id="", err=Erro
            + ((err.mount_angle * rng) ** 2 + err.mount_pos ** 2) * np.eye(3))
     yaw_std = float(np.hypot(err.pixel * np.linalg.norm(J, 2) * 1.4 / max(length, 1e-3), err.mount_angle))
     return GraspTarget(id, stamp, det.label, det.confidence, tuple(map(float, pos)), float(yaw),
-                       length, width, tuple(map(float, n)), tuple(map(tuple, cov.tolist())), min(yaw_std, 1.5))
+                       length, width, tuple(map(float, n)), tuple(map(tuple, cov.tolist())), min(yaw_std, 1.5), h)
 
 
 def combine(targets: list[GraspTarget], outlier=0.01) -> GraspTarget:
@@ -154,7 +160,7 @@ def combine(targets: list[GraspTarget], outlier=0.01) -> GraspTarget:
     return GraspTarget(last.id, last.stamp, last.label, float(np.mean([t.confidence for t in ts])),
                        tuple(map(float, p.mean(0))), float((np.angle(z) / 2 + np.pi / 2) % np.pi - np.pi / 2),
                        float(np.median([t.length for t in ts])), float(np.median([t.width for t in ts])),
-                       last.normal, last.cov, last.yaw_std)
+                       last.normal, last.cov, last.yaw_std, float(np.median([t.height for t in ts])))
 
 
 def on_rover(cam: Camera, depth, det: Detection) -> bool:

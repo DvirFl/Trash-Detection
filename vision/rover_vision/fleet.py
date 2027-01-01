@@ -69,7 +69,7 @@ class Fleet:
                     continue
                 r = GarbageReport(**{**r.__dict__, "frame": "map", "position": wgs84_to_map(r.position, self.origin)})
             if r.state == ReportState.CLAIMED:
-                t = self.map._match(np.array(r.position), np.array(r.cov), r.label)
+                t = self.map._match(np.array(r.position), np.array(r.cov))
                 if t is None:
                     t = self.map.merge(GarbageReport(**{**r.__dict__, "state": ReportState.SEEN}))
                 mine = self.claims.get(t.id)
