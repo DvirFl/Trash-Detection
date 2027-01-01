@@ -20,6 +20,7 @@ class Item(NamedTuple):
     y: float
     kind: str                        # gripper kind it needs
     value: float = 1.0               # chance that it is trash and still where the map says
+    fresh: bool = True               # False: placed too long ago for an arm that works from memory ("r..." arms)
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,10 @@ class Crew:
         hit = np.moveaxis(self.raster[:, ij[..., 0], ij[..., 1]], 0, -1) & inside[..., None]
         return hit & np.array([[k == q for _, q in self.options] for k in kinds])
 
+    def can_reach(self, kind, xy) -> bool:
+        """True if some arm can take this kind at base_link position `xy`, with the changes allowed."""
+        return bool(self.reaches(np.asarray(xy, float)[None, None], [kind]).any())
+
     def anchors(self, kind, step=0.09) -> np.ndarray:
         """Spots in base_link where some arm takes this kind, spread over each area."""
         out = []
@@ -147,6 +152,7 @@ def best_stop(pose, items: list[Item], crew: Crew, motion: Motion = Motion(), bu
     xy, kinds = np.array([(i.x, i.y) for i in near]), [i.kind for i in near]
     gap = np.linalg.norm(xy[:, None] - xy, axis=-1)
     value = np.array([i.value for i in near]) * (1 + lonely / (gap < 0.35).sum(1))
+    usable_by = np.array([[i.fresh or a[0] != "r" for a, _ in crew.options] for i in near])
     start = np.array([max((busy or {}).get(a, 0.0), 0.0) for a in crew.arms])
     caps = np.unique([n * c for c in crew.cycle.values() for n in (1, 2, 3, 5)] + [60.0]) * 1.01
     caps = np.concatenate([caps, [c + s for s in set(crew.change.values()) for c in (20.0, 40.0)]])
@@ -156,7 +162,7 @@ def best_stop(pose, items: list[Item], crew: Crew, motion: Motion = Motion(), bu
         c, s = np.cos(poses[:, 2]), np.sin(poses[:, 2])
         d = xy[None] - poses[:, None, :2]
         at = np.stack([d[..., 0] * c[:, None] + d[..., 1] * s[:, None], d[..., 1] * c[:, None] - d[..., 0] * s[:, None]], -1)
-        can = crew.reaches(at, kinds)
+        can = crew.reaches(at, kinds) & usable_by
         travel = motion.time(pose, poses) + motion.look
         begin = np.maximum(start - travel[:, None], 0)
         best, pick = np.zeros(len(poses)), np.zeros(len(poses))
@@ -206,13 +212,9 @@ def best_stop(pose, items: list[Item], crew: Crew, motion: Motion = Motion(), bu
 _crews: dict = {}
 
 
-def plan_stop(pose, items, reach: Callable, cycle: dict, busy: dict | None = None, *, fitted: dict | None = None,
-              change: dict | None = None, shared: dict | None = None, drive_on=False, **kw) -> Stop | None:
-    """`best_stop` with plain arguments. items: (id, x, y, kind) or (id, x, y, kind, value) tuples.
-
-    fitted: {arm: kind} now held, by default each arm's first kind in `cycle`. Pass `Stop.grippers` to the next call.
-    Keep passing the same `reach` function: its areas are sampled once (about 1 s) and kept.
-    """
+def crew_for(reach: Callable, cycle: dict, fitted: dict | None = None, change: dict | None = None, shared: dict | None = None,
+             drive_on=False) -> Crew:
+    """A Crew, kept for the next call with the same arguments."""
     if fitted is None:
         fitted = {}
         for a, k in cycle:
@@ -220,7 +222,18 @@ def plan_stop(pose, items, reach: Callable, cycle: dict, busy: dict | None = Non
     key = reach, *(tuple(sorted((d or {}).items())) for d in (fitted, cycle, change, shared)), drive_on
     if key not in _crews:
         _crews[key] = Crew(fitted, cycle, _sampled(reach), change, shared, drive_on)
-    return best_stop(pose, [Item(*i) for i in items], _crews[key], busy=busy, **kw)
+    return _crews[key]
+
+
+def plan_stop(pose, items, reach: Callable, cycle: dict, busy: dict | None = None, *, fitted: dict | None = None,
+              change: dict | None = None, shared: dict | None = None, drive_on=False, **kw) -> Stop | None:
+    """`best_stop` with plain arguments. items: (id, x, y, kind) or (id, x, y, kind, value) tuples.
+
+    fitted: {arm: kind} now held, by default each arm's first kind in `cycle`. Pass `Stop.grippers` to the next call.
+    Keep passing the same `reach` function: its areas are sampled once (about 1 s) and kept.
+    """
+    crew = crew_for(reach, cycle, fitted, change, shared, drive_on)
+    return best_stop(pose, [Item(*i) for i in items], crew, busy=busy, **kw)
 
 
 _samples: dict = {}
