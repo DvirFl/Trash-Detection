@@ -2,43 +2,58 @@
 
 For the printed arm with the tweezer: bring the jaws within 3 mm of the butt's middle. 
 
-**Method** (`rover_vision/servo.py`, `guide`): the camera is fixed to the hand, so the point where the jaws close stays on one line in its picture.
+**Finding the butt up close** (`outline.py`): its place is already known within 15 mm, so its outline is found by colour against the pavement,
+backed up by the detector. After that it is only followed from picture to picture. On 93 butts in real photos, scaled to this camera's view
+(`scripts/close_up.py`; the finder's settings were adjusted on these same photos, so expect a little less):
 
-1. 30 mm up, jaws open: take three pictures at rest, measure how far the butt is from that point, move by that much, repeat.
-2. Go down to 3 mm, where the jaws already stand on both sides of the butt, and centre again, now to 1.5 mm.
-3. Touch down and look once more. If landing shifted the jaws by more than 2.5 mm across, lift 3 mm, centre and land again.
+| | As photographed | Hard sun and the jaws' shadow, drawn in |
+|---|---|---|
+| Detector alone, right place | 58 % | 60 % |
+| Outline alone | 76 % | 57 % |
+| Both together | 83 % | 68 % |
+| Both, for butts that the detector also finds at the body camera's distance (53) | 94 % | 81 % |
+| Followed down without losing it, once found | 100 % | 94 % |
 
-Moves add up, so a servo that ignores small commands gets a larger one each time until it follows. Arm calibration, play and dead band
-drop out, because the last look comes after the last move. Video speed isn't needed.
+Right means within 3 mm across and 7 mm along. With both together, 6 to 13 % of the tries gave a wrong place, which the check after landing may not catch.
+The way down is made from one photo, moved, turned and enlarged, so real clips are needed to confirm the last row.
+
+**Coming down** (`servo.py`): the camera is fixed to the hand, so the point where the jaws close stays on one line in its picture.
+
+- `Glide` corrects while the jaws go down, 15 pictures per second, and allows for pictures that arrive late. It waits 3 mm up until the butt lies
+  between the jaws, lands, checks, and lifts and lands again if needed.
+- `guide` stops for each look. Slower, slightly more exact. Use it as the second try.
 
 **Expected error when the jaws close** (`scripts/aim_error.py`, arm v1.4, kinematics only, no bending or contact, nothing measured on a real arm).
-"Across" is the direction in which the jaws close, and the one that matters. 95 % values:
+"Across" is the direction in which the jaws close, and the one that matters. 95 % values. Delay from light to result 0.12 s, servo lag 0.1 s
+(both estimates; with 0.2 and 0.15 s it takes 0.3 s longer and is as exact).
 
-| Joints | Body camera only, across | Corrected, across | Corrected, along | Looks | Time (at 0.7 s per look, estimate) | Gave up |
-|---|---|---|---|---|---|---|
-| Play as published (0.43 deg STS3250, 0.87 deg ST3215) | 7.7 mm | **2.9 mm** | 4.3 mm | 7 | 5 s | 7 % |
-| The same, and servos ignore moves under 0.9 deg (ST3215) and 0.45 deg (STS3250) | 9.6 mm | **3.0 mm** | 4.7 mm | 8 | 5 s | 16 % |
-| 0.9 deg play and 0.9 deg dead band in every joint | 8.9 mm | **2.9 mm** | 4.5 mm | 8 | 6 s | 28 % |
-| The worst case, with springs that always load the gears to one side | 8.0 mm | **2.8 mm** | 4.0 mm | 7 | 5 s | 7 % |
+| Joints, all with springs | No camera, across | `Glide`, across | Time | Gave up |
+|---|---|---|---|---|
+| Play as published (0.43 deg STS3250, 0.87 deg ST3215) | 7.6 mm | **3.1 mm** | 2.0 s | 2 % |
+| The same, and servos ignore moves under 0.9 deg (ST3215) and 0.45 deg (STS3250) | 9.5 mm | **3.2 mm** | 2.4 s | 12 % |
+| 0.9 deg play and 0.9 deg dead band in every joint | 8.0 mm | **3.2 mm** | 2.5 s | 15 % |
 
-- Correcting only once, 30 mm up, is not enough: 6 to 9 mm across, because the way down brings the play back.
-- Most of what is left is the detector, not the arm. On 81 butts in real photos its centre is off by 1.7 mm across and 2.1 mm along (95 %).
-- "Gave up" means a new approach, not a wrong grip. Springs that always pull one way cut it most.
-- Assumed: joint calibration 0.3 deg, a 20 % chance per move that the load pushes a joint across its play, tip height known to 3 mm.
+- `guide` reaches 2.9 mm in 4 to 5 s. Accepting only 1.5 mm after landing brings `Glide` to 2.8 to 3.0 mm, but it gives up more often (5 to 20 %).
+- In hard sun, with the detector's larger error there: 3.7 mm.
+- "Gave up" means a new approach, not a wrong grip.
 
-**Hard sun and the jaws' shadow:** real butt photos, overexposed and with blade and hand shadows drawn across the butt. The box centre is then off by 2.6 mm
-across (95 %), and the corrected aim by 3.6 mm. Today's detector finds 56 % of the butts up close, and 49 % in this light. **That is the real
-weak spot, and the GPU training is what should improve it.** Lock the exposure so that pale paving isn't white.
+**Springs or another steady pull against the play.** How far the full play of one joint moves the tips at 0.5 m reach: elbow 7.1 mm, shoulder 3.2 mm sideways and 2.9 mm up or down,
+turret 2.9 mm, wrist 2.6 mm, roll 0.9 deg of turn only. So the elbow comes first, then shoulder, turret and wrist. The roll needs none.
+
+**The jaws' shadow.** An LED ring does little in full sun, by calculation: shaded ground still gets about 25,000 lux from the sky, and a 1 W
+ring gives roughly 4,000 lux at 15 cm. It would take a 5 W ring with narrow lenses to match the shade. Cheaper: a short fixed exposure set
+for the sunny ground, and the two steps above. Keep a small ring as an option for dusk.
 
 **Mount:** lens 15 cm from the tips and 45 mm from the tool's axis, in the plane midway between the jaws, tilted 19 deg inwards, fixed to the part
 that turns with the jaws. The view from lens to tips must stay clear with the jaws open and closed.
 
-**Cameras** (seen January 2027, both focus from 10 cm; the lens sits 15 cm from the tips):
+**Cameras** (seen January 2027, focus from 10 cm; the lens sits 15 cm from the tips):
 
 | Camera | Price | Size | For |
 |---|---|---|---|
-| [Raspberry Pi Camera Module 3](https://www.pishop.us/product/raspberry-pi-camera-module-3/) | $29.25 | 25 x 24 x 11.5 mm | smallest; 1080p at 50 per second; ribbon cable, which must not twist with the roll joint |
+| [Raspberry Pi Camera Module 3](https://www.pishop.us/product/raspberry-pi-camera-module-3/) | $29.25 | 25 x 24 x 11.5 mm | not for the Jetson: the [free driver](https://developer.ridgerun.com/wiki/index.php/Raspberry_Pi_Camera_Module_3_IMX708_Linux_driver_for_Jetson) needs a kernel build, has one mode (14 pictures per second), and lists no focus control |
 | [Arducam IMX219 autofocus, USB](https://www.arducam.com/4k-8mp-imx219-autofocus-usb-camera-module-with-microphone-1080p-mini-uvc-usb2-0-webcam-standard-module.html) | $34.99 | 38 x 38 mm | 1080p at 30 per second; round USB cable, focus can be locked in software |
 
-I would take the USB one: its cable survives a turning wrist better. That is a judgement, not a test.
-Neither page gives the weight, so weigh it before sizing the wrist. The RealSense D405 ($325) is only worth it later, for butts deep in cracks.
+**Take the USB one.** It works as a standard webcam, and its cable survives a turning wrist better. No page gives its weight: plan 20 g with cable
+(a guess) and weigh it. One shop says it focuses from 4 cm, the maker says 10 cm, so keep 15 cm. Lock the focus at that distance.
+The RealSense D405 ($325) is only worth it later, for butts deep in cracks.

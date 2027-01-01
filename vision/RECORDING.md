@@ -29,6 +29,10 @@ The tests are in Israel, so film where the rover will work, and in the light it 
 - If there is little litter, place some yourself, and take it with you again.
 - Add a short clip in low sun if you can. Wet ground is not needed.
 
+## Close-ups, 1 minute in all
+Ten clips of about 5 seconds: start 30 cm above a butt and move the phone slowly down to 10 cm, keeping the butt near the middle. Five in full
+sun, with something thin such as a pen throwing its shadow across the butt, and five in shade. Tap the butt first so that the focus is right.
+
 ## Privacy
 - Film the ground only. At this height and tilt no faces should appear. Stop when someone walks into the picture.
 - Avoid parked cars. If a number plate, a face, a letter or a name shows, leave that clip out.

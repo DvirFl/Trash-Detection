@@ -21,7 +21,7 @@ camera -> detect -> localize -> garbage_map -> mission -> drive command
 | `mission.py` | search, approach, look (5 stopped frames), grasp |
 | `trust.py` | is it trash? Grab, look closer with the arm camera, or leave |
 | `calibrate.py` | body camera to any tool that can touch a mark ([CALIBRATION.md](CALIBRATION.md)) |
-| `servo.py` | last correction with a camera at the tip ([AIM.md](AIM.md)) |
+| `outline.py`, `servo.py` | find the item up close and guide the jaws down with a camera at the tip ([AIM.md](AIM.md)) |
 | `fleet.py` | shares locations and claims between rovers; accepts drone reports in GPS coordinates |
 | `learn.py` | saves unsure and failed cases for labelling |
 | `ros_node.py` | ROS 2 adapter for `osr-rover-code`. **Never run yet** |

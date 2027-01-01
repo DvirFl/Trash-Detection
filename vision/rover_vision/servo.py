@@ -133,3 +133,36 @@ def guide(look, move, lower: Callable[[float], None], heights=(0.03, 0.003), tol
                 break
     aim.looks, aim.errors = looks, errors
     return aim
+
+
+class Glide:
+    """Corrects while the jaws go down, without stopping. One call of `step` per picture.
+
+    A picture is old when its result arrives. So the item is placed relative to where the hand was *told* to be when the picture was taken,
+    and the next command goes there. What the arm does not follow, because of play or a dead band, shows up again and adds to the command.
+    """
+
+    def __init__(self, xy, yaw, height, speed=0.03, gain=0.5, gate=0.002, hold=0.003, rest=0.0007):
+        """xy, yaw, height: the command at the start, in the arm's ground frame. gate: error across the jaws allowed for going below `hold`.
+        rest: error small enough to leave alone."""
+        self.xy, self.yaw, self.h = np.array(xy, float), float(yaw), float(height)
+        self.speed, self.gain, self.gate, self.hold, self.rest = speed, gain, gate, hold, rest
+        self.sent: list[tuple] = []
+        self.off: list[float] = []                       # last errors across the jaws
+
+    def step(self, now: float, dt: float, seen: Look | None, taken: float):
+        """seen: result of the picture taken at time `taken`. Returns the command (xy, yaw, height) and True once on the ground."""
+        if seen is not None and self.sent:
+            _, xy, yaw = min(self.sent, key=lambda s: abs(s[0] - taken))
+            c, s = np.cos(yaw), np.sin(yaw)
+            goal = xy + [c * seen.xy[0] - s * seen.xy[1], s * seen.xy[0] + c * seen.xy[1]]
+            turn = (yaw + seen.yaw - self.yaw + np.pi / 2) % np.pi - np.pi / 2
+            if self.h > 0 and np.hypot(seen.xy[0] / 2, seen.xy[1]) > self.rest:     # no corrections for noise, and none on the ground
+                self.xy = self.xy + self.gain * (goal - self.xy)
+                self.yaw += 0.3 * turn
+            self.off = [*self.off[-2:], float(seen.xy[1])]
+        good = len(self.off) == 3 and max(map(abs, self.off)) < self.gate
+        if self.h > self.hold or good:
+            self.h = max(0.0 if good else self.hold, self.h - self.speed * dt)
+        self.sent = [s for s in self.sent if s[0] > now - 1.0] + [(now, self.xy.copy(), self.yaw)]
+        return self.xy, self.yaw, self.h, self.h <= 0.0

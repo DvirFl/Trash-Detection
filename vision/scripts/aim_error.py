@@ -13,7 +13,7 @@ sys.path.insert(0, os.environ.get("ROVER_ARMS_DIR", str(Path(__file__).resolve()
 from rover_arms import ik
 from rover_arms.design import BASE_Z, BY_NAME, GRIPPERS
 
-from rover_vision.servo import HandCamera, Look, centre, guide
+from rover_vision.servo import HandCamera, Look, Glide, centre, guide
 
 ARM, TOOL = BY_NAME["fl"], GRIPPERS["tweezer_fl"]
 GROUND = -BASE_Z
@@ -44,14 +44,15 @@ class Joints:
         self.rng, self.play, self.dead, self.jitter, self.slips = rng, np.radians(play) / 2, np.radians(dead) / 2, np.radians(jitter), slips
         self.offset, self.motor, self.q = np.radians(rng.normal(0, offset, 5)), None, None
 
-    def go(self, q):
+    def go(self, q, share=1.0):
+        """share: this move as a part of a whole one, for the chance to slip."""
         if self.q is None:
             self.motor = q + self.rng.uniform(-self.dead, self.dead)
             self.q = self.motor + self.rng.uniform(-self.play, self.play)
         else:
             self.motor = np.clip(self.motor, q - self.dead, q + self.dead)
             self.q = np.clip(self.q, self.motor - self.play, self.motor + self.play)
-        slip = self.rng.random(5) < self.slips * np.array([0.25, 1, 1, 1, 0.25])
+        slip = self.rng.random(5) < share * self.slips * np.array([0.25, 1, 1, 1, 0.25])
         self.q = np.where(slip, self.motor + self.play * self.rng.choice((-1, 1), 5), self.q)
         return self.q + self.offset + self.rng.normal(0, self.jitter, 5)
 
@@ -100,6 +101,8 @@ def trial(rng, a, play, dead, camera):
         for height in np.linspace(height, h, 1 + int(np.ceil(abs(height - h) / 0.01 - 1e-9)))[1:]:
             tip, hand, tilt = forward(arm.go(solve(*want, height, heading)))
     steps = 0
+    if camera == "glide":
+        return glide(rng, a, arm, item, yaw, want, heading, real, cam, bias)
     if camera != "body":
         aim = guide(look, move, lower) if camera == "down" else centre(look, move, tol=0.0025)
         steps = len(aim.errors)
@@ -109,6 +112,39 @@ def trial(rng, a, play, dead, camera):
         lower(0.0)
     d = rel()
     return np.hypot(*d), abs(d[1]), abs(d[0]), steps
+
+
+def glide(rng, a, arm, item, yaw, want, heading, real, cam, bias):
+    """The same, correcting on the way down. Time runs in steps of 1 / a.fps; the arm follows with a lag, the pictures arrive late."""
+    dt, now, tries = 1 / a.fps, 0.0, 0
+    g = Glide(want, heading, 0.03, speed=a.speed)
+    told = solve(*want, 0.03, heading)
+    smooth, late, down = told, [], 0
+    while now < 8:
+        smooth = smooth + (told - smooth) * (1 - np.exp(-dt / a.lag))
+        tip, hand, _ = forward(arm.go(smooth, dt / a.step))
+        d, c, s = item - tip[:2], np.cos(hand), np.sin(hand)
+        rel = np.array([c * d[0] + s * d[1], c * d[1] - s * d[0]])
+        seen = None
+        if rng.random() > a.miss:
+            px = real.to_pixel([[*(rel + bias + rng.normal(0, a.follow / 1000, 2)), -max(tip[2], 0.0)]])
+            seen = Look(cam.to_ground(px, g.h + a.h_err)[0], yaw - hand + rng.normal(0, np.radians(4)))
+        late.append((now, seen))
+        taken, seen = now, None
+        while late and late[0][0] <= now - a.delay:
+            taken, seen = late.pop(0)
+        xy, head, h, ground = g.step(now, dt, seen, taken)
+        told = solve(*xy, h, head)
+        now += dt
+        down = down + 1 if ground else 0
+        if down * dt > a.delay + 3 * a.lag + dt:               # settled on the ground, and the last pictures show it
+            if abs(np.median(g.off)) < a.land / 1000:
+                return np.hypot(*rel), abs(rel[1]), abs(rel[0]), now / a.step
+            tries, down = tries + 1, 0
+            if tries == 4:
+                return None
+            g.h, g.off = 0.003, []                             # lift a little and land again
+    return None
 
 
 CASES = {  # play and dead band per joint, degrees
@@ -129,10 +165,16 @@ def main():
     p.add_argument("--f", type=float, default=1478.0, help="focal length, px at 1920 wide")
     p.add_argument("--miss", type=float, default=0.1, help="share of pictures without a detection")
     p.add_argument("--step", type=float, default=0.7, help="s per look and move (estimate)")
+    p.add_argument("--fps", type=float, default=15.0, help="pictures per second while gliding")
+    p.add_argument("--delay", type=float, default=0.12, help="s from light to result (estimate)")
+    p.add_argument("--lag", type=float, default=0.10, help="s, time constant with which the servos follow (estimate)")
+    p.add_argument("--speed", type=float, default=0.03, help="m/s on the way down")
+    p.add_argument("--land", type=float, default=2.0, help="mm across, accepted after landing; otherwise lift and land again")
+    p.add_argument("--follow", type=float, default=0.3, help="mm, error of the tracker from picture to picture")
     a = p.parse_args()
     print(f"{'joints':24}{'camera':8}{'median':>7}{'95%':>7}{'across 95%':>12}{'along 95%':>11}{'within 3 mm':>13}{'looks':>7}{'seconds':>9}{'gave up':>9}")
     for name, (play, dead) in CASES.items():
-        for camera in ("body", "once", "down"):
+        for camera in ("body", "once", "down", "glide"):
             rng = np.random.default_rng(0)
             r = [trial(rng, a, play, dead, camera) for _ in range(a.n)]
             e = np.array([x for x in r if x])
