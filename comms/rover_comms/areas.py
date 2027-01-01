@@ -6,6 +6,8 @@ import numpy as np
 from .mission import DROP
 from .node import Node
 
+QUEUE = 45.0         # m of extra driving that one waiting rover is worth: 3 min at 0.25 m/s
+
 
 def next_block(node: Node, xy, now: float, skip=()) -> int | None:
     """Claim and return the next block: own sector first, then help others, away from where they work."""
@@ -25,11 +27,12 @@ def next_block(node: Node, xy, now: float, skip=()) -> int | None:
 
 
 def drop_turn(node: Node, xy, now: float) -> tuple[int, bool]:
-    """Queue at one drop point, the nearest when first asked. Returns its index and whether it is this rover's turn."""
+    """Queue at one drop point, chosen when first asked. Returns its index and whether it is this rover's turn."""
     held = [a for a in node.mine if a >= DROP]
     if not held:
         d = np.linalg.norm(np.array(node.mission.drops) - np.asarray(xy), axis=1)
-        held = [DROP + int(np.argmin(d))]
+        queue = [sum(DROP + k in p.claims for p in node.live(now).values()) for k in range(len(d))]
+        held = [DROP + int(np.argmin(d + QUEUE * np.array(queue)))]
     return held[0] - DROP, node.claim(held[0], now)
 
 

@@ -36,6 +36,10 @@ class Setup:
     reboot: tuple[int, float] | None = None      # (rover, time) its network node restarts with an empty memory
     profile: str = "duty10"
     limit: float = 60000.0
+    pick: float = PICK
+    empty: float = EMPTY
+    bin: int = BIN
+    drops: int = 1                       # 1 or 2: below and above the area
 
 
 @dataclass
@@ -49,6 +53,7 @@ class Rover:
     path: list = field(default_factory=list)
     until: float = 0.0
     load: int = 0
+    drop: int = 0
     alive: bool = True
     resume: list = field(default_factory=list)
     path_started: bool = False           # has reached the block
@@ -85,7 +90,7 @@ def run(s: Setup, seed: int = 0) -> Result:
     rng = np.random.default_rng(seed)
     area = np.array(s.size)
     ids = tuple(range(1, s.rovers + 1))
-    m = Mission((31.25, 34.79), s.size, ids, s.block, ((0.0, -area[1] / 2 - 2),), profile=PROFILES[s.profile])
+    m = Mission((31.25, 34.79), s.size, ids, s.block, ((0.0, -area[1] / 2 - 2), (0.0, area[1] / 2 + 2))[:s.drops], profile=PROFILES[s.profile])
     keys, ch = new_keys(), Channel(seed, s.trouble)
     items = rng.uniform(-area / 2, area / 2, (rng.poisson(s.density * area.prod()), 2))
     if s.patchy:
@@ -104,7 +109,6 @@ def run(s: Setup, seed: int = 0) -> Result:
     done, swept, covered = set(), 0, np.inf
     clash, longest, current, drop_clash, wait = 0.0, 0.0, 0.0, 0.0, 0.0
     keep = np.exp(-DT / 600)                                       # position error wanders with a 10 min time constant
-    drop = np.array(m.drops[0])
 
     def travel(r, target):                                         # target in the rover's own idea of the map
         d = target - (r.xy + r.err)
@@ -150,7 +154,7 @@ def run(s: Setup, seed: int = 0) -> Result:
                 near = left & (np.abs(items - r.xy).max(1) < SEE)
                 if near.any() and r.path_started:
                     left[np.flatnonzero(near)[0]] = False
-                    r.load, r.mode, r.until = r.load + 1, "pick", now + PICK
+                    r.load, r.mode, r.until = r.load + 1, "pick", now + s.pick
                 elif travel(r, r.path[0]):
                     r.path_started = True
                     r.path.pop(0)
@@ -162,17 +166,18 @@ def run(s: Setup, seed: int = 0) -> Result:
                         r.mode, r.block, r.path_started = "pick_block", None, False
             elif r.mode == "pick" and now >= r.until:
                 r.mode = "sweep"
-                if r.load >= BIN:
+                if r.load >= s.bin:
                     r.mode, r.resume = "to_drop", [believed.copy()]
             elif r.mode in ("to_drop", "queue"):
-                _, turn = drop_turn(r.node, believed, now)
+                r.drop, turn = drop_turn(r.node, believed, now)
+                drop = np.array(m.drops[r.drop])
                 wait += DT * (r.mode == "queue")
                 # Stand aside 3 m away until it is this rover's turn. The drop point has a marker, so no position error there.
-                aside = drop + np.array([3.0 * (r.id - 2.5), -3.0])
+                aside = drop + np.array([3.0 * (r.id - 2.5), 3.0 * np.sign(drop[1])])
                 at = travel(r, (drop if turn else aside) + r.err)
                 r.mode = "queue" if at and not turn else "to_drop"
                 if at and turn:
-                    r.mode, r.until = "empty", now + EMPTY
+                    r.mode, r.until = "empty", now + s.empty
             elif r.mode == "empty" and now >= r.until:
                 leave_drop(r.node)
                 r.load = 0
@@ -180,14 +185,15 @@ def run(s: Setup, seed: int = 0) -> Result:
                 if r.mode == "sweep":
                     r.path.insert(0, r.resume[0])
             mode = {"pick": Mode.WORKING, "idle": Mode.IDLE, "queue": Mode.WAITING, "empty": Mode.EMPTYING}.get(r.mode, Mode.DRIVING)
-            r.node.status = Status(tuple(r.xy + r.err), 0.0, s.sigma, mode, 1.0, r.load / BIN, r.load >= BIN)
+            r.node.status = Status(tuple(r.xy + r.err), 0.0, s.sigma, mode, 1.0, r.load / s.bin, r.load >= s.bin)
         busy = [r.block for r in rovers if r.alive and r.mode in ("sweep", "pick") and r.path_started]
         if len(set(busy)) < len(busy):
             clash, current = clash + DT, current + DT
             longest = max(longest, current)
         else:
             current = 0.0
-        drop_clash += DT * (sum(r.alive and r.mode == "empty" for r in rovers) > 1)
+        at_drop = [r.drop for r in rovers if r.alive and r.mode == "empty"]
+        drop_clash += DT * (len(set(at_drop)) < len(at_drop))
         if all(not r.alive or r.mode == "idle" for r in rovers) and not (s.dead and now < s.dead[1] + 400):
             break
     for r in rovers:                     # quiet time for the last facts to spread

@@ -52,8 +52,36 @@ python scripts/study.py results/study.csv
 | 8 rovers, fixed shares, no radio | 54 | 96 % | 0 |
 | 8 rovers, radio | 56 | 96 % | 0 |
 
-- The radio pays when litter is uneven or a rover fails. **With 8 rovers it saved no time here**, because there are only 3 blocks per rover. Without radio, though, rovers sometimes emptied at the drop point at the same time (34 to 62 s per run), which that row counts as possible.
+- The radio pays when litter is uneven or a rover fails. **With 8 rovers it saved no time here**, because there are only 3 blocks per rover; see below. Without radio, though, rovers sometimes emptied at the drop point at the same time (34 to 62 s per run), which that row counts as possible.
 - In the vision thread's own navigation code, two rovers cleared a 6 m sidewalk with 12 butts at 30 % loss, and never claimed the same block. One run, in `tests/test_fleet.py`.
+
+### Block size with 8 rovers
+
+Same park, 0.5 m position error, map fit fixed within a block, 3 parks per row (`scripts/scaling.py`).
+
+| Blocks | Sweep beyond the edge | Radio, min | Fixed shares, min | Collected with radio |
+|---|---|---|---|---|
+| 10 m | none | 55 | 56 | 98 % |
+| **5 m** | none | **44** | 62 | 97 % |
+| 4 m | none | 47 | 64 | 96 % |
+| 10 m | 0.5 m | 55 | 58 | 100 % |
+| 5 m | 0.5 m | 56 | 73 | 100 % |
+
+5 m blocks make the radio pay, 44 min against 56 for the best fixed split, but only if rovers don't sweep past the edges. That costs about 1 to 2 points of litter. Use 5 m with many rovers and an error of 0.5 m or less, otherwise 10 m. Splitting the last blocks was not tried.
+
+### When the drop point is the limit
+
+5 items/m2, 30 x 20 m, 5 m blocks, 3 min per emptying, 3 parks per row. Items per minute for the whole group, and share of time spent queueing:
+
+| Rovers | 8 per min, 95 items | 12 per min, 95 items | 12 per min, 70 items | Same, two drop points |
+|---|---|---|---|---|
+| 1 | 4.9 | 6.2 | 5.5 | 5.8 |
+| 2 | 9.8 (1 %) | 12.3 (1 %) | 10.9 (1 %) | 11.4 (0 %) |
+| 4 | 18.1 (3 %) | 22.5 (5 %) | 19.1 (6 %) | 21.1 (2 %) |
+| 6 | 23.2 (8 %) | 25.1 (20 %) | 19.8 (31 %) | 29.9 (4 %) |
+| 8 | 25.0 (26 %) | 26.0 (35 %) | 20.3 (46 %) | 33.6 (11 %) |
+
+One drop point can't pass more than container size / emptying time: 23 items per min with 70, 32 with 95. **Up to 4 rovers, one is enough. From 6, add a second or empty faster.** At 0.3 items/m2, queueing stays below 8 % up to 6 rovers and reaches 15 % with 8 rovers and 70 items.
 
 ## Is RTK GPS worth it?
 

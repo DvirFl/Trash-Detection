@@ -1,0 +1,88 @@
+8 rovers, block 10.0 m, margin 0 sigma, radio                    55.4 min (55-56) collected  98.5% items/min  12.8 waiting  0.1% drop clash    0 s block clash   0 s air 1.16%
+8 rovers, block 10.0 m, margin 0 sigma, fixed shares             55.7 min (55-56) collected  98.6% items/min  12.7 waiting  0.0% drop clash    3 s block clash   0 s air 0.00%
+8 rovers, block 10.0 m, margin 1 sigma, radio                    54.6 min (49-58) collected  99.9% items/min  13.2 waiting  0.1% drop clash    0 s block clash   0 s air 1.15%
+8 rovers, block 10.0 m, margin 1 sigma, fixed shares             57.5 min (56-58) collected  99.9% items/min  12.5 waiting  0.0% drop clash   64 s block clash   0 s air 0.00%
+8 rovers, block 7.5 m, margin 0 sigma, radio                     48.9 min (40-55) collected  96.9% items/min  14.5 waiting  0.5% drop clash    0 s block clash   0 s air 1.21%
+8 rovers, block 7.5 m, margin 0 sigma, fixed shares              57.6 min (54-65) collected  97.5% items/min  12.3 waiting  0.0% drop clash   65 s block clash   0 s air 0.00%
+8 rovers, block 7.5 m, margin 1 sigma, radio                     54.8 min (50-58) collected  99.9% items/min  13.2 waiting  0.2% drop clash    0 s block clash   0 s air 1.19%
+8 rovers, block 7.5 m, margin 1 sigma, fixed shares              65.0 min (61-72) collected 100.0% items/min  11.1 waiting  0.0% drop clash   55 s block clash   0 s air 0.00%
+8 rovers, block 5.0 m, margin 0 sigma, radio                     43.5 min (43-44) collected  97.3% items/min  16.1 waiting  0.7% drop clash    0 s block clash   0 s air 1.30%
+8 rovers, block 5.0 m, margin 0 sigma, fixed shares              62.1 min (58-70) collected  97.3% items/min  11.4 waiting  0.0% drop clash   72 s block clash   0 s air 0.00%
+8 rovers, block 5.0 m, margin 1 sigma, radio                     56.2 min (55-57) collected  99.9% items/min  12.8 waiting  0.4% drop clash    0 s block clash   0 s air 1.27%
+8 rovers, block 5.0 m, margin 1 sigma, fixed shares              73.3 min (70-79) collected  99.3% items/min   9.8 waiting  0.0% drop clash   87 s block clash   0 s air 0.00%
+8 rovers, block 4.0 m, margin 0 sigma, radio                     47.1 min (47-47) collected  96.1% items/min  14.7 waiting  0.2% drop clash    0 s block clash   0 s air 1.37%
+8 rovers, block 4.0 m, margin 0 sigma, fixed shares              64.4 min (60-72) collected  96.6% items/min  10.9 waiting  0.0% drop clash   57 s block clash   0 s air 0.00%
+8 rovers, block 4.0 m, margin 1 sigma, radio                     58.2 min (58-59) collected  99.8% items/min  12.3 waiting  0.0% drop clash    0 s block clash   0 s air 1.33%
+8 rovers, block 4.0 m, margin 1 sigma, fixed shares              75.0 min (71-81) collected  99.9% items/min   9.6 waiting  0.0% drop clash   94 s block clash   0 s air 0.00%
+0.3 items/m2, 8/min, 95 items, 1 drop, 1 rovers                 342.6 min (339-346) collected  99.2% items/min   2.1 waiting  0.0% drop clash    0 s block clash   0 s air 0.88%
+0.3 items/m2, 8/min, 95 items, 1 drop, 2 rovers                 173.1 min (171-175) collected  99.2% items/min   4.1 waiting  0.3% drop clash    0 s block clash   0 s air 0.95%
+0.3 items/m2, 8/min, 95 items, 1 drop, 3 rovers                 118.1 min (115-122) collected  98.0% items/min   6.0 waiting  1.6% drop clash    0 s block clash   0 s air 1.00%
+0.3 items/m2, 8/min, 95 items, 1 drop, 4 rovers                  90.7 min (88-94) collected  98.5% items/min   7.8 waiting  3.2% drop clash    0 s block clash   0 s air 1.05%
+0.3 items/m2, 8/min, 95 items, 1 drop, 6 rovers                  62.9 min (60-67) collected  98.2% items/min  11.3 waiting  5.9% drop clash    0 s block clash   0 s air 1.20%
+0.3 items/m2, 8/min, 95 items, 1 drop, 8 rovers                  47.0 min (41-51) collected  96.7% items/min  14.9 waiting  0.1% drop clash    0 s block clash   0 s air 1.29%
+0.3 items/m2, 8/min, 95 items, 2 drop, 1 rovers                 334.7 min (334-336) collected  99.3% items/min   2.1 waiting  0.0% drop clash    0 s block clash   0 s air 0.88%
+0.3 items/m2, 8/min, 95 items, 2 drop, 2 rovers                 166.9 min (165-170) collected  99.3% items/min   4.3 waiting  0.0% drop clash    0 s block clash   0 s air 0.95%
+0.3 items/m2, 8/min, 95 items, 2 drop, 3 rovers                 112.5 min (111-113) collected  98.0% items/min   6.3 waiting  0.1% drop clash    0 s block clash   0 s air 1.00%
+0.3 items/m2, 8/min, 95 items, 2 drop, 4 rovers                  85.0 min (83-87) collected  98.6% items/min   8.4 waiting  0.4% drop clash    0 s block clash   0 s air 1.06%
+0.3 items/m2, 8/min, 95 items, 2 drop, 6 rovers                  60.1 min (59-61) collected  98.4% items/min  11.8 waiting  0.9% drop clash    0 s block clash   0 s air 1.19%
+0.3 items/m2, 8/min, 95 items, 2 drop, 8 rovers                  44.9 min (41-47) collected  96.4% items/min  15.5 waiting  0.0% drop clash    0 s block clash   0 s air 1.29%
+0.3 items/m2, 12/min, 95 items, 1 drop, 1 rovers                312.9 min (310-316) collected  99.2% items/min   2.3 waiting  0.0% drop clash    0 s block clash   0 s air 0.88%
+0.3 items/m2, 12/min, 95 items, 1 drop, 2 rovers                158.6 min (157-160) collected  99.2% items/min   4.5 waiting  0.3% drop clash    0 s block clash   0 s air 0.96%
+0.3 items/m2, 12/min, 95 items, 1 drop, 3 rovers                106.8 min (103-112) collected  98.2% items/min   6.6 waiting  1.5% drop clash    0 s block clash   0 s air 1.01%
+0.3 items/m2, 12/min, 95 items, 1 drop, 4 rovers                 83.7 min (80-87) collected  98.1% items/min   8.4 waiting  3.5% drop clash    0 s block clash   0 s air 1.06%
+0.3 items/m2, 12/min, 95 items, 1 drop, 6 rovers                 58.1 min (56-60) collected  98.5% items/min  12.2 waiting  6.6% drop clash    0 s block clash   0 s air 1.21%
+0.3 items/m2, 12/min, 95 items, 1 drop, 8 rovers                 43.1 min (40-45) collected  96.8% items/min  16.2 waiting  0.2% drop clash    0 s block clash   0 s air 1.30%
+0.3 items/m2, 12/min, 95 items, 2 drop, 1 rovers                305.1 min (304-306) collected  99.3% items/min   2.3 waiting  0.0% drop clash    0 s block clash   0 s air 0.88%
+0.3 items/m2, 12/min, 95 items, 2 drop, 2 rovers                151.7 min (149-156) collected  98.9% items/min   4.7 waiting  0.0% drop clash    0 s block clash   0 s air 0.96%
+0.3 items/m2, 12/min, 95 items, 2 drop, 3 rovers                102.7 min (101-105) collected  97.9% items/min   6.9 waiting  0.1% drop clash    0 s block clash   0 s air 1.01%
+0.3 items/m2, 12/min, 95 items, 2 drop, 4 rovers                 78.0 min (77-80) collected  98.3% items/min   9.1 waiting  0.5% drop clash    0 s block clash   0 s air 1.06%
+0.3 items/m2, 12/min, 95 items, 2 drop, 6 rovers                 53.5 min (53-54) collected  98.5% items/min  13.3 waiting  1.1% drop clash    0 s block clash   0 s air 1.21%
+0.3 items/m2, 12/min, 95 items, 2 drop, 8 rovers                 41.2 min (40-42) collected  96.7% items/min  16.9 waiting  0.0% drop clash    0 s block clash   0 s air 1.30%
+0.3 items/m2, 12/min, 70 items, 1 drop, 1 rovers                330.6 min (325-334) collected  99.2% items/min   2.2 waiting  0.0% drop clash    0 s block clash   0 s air 0.88%
+0.3 items/m2, 12/min, 70 items, 1 drop, 2 rovers                169.5 min (167-175) collected  98.8% items/min   4.2 waiting  0.5% drop clash    0 s block clash   0 s air 0.96%
+0.3 items/m2, 12/min, 70 items, 1 drop, 3 rovers                117.3 min (116-119) collected  98.4% items/min   6.0 waiting  2.3% drop clash    0 s block clash   0 s air 1.00%
+0.3 items/m2, 12/min, 70 items, 1 drop, 4 rovers                 87.5 min (84-90) collected  98.3% items/min   8.1 waiting  3.7% drop clash    0 s block clash   0 s air 1.06%
+0.3 items/m2, 12/min, 70 items, 1 drop, 6 rovers                 63.6 min (62-66) collected  98.8% items/min  11.2 waiting  7.8% drop clash    0 s block clash   0 s air 1.20%
+0.3 items/m2, 12/min, 70 items, 1 drop, 8 rovers                 57.0 min (56-58) collected  97.2% items/min  12.3 waiting 15.2% drop clash    0 s block clash   0 s air 1.29%
+0.3 items/m2, 12/min, 70 items, 2 drop, 1 rovers                319.9 min (316-323) collected  99.2% items/min   2.2 waiting  0.0% drop clash    0 s block clash   0 s air 0.88%
+0.3 items/m2, 12/min, 70 items, 2 drop, 2 rovers                163.0 min (160-169) collected  99.1% items/min   4.4 waiting  0.0% drop clash    0 s block clash   0 s air 0.96%
+0.3 items/m2, 12/min, 70 items, 2 drop, 3 rovers                108.6 min (108-109) collected  97.9% items/min   6.5 waiting  0.2% drop clash    0 s block clash   0 s air 1.01%
+0.3 items/m2, 12/min, 70 items, 2 drop, 4 rovers                 83.5 min (83-85) collected  98.0% items/min   8.5 waiting  1.1% drop clash    0 s block clash   0 s air 1.06%
+0.3 items/m2, 12/min, 70 items, 2 drop, 6 rovers                 55.5 min (54-58) collected  98.6% items/min  12.8 waiting  1.7% drop clash    0 s block clash   0 s air 1.21%
+0.3 items/m2, 12/min, 70 items, 2 drop, 8 rovers                 45.9 min (45-47) collected  97.0% items/min  15.2 waiting  4.5% drop clash    0 s block clash   0 s air 1.31%
+5.0 items/m2, 8/min, 95 items, 1 drop, 1 rovers                 605.3 min (600-609) collected  99.6% items/min   4.9 waiting  0.0% drop clash    0 s block clash   0 s air 0.84%
+5.0 items/m2, 8/min, 95 items, 1 drop, 2 rovers                 304.7 min (301-307) collected  99.1% items/min   9.8 waiting  0.7% drop clash    0 s block clash   0 s air 0.89%
+5.0 items/m2, 8/min, 95 items, 1 drop, 3 rovers                 213.6 min (209-216) collected  99.3% items/min  13.9 waiting  2.5% drop clash    0 s block clash   0 s air 0.93%
+5.0 items/m2, 8/min, 95 items, 1 drop, 4 rovers                 164.1 min (160-170) collected  99.2% items/min  18.1 waiting  3.4% drop clash    0 s block clash   0 s air 0.96%
+5.0 items/m2, 8/min, 95 items, 1 drop, 6 rovers                 127.0 min (118-133) collected  98.0% items/min  23.2 waiting  8.4% drop clash    0 s block clash   0 s air 1.07%
+5.0 items/m2, 8/min, 95 items, 1 drop, 8 rovers                 118.0 min (114-122) collected  98.1% items/min  25.0 waiting 26.4% drop clash    0 s block clash   0 s air 1.11%
+5.0 items/m2, 8/min, 95 items, 2 drop, 1 rovers                 587.3 min (582-591) collected  99.6% items/min   5.1 waiting  0.0% drop clash    0 s block clash   0 s air 0.84%
+5.0 items/m2, 8/min, 95 items, 2 drop, 2 rovers                 297.3 min (294-303) collected  99.3% items/min  10.0 waiting  0.0% drop clash    0 s block clash   0 s air 0.89%
+5.0 items/m2, 8/min, 95 items, 2 drop, 3 rovers                 206.8 min (204-212) collected  99.2% items/min  14.4 waiting  0.8% drop clash    0 s block clash   0 s air 0.93%
+5.0 items/m2, 8/min, 95 items, 2 drop, 4 rovers                 158.9 min (154-163) collected  99.5% items/min  18.8 waiting  1.2% drop clash    0 s block clash   0 s air 0.94%
+5.0 items/m2, 8/min, 95 items, 2 drop, 6 rovers                 110.6 min (108-114) collected  98.2% items/min  26.7 waiting  3.7% drop clash    0 s block clash   0 s air 1.02%
+5.0 items/m2, 8/min, 95 items, 2 drop, 8 rovers                  89.9 min (88-92) collected  98.0% items/min  32.7 waiting  5.8% drop clash    0 s block clash   0 s air 1.08%
+5.0 items/m2, 12/min, 95 items, 1 drop, 1 rovers                481.1 min (477-483) collected  99.6% items/min   6.2 waiting  0.0% drop clash    0 s block clash   0 s air 0.85%
+5.0 items/m2, 12/min, 95 items, 1 drop, 2 rovers                242.5 min (239-245) collected  99.1% items/min  12.3 waiting  0.8% drop clash    0 s block clash   0 s air 0.90%
+5.0 items/m2, 12/min, 95 items, 1 drop, 3 rovers                171.8 min (169-173) collected  99.2% items/min  17.3 waiting  3.1% drop clash    0 s block clash   0 s air 0.94%
+5.0 items/m2, 12/min, 95 items, 1 drop, 4 rovers                132.5 min (129-136) collected  99.3% items/min  22.5 waiting  4.5% drop clash    0 s block clash   0 s air 0.97%
+5.0 items/m2, 12/min, 95 items, 1 drop, 6 rovers                117.9 min (109-123) collected  98.3% items/min  25.1 waiting 19.6% drop clash    0 s block clash   0 s air 1.08%
+5.0 items/m2, 12/min, 95 items, 1 drop, 8 rovers                113.7 min (108-121) collected  98.2% items/min  26.0 waiting 35.0% drop clash    0 s block clash   0 s air 1.14%
+5.0 items/m2, 12/min, 95 items, 2 drop, 1 rovers                463.1 min (459-466) collected  99.6% items/min   6.5 waiting  0.0% drop clash    0 s block clash   0 s air 0.85%
+5.0 items/m2, 12/min, 95 items, 2 drop, 2 rovers                234.7 min (231-239) collected  99.3% items/min  12.7 waiting  0.0% drop clash    0 s block clash   0 s air 0.90%
+5.0 items/m2, 12/min, 95 items, 2 drop, 3 rovers                163.9 min (162-168) collected  99.1% items/min  18.1 waiting  1.0% drop clash    0 s block clash   0 s air 0.94%
+5.0 items/m2, 12/min, 95 items, 2 drop, 4 rovers                127.5 min (123-131) collected  99.2% items/min  23.4 waiting  1.7% drop clash    0 s block clash   0 s air 0.95%
+5.0 items/m2, 12/min, 95 items, 2 drop, 6 rovers                 90.3 min (87-94) collected  98.2% items/min  32.7 waiting  4.3% drop clash    0 s block clash   0 s air 1.04%
+5.0 items/m2, 12/min, 95 items, 2 drop, 8 rovers                 72.6 min (71-73) collected  98.0% items/min  40.5 waiting  8.3% drop clash    0 s block clash   0 s air 1.09%
+5.0 items/m2, 12/min, 70 items, 1 drop, 1 rovers                539.9 min (535-543) collected  99.6% items/min   5.5 waiting  0.0% drop clash    0 s block clash   0 s air 0.86%
+5.0 items/m2, 12/min, 70 items, 1 drop, 2 rovers                272.4 min (269-276) collected  99.4% items/min  10.9 waiting  0.6% drop clash    0 s block clash   0 s air 0.91%
+5.0 items/m2, 12/min, 70 items, 1 drop, 3 rovers                193.1 min (191-195) collected  99.4% items/min  15.4 waiting  2.7% drop clash    0 s block clash   0 s air 0.95%
+5.0 items/m2, 12/min, 70 items, 1 drop, 4 rovers                156.3 min (152-160) collected  99.7% items/min  19.1 waiting  6.2% drop clash    0 s block clash   0 s air 0.98%
+5.0 items/m2, 12/min, 70 items, 1 drop, 6 rovers                150.2 min (147-154) collected  98.9% items/min  19.8 waiting 31.2% drop clash    0 s block clash   0 s air 1.10%
+5.0 items/m2, 12/min, 70 items, 1 drop, 8 rovers                145.9 min (144-149) collected  98.5% items/min  20.3 waiting 45.5% drop clash    0 s block clash   0 s air 1.11%
+5.0 items/m2, 12/min, 70 items, 2 drop, 1 rovers                514.1 min (511-516) collected  99.6% items/min   5.8 waiting  0.0% drop clash    0 s block clash   0 s air 0.86%
+5.0 items/m2, 12/min, 70 items, 2 drop, 2 rovers                261.3 min (258-264) collected  99.2% items/min  11.4 waiting  0.0% drop clash    0 s block clash   0 s air 0.90%
+5.0 items/m2, 12/min, 70 items, 2 drop, 3 rovers                183.4 min (180-189) collected  99.8% items/min  16.3 waiting  0.6% drop clash    0 s block clash   0 s air 0.94%
+5.0 items/m2, 12/min, 70 items, 2 drop, 4 rovers                141.3 min (137-145) collected  99.3% items/min  21.1 waiting  1.6% drop clash    0 s block clash   0 s air 0.96%
+5.0 items/m2, 12/min, 70 items, 2 drop, 6 rovers                 99.2 min (98-100) collected  98.9% items/min  29.9 waiting  4.1% drop clash    0 s block clash   0 s air 1.04%
+5.0 items/m2, 12/min, 70 items, 2 drop, 8 rovers                 87.6 min (86-90) collected  98.2% items/min  33.6 waiting 11.2% drop clash    0 s block clash   0 s air 1.08%

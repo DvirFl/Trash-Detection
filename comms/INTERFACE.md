@@ -18,7 +18,7 @@ fleet = Fleet(garbage_map, comms)                            # replaces rover_vi
 | `fleet.sync(now)`, `free(track, now)`, `claim(track, now)` | as before. `now` must be `time.monotonic()` when `start()` is used |
 | `fleet.report_avoid(xy)`, `fleet.avoid()` | spots to keep the wheels off: xy, error, label |
 | `next_block(node, xy, now)` | claims the next ground block to sweep. Set `fleet.sweep` to it, call `node.finish(block)` after |
-| `drop_turn(node, xy, now)`, `leave_drop(node)` | queue at a drop point: (index, is it my turn) |
+| `drop_turn(node, xy, now)`, `leave_drop(node)` | queue at the drop point with the best mix of distance and queue: (index, is it my turn) |
 | `comms.align.move(odom_xy)`, `.add(odom_xy, map_xy, sigma, source, turn)` | feed odometry, and GPS, RTK or marker fixes |
 | `node.status = Status(...)` | position, error, mode, battery, fill, needs emptying |
 | `node.peers` | the other rovers' last status and when it was heard |
