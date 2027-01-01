@@ -1,0 +1,19 @@
+[project]
+name = "rover-vision"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["numpy", "opencv-python-headless", "onnxruntime"]
+
+[project.optional-dependencies]
+train = ["ultralytics"]
+test = ["pytest"]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["rover_vision"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
