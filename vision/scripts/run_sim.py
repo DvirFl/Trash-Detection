@@ -30,14 +30,29 @@ def busiest(targets, arms) -> int:
     return max(load.values())
 
 
+def box_reach(arm, kind, p):
+    """Plain areas in place of the arm package's reach, so that this runs on its own."""
+    x, y = p[0], p[1] * (1 if arm[1] == "l" else -1)
+    return 0.42 <= x <= 0.58 and -0.04 <= y <= 0.38 if arm[0] == "f" else -0.28 <= x <= 0.0 and 0.42 <= y <= 0.60
+
+
+def shared_stops(arms):
+    """Arguments that make Mission plan stops for all arms: small items for the tweezer, the rest for the tines."""
+    fitted = dict(list({"fl": "tweezer", "fr": "tweezer", "rl": "tines", "rr": "tines"}.items())[:arms])
+    cycle = {(a, k): 7.5 for a in fitted for k in ("tweezer", "tines")}
+    return {"crew": dict(reach=box_reach, cycle=cycle, fitted=fitted, change=dict.fromkeys(cycle, 14.0)),
+            "kind_of": lambda label, width, height: "tweezer" if width <= 0.034 else "tines"}
+
+
 def run(seed=0, model=None, conf=0.25, length=5.0, width=2.0, n=10, posts=(), dt=0.5, max_time=1200,
         half_opening=0.0095, shot=None, mount_deg=0.15, n_other=0, arms=1, groups=0, far=True,
-        cycle=15.0):
+        cycle=15.0, share=False, scan_first=False, trust=None):
     world = Sidewalk(length, width, n, posts=posts, seed=seed, n_other=n_other, groups=groups)
     rover = SimRover(world, (0.0, 0.35, 0.0), seed, mount_deg=mount_deg)
     det = OnnxObbDetector(model, conf) if model else TruthDetector(rover, seed=seed)
     area = [(0, 0), (length, 0), (length, width), (0, width)]
-    m = Mission(rover.nominal, det, area, reach=REACH_FOUR_ARMS if arms == 4 else REACH if far else REACH_NO_FAR)
+    m = Mission(rover.nominal, det, area, reach=REACH_FOUR_ARMS if arms == 4 else REACH if far else REACH_NO_FAR,
+                scan_first=scan_first, trust=trust, **(shared_stops(arms) if share else {}))
     t, errors, false_grasps, wrong_type, memory, batches, trail = 0.0, [], 0, 0, 0, [], []
     while m.mode != Mode.DONE and t < max_time:
         img, z = rover.frame(image=model is not None)
@@ -94,6 +109,8 @@ def main():
     p.add_argument("--other", type=int, default=0, help="cans, bottles, caps and so on")
     p.add_argument("--groups", type=int, default=0, help="gather the butts in this many groups")
     p.add_argument("--arms", type=int, default=2, choices=(1, 2, 4), help="4 adds the two rear arms")
+    p.add_argument("--share", action="store_true", help="plan stops with crew.py so that every arm has work")
+    p.add_argument("--scan-first", action="store_true", help="drive all lanes once before the first pick")
     p.add_argument("--post", action="store_true", help="put a post on the sidewalk")
     p.add_argument("--mount-deg", type=float, default=0.15, help="camera mounting error, one sigma")
     p.add_argument("--out", type=Path)
@@ -103,7 +120,7 @@ def main():
     for s in a.seeds:
         t0 = time.time()
         r = run(s, a.model, a.conf, a.length, n=a.butts, posts=[(2.5, 1.0)] if a.post else (), shot=a.shot, mount_deg=a.mount_deg,
-                n_other=a.other, arms=a.arms, groups=a.groups)
+                n_other=a.other, arms=a.arms, groups=a.groups, share=a.share, scan_first=a.scan_first)
         print({k: v for k, v in r.items() if k != "errors"}, f"{time.time() - t0:.0f}s", flush=True)
         runs.append(r)
     e = np.array([x for r in runs for x in r["errors"]])

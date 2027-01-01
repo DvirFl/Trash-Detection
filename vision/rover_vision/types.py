@@ -8,7 +8,8 @@ from enum import StrEnum
 import numpy as np
 
 BUTT = "cigarette_butt"
-LABELS = (BUTT, "bottle_cap", "can", "bottle", "cup", "wrapper", "stick", "carton", "bag", "glass_shard", "other")
+LABELS = (BUTT, "bottle_cap", "can", "bottle", "cup", "wrapper", "stick", "carton", "bag", "glass_shard", "other", "dog_poop")
+TRAINED = LABELS[:11]                # dog_poop has no training photos yet
 
 
 class Outcome(StrEnum):
@@ -16,6 +17,7 @@ class Outcome(StrEnum):
     MISSED = "missed"
     DROPPED = "dropped"
     UNREACHABLE = "unreachable"
+    NOT_TRASH = "not_trash"          # the close look, or a pull that felt rooted, says leave it
 
 
 class ReportState(StrEnum):
@@ -62,6 +64,9 @@ class GraspTarget(_Json):
     yaw_std: float
     height: float = 0.0              # above the supporting surface, m
     from_memory: bool = False        # beside or behind the rover, out of the mast camera's view: look first
+    p_trash: float = 1.0             # chance that this is trash at all
+    look_first: bool = False         # decide with the arm's camera before grabbing
+    arm: str = ""                    # the planner's proposal. Targets come in the proposed order
     filter_point: tuple[float, float] | None = None  # butts only: middle of the filter (x, y), if its colour shows
     filter_yaw: float | None = None  # direction from the burnt end to the filter end, (-pi, pi]
     crack_yaw: float | None = None   # set only when the item lies in a crack
