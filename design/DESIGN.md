@@ -146,7 +146,7 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
 - Simulated with an ideal arm on a brick, 20 butts each, tool off centre across the butt by 4 / 6 / 8 mm: tweezer 100 / 100 / 95%, needles with V guide 85 / 50 / 5%, needles alone 30 / 0 / 0%. At 2 mm all reach 100%. So the V guide doesn't allow the 6 mm hoped for. Dry butts only.
 - **Result**, field arm with its errors, same butts, first try: flat concrete tweezer 48 of 50, needles with V 40; on a brick 49 and 42; across a joint 48 and 40; in a joint 29 and 20 of 35. In 10-30 mm cracks both mostly fail, because the arm assumes flat ground.
 - The tip error in these runs was about 7 mm (95%), not the 3 mm hoped for. The tweezer doesn't need 3 mm; the needles do.
-- One look at 25 mm, then down by feel, beat correcting all the way down: 174 against 133 of 185.
+- One look at 25 mm, then down by feel, beat correcting all the way down: 174 against 133 of 185. The 133 was measured with a version that corrected the same error twice. That is fixed but not rerun, so one look is the default, not proven better.
 - Closing the play made no clear difference (174 with, 178 without). Being checked: which arm errors matter, and whether the arm can be simpler.
 - Any aim correction stops once the foot feels the ground, and only one controller corrects at a time.
 - Calculated tip error, 95%: 12.2 mm with no fixes, 2.6 to 3.4 mm with cords, paired servos pushed against each other, a controller that waits until the joint has moved, and the tip camera. Real servos have to confirm it.
