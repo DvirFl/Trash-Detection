@@ -46,12 +46,11 @@
       <geom class="arm" name="butt_tin_2" type="box" pos="-0.19 0 0.045" size="0.001 0.12 0.075" mass="0.06999999999999999" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
       <geom class="arm" name="butt_tin_3" type="box" pos="-0.22 -0.12 0.045" size="0.03 0.001 0.075" mass="0.06999999999999999" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
       <geom class="arm" name="butt_tin_4" type="box" pos="-0.22 0.12 0.045" size="0.03 0.001 0.075" mass="0.06999999999999999" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
-      <geom class="arm" name="main_bin_0" type="box" pos="-0.43 0 0.031" size="0.18 0.25 0.005" mass="0.16" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
-      <geom class="arm" name="main_bin_1" type="box" pos="-0.61 0 0.09" size="0.001 0.25 0.055" mass="0.16" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
-      <geom class="arm" name="main_bin_2" type="box" pos="-0.25 0 0.09" size="0.001 0.25 0.055" mass="0.16" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
-      <geom class="arm" name="main_bin_3" type="box" pos="-0.43 -0.25 0.09" size="0.18 0.001 0.055" mass="0.16" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
-      <geom class="arm" name="main_bin_4" type="box" pos="-0.43 0.25 0.09" size="0.18 0.001 0.055" mass="0.16" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
-      <geom class="arm" name="main_bin_keel" type="box" pos="-0.43 0 -0.055" size="0.18 0.1 0.09" mass="0.4" rgba=".2 .5 .35 .5"/>
+      <geom class="arm" name="main_bin_0" type="box" pos="-0.345 0 -0.059" size="0.09 0.12 0.005" mass="0.09" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="main_bin_1" type="box" pos="-0.435 0 0.045" size="0.001 0.12 0.1" mass="0.09" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="main_bin_2" type="box" pos="-0.255 0 0.045" size="0.001 0.12 0.1" mass="0.09" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="main_bin_3" type="box" pos="-0.345 -0.12 0.045" size="0.09 0.001 0.1" mass="0.09" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="main_bin_4" type="box" pos="-0.345 0.12 0.045" size="0.09 0.001 0.1" mass="0.09" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
       <geom class="arm" name="mast" type="capsule" size=".013" fromto="0.165 0.0 0.082 0.165 0.0 0.5" mass=".15"/>
       <geom class="arm" name="mast_head" type="box" size=".02 .05 .02" pos="0.14300000000000002 0.0 0.5" mass=".15"/>
       <camera name="mast_cam" pos="0.165 0.0 0.5" xyaxes="0 -1 0 .766 0 .643" fovy="51.9"/>
@@ -62,18 +61,17 @@
         <joint name="fl_turret" type="hinge" axis="0 0 1" range="-0.610865 3.92699" damping="0.15" armature="0.01" frictionloss="0.05"/>
         <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
         <geom class="arm" type="box" size="0.0225 0.035 0.0325" pos="0 0 0.0525" euler="0 0 0" rgba=".15 .16 .18 1"/>
-        <site name="fl_spring_a" pos="-0.0112476 0 0.123719" size="0.004"/>
+        <site name="fl_spring_a" pos="0 0 0.125" size="0.004"/>
         <body name="fl_upper" pos="0 0 0.075" >
           <inertial pos="0.17625 0 0" mass="0.355" diaginertia="0.000110198 0.00301842 0.00305614"/>
           <joint name="fl_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
           <geom class="arm" type="capsule" size="0.0125" fromto="0.03 0 0 0.29 0 0" rgba=".75 .77 .8 1"/>
           <geom class="arm" type="box" size="0.025 0.025 0.0175" pos="0.31 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
-          <site name="fl_spring_b" pos="0.1 0 0" size="0.004"/><site name="fl_elbow_a" pos="0.37 0 0" size="0.004"/>
+          <site name="fl_spring_b" pos="0.1 0 0" size="0.004"/>
           <body name="fl_fore" pos="0.32 0 0" >
             <inertial pos="0.1475 0 0" mass="0.13" diaginertia="9.78385e-06 0.000716253 0.000716253"/>
             <joint name="fl_fore" type="hinge" axis="0 1 0" range="0 2.70526" damping="0.15" armature="0.01" frictionloss="0.05"/>
             <geom class="arm" type="capsule" size="0.010625" fromto="0.03 0 0 0.265 0 0" rgba=".75 .77 .8 1"/>
-            <site name="fl_elbow_b" pos="0.06 0 0" size="0.004"/>
             <body name="fl_wrist" pos="0.3 0 0" >
               <inertial pos="0.012 0 0" mass="0.08" diaginertia="1.464e-05 2.53067e-05 2.26667e-05"/>
               <joint name="fl_wrist" type="hinge" axis="0 1 0" range="-2.18166 2.18166" damping="0.15" armature="0.01" frictionloss="0.05"/>
@@ -96,18 +94,17 @@
         <joint name="fr_turret" type="hinge" axis="0 0 1" range="-3.92699 0.610865" damping="0.15" armature="0.01" frictionloss="0.05"/>
         <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
         <geom class="arm" type="box" size="0.0225 0.035 0.0325" pos="0 0 0.0525" euler="0 0 0" rgba=".15 .16 .18 1"/>
-        <site name="fr_spring_a" pos="-0.0112476 0 0.123719" size="0.004"/>
+        <site name="fr_spring_a" pos="0 0 0.125" size="0.004"/>
         <body name="fr_upper" pos="0 0 0.075" >
           <inertial pos="0.17625 0 0" mass="0.355" diaginertia="0.000110198 0.00301842 0.00305614"/>
           <joint name="fr_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
           <geom class="arm" type="capsule" size="0.0125" fromto="0.03 0 0 0.29 0 0" rgba=".75 .77 .8 1"/>
           <geom class="arm" type="box" size="0.025 0.025 0.0175" pos="0.31 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
-          <site name="fr_spring_b" pos="0.1 0 0" size="0.004"/><site name="fr_elbow_a" pos="0.37 0 0" size="0.004"/>
+          <site name="fr_spring_b" pos="0.1 0 0" size="0.004"/>
           <body name="fr_fore" pos="0.32 0 0" >
             <inertial pos="0.1475 0 0" mass="0.13" diaginertia="9.78385e-06 0.000716253 0.000716253"/>
             <joint name="fr_fore" type="hinge" axis="0 1 0" range="0 2.70526" damping="0.15" armature="0.01" frictionloss="0.05"/>
             <geom class="arm" type="capsule" size="0.010625" fromto="0.03 0 0 0.265 0 0" rgba=".75 .77 .8 1"/>
-            <site name="fr_elbow_b" pos="0.06 0 0" size="0.004"/>
             <body name="fr_wrist" pos="0.3 0 0" >
               <inertial pos="0.012 0 0" mass="0.08" diaginertia="1.464e-05 2.53067e-05 2.26667e-05"/>
               <joint name="fr_wrist" type="hinge" axis="0 1 0" range="-2.18166 2.18166" damping="0.15" armature="0.01" frictionloss="0.05"/>
@@ -130,18 +127,17 @@
         <joint name="rl_turret" type="hinge" axis="0 0 1" range="-0.610865 3.92699" damping="0.15" armature="0.01" frictionloss="0.05"/>
         <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
         <geom class="arm" type="box" size="0.0225 0.035 0.0325" pos="0 0 0.0525" euler="0 0 0" rgba=".15 .16 .18 1"/>
-        <site name="rl_spring_a" pos="-0.0112476 0 0.123719" size="0.004"/>
+        <site name="rl_spring_a" pos="0 0 0.125" size="0.004"/>
         <body name="rl_upper" pos="0 0 0.075" >
           <inertial pos="0.17625 0 0" mass="0.355" diaginertia="0.000110198 0.00301842 0.00305614"/>
           <joint name="rl_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
           <geom class="arm" type="capsule" size="0.0125" fromto="0.03 0 0 0.29 0 0" rgba=".75 .77 .8 1"/>
           <geom class="arm" type="box" size="0.025 0.025 0.0175" pos="0.31 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
-          <site name="rl_spring_b" pos="0.1 0 0" size="0.004"/><site name="rl_elbow_a" pos="0.37 0 0" size="0.004"/>
+          <site name="rl_spring_b" pos="0.1 0 0" size="0.004"/>
           <body name="rl_fore" pos="0.32 0 0" >
             <inertial pos="0.1475 0 0" mass="0.13" diaginertia="9.78385e-06 0.000716253 0.000716253"/>
             <joint name="rl_fore" type="hinge" axis="0 1 0" range="0 2.70526" damping="0.15" armature="0.01" frictionloss="0.05"/>
             <geom class="arm" type="capsule" size="0.010625" fromto="0.03 0 0 0.265 0 0" rgba=".75 .77 .8 1"/>
-            <site name="rl_elbow_b" pos="0.06 0 0" size="0.004"/>
             <body name="rl_wrist" pos="0.3 0 0" >
               <inertial pos="0.012 0 0" mass="0.08" diaginertia="1.464e-05 2.53067e-05 2.26667e-05"/>
               <joint name="rl_wrist" type="hinge" axis="0 1 0" range="-2.18166 2.18166" damping="0.15" armature="0.01" frictionloss="0.05"/>
@@ -164,18 +160,17 @@
         <joint name="rr_turret" type="hinge" axis="0 0 1" range="-3.92699 0.610865" damping="0.15" armature="0.01" frictionloss="0.05"/>
         <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
         <geom class="arm" type="box" size="0.0225 0.035 0.0325" pos="0 0 0.0525" euler="0 0 0" rgba=".15 .16 .18 1"/>
-        <site name="rr_spring_a" pos="-0.0112476 0 0.123719" size="0.004"/>
+        <site name="rr_spring_a" pos="0 0 0.125" size="0.004"/>
         <body name="rr_upper" pos="0 0 0.075" >
           <inertial pos="0.17625 0 0" mass="0.355" diaginertia="0.000110198 0.00301842 0.00305614"/>
           <joint name="rr_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
           <geom class="arm" type="capsule" size="0.0125" fromto="0.03 0 0 0.29 0 0" rgba=".75 .77 .8 1"/>
           <geom class="arm" type="box" size="0.025 0.025 0.0175" pos="0.31 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
-          <site name="rr_spring_b" pos="0.1 0 0" size="0.004"/><site name="rr_elbow_a" pos="0.37 0 0" size="0.004"/>
+          <site name="rr_spring_b" pos="0.1 0 0" size="0.004"/>
           <body name="rr_fore" pos="0.32 0 0" >
             <inertial pos="0.1475 0 0" mass="0.13" diaginertia="9.78385e-06 0.000716253 0.000716253"/>
             <joint name="rr_fore" type="hinge" axis="0 1 0" range="0 2.70526" damping="0.15" armature="0.01" frictionloss="0.05"/>
             <geom class="arm" type="capsule" size="0.010625" fromto="0.03 0 0 0.265 0 0" rgba=".75 .77 .8 1"/>
-            <site name="rr_elbow_b" pos="0.06 0 0" size="0.004"/>
             <body name="rr_wrist" pos="0.3 0 0" >
               <inertial pos="0.012 0 0" mass="0.08" diaginertia="1.464e-05 2.53067e-05 2.26667e-05"/>
               <joint name="rr_wrist" type="hinge" axis="0 1 0" range="-2.18166 2.18166" damping="0.15" armature="0.01" frictionloss="0.05"/>
@@ -823,13 +818,9 @@
   </equality>
   <tendon>
     <spatial name="fl_spring" stiffness="800" springlength="0" width="0.003"><site site="fl_spring_a"/><site site="fl_spring_b"/></spatial>
-    <spatial name="fl_elbow_spring" stiffness="333.333" springlength="0" width="0.003"><site site="fl_elbow_a"/><site site="fl_elbow_b"/></spatial>
     <spatial name="fr_spring" stiffness="800" springlength="0" width="0.003"><site site="fr_spring_a"/><site site="fr_spring_b"/></spatial>
-    <spatial name="fr_elbow_spring" stiffness="333.333" springlength="0" width="0.003"><site site="fr_elbow_a"/><site site="fr_elbow_b"/></spatial>
     <spatial name="rl_spring" stiffness="800" springlength="0" width="0.003"><site site="rl_spring_a"/><site site="rl_spring_b"/></spatial>
-    <spatial name="rl_elbow_spring" stiffness="333.333" springlength="0" width="0.003"><site site="rl_elbow_a"/><site site="rl_elbow_b"/></spatial>
     <spatial name="rr_spring" stiffness="800" springlength="0" width="0.003"><site site="rr_spring_a"/><site site="rr_spring_b"/></spatial>
-    <spatial name="rr_elbow_spring" stiffness="333.333" springlength="0" width="0.003"><site site="rr_elbow_a"/><site site="rr_elbow_b"/></spatial>
   </tendon>
   <actuator>
     <position name="fl_turret" joint="fl_turret" kp="300" kv="5" ctrlrange="-0.610865 3.92699" forcerange="-4.903 4.903"/>
@@ -861,5 +852,5 @@
     <position name="tweezer_rl_jaw_a" joint="tweezer_rl_jaw_a" kp="2332.8" kv="30" ctrlrange="0.0008 0.02" forcerange="-10 10"/>
     <position name="tweezer_rr_jaw_a" joint="tweezer_rr_jaw_a" kp="2332.8" kv="30" ctrlrange="0.0008 0.02" forcerange="-10 10"/>
   </actuator>
-  <keyframe><key name="ready" qpos="0 0 0 0 0 0 1.74533 -1.39626 2.70526 0.523599 0 -1.74533 -1.39626 2.70526 0.523599 0 0.872665 -1.39626 2.70526 0 0 -0.872665 -1.39626 2.70526 0 0 0.110239 0.202073 0.383661 0.391304 -0.607744 0.509958 0.466338 0 0.0008 0.0008 0.110239 -0.202073 0.383661 0.391304 0.607744 0.509958 -0.466338 0 0.0008 0.0008 -0.0368948 0.206917 0.383661 0.719022 -0.257274 0.551725 0.335286 -0.0698132 -0.0698132 -0.0368948 -0.206917 0.383661 0.719022 0.257274 0.551725 -0.335286 -0.0698132 -0.0698132 -0.025 0.042 0.560745 4.32978e-17 -0.707107 4.32978e-17 0.707107 -0.0698132 -0.0698132 -0.025 -0.042 0.560745 0.541675 -0.454519 0.541675 0.454519 -0.0698132 -0.0698132 -0.055 0.134 0.560745 0.5 -0.5 0.5 0.5 0 0.0008 0.0008 -0.055 -0.134 0.560745 0.5 0.5 0.5 -0.5 0 0.0008 0.0008" ctrl="1.74533 -1.39626 2.70526 0.523599 0 -1.74533 -1.39626 2.70526 0.523599 0 0.872665 -1.39626 2.70526 0 0 -0.872665 -1.39626 2.70526 0 0 0.0008 0.0008 -0.0698132 -0.0698132 -0.0698132 -0.0698132 0.0008 0.0008"/></keyframe>
+  <keyframe><key name="ready" qpos="0 0 0 0 0 0 2.0944 -1.0472 2.61799 -1.0472 0 -2.0944 -1.0472 2.61799 -1.0472 0 2.44346 -0.349066 2.26893 -1.0472 0 -2.44346 -0.349066 2.26893 -1.0472 0 0.017524 0.284814 0.370373 0.482963 -0.224144 0.12941 0.836516 0 0.0008 0.0008 0.017524 -0.284814 0.370373 0.482963 0.224144 0.12941 -0.836516 0 0.0008 0.0008 -0.32368 0.248322 0.20083 0.309976 -0.397131 0.144544 0.851651 -0.0698132 -0.0698132 -0.32368 -0.248322 0.20083 0.309976 0.397131 0.144544 -0.851651 -0.0698132 -0.0698132 -0.025 0.042 0.560745 4.32978e-17 -0.707107 4.32978e-17 0.707107 -0.0698132 -0.0698132 -0.025 -0.042 0.560745 0.541675 -0.454519 0.541675 0.454519 -0.0698132 -0.0698132 -0.055 0.134 0.560745 0.5 -0.5 0.5 0.5 0 0.0008 0.0008 -0.055 -0.134 0.560745 0.5 0.5 0.5 -0.5 0 0.0008 0.0008" ctrl="2.0944 -1.0472 2.61799 -1.0472 0 -2.0944 -1.0472 2.61799 -1.0472 0 2.44346 -0.349066 2.26893 -1.0472 0 -2.44346 -0.349066 2.26893 -1.0472 0 0.0008 0.0008 -0.0698132 -0.0698132 -0.0698132 -0.0698132 0.0008 0.0008"/></keyframe>
 </mujoco>
