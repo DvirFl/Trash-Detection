@@ -53,9 +53,11 @@
     <limit lower="-2.18166" upper="2.18166" effort="2.942" velocity="4.71"/>
   </joint>
   <link name="picker_roll">
-    <inertial><origin xyz="0.009 0 0"/><mass value="0.045"/><inertia ixx="5.88e-06" iyy="1.087e-05" izz="1.087e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+    <inertial><origin xyz="-0.0035 0 0.0275"/><mass value="0.105"/><inertia ixx="7.571e-05" iyy="0.0001044" izz="5.954e-05" ixy="0" ixz="0" iyz="0"/></inertial>
     <visual><origin xyz="0.009 0 0" rpy="0 1.5708 0"/><geometry><cylinder radius="0.014" length="0.018"/></geometry><material name="alu"/></visual>
     <collision><origin xyz="0.009 0 0" rpy="0 1.5708 0"/><geometry><cylinder radius="0.014" length="0.018"/></geometry></collision>
+    <visual><origin xyz="-0.0275 0 0.048" rpy="0 0 0"/><geometry><box size="0.023 0.042 0.042"/></geometry><material name="servo"/></visual>
+    <collision><origin xyz="-0.0275 0 0.048" rpy="0 0 0"/><geometry><box size="0.023 0.042 0.042"/></geometry></collision>
   </link>
   <joint name="picker_roll_joint" type="revolute">
     <parent link="picker_wrist"/><child link="picker_roll"/>

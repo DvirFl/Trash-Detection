@@ -69,11 +69,12 @@
               <inertial pos="0.012 0 0" mass="0.08" diaginertia="1.464e-05 2.53067e-05 2.26667e-05"/>
               <joint name="picker_wrist" type="hinge" axis="0 1 0" range="-2.18166 2.18166" damping="0.15" armature="0.01" frictionloss="0.05"/>
               <geom class="arm" type="box" size="0.025 0.015 0.018" pos="0.012 0 0" rgba=".15 .16 .18 1"/>
-              <camera name="picker_cam" pos="0.03 0 0.045" xyaxes="0 -1 0 0.26 0 0.966" fovy="60"/>
               <body name="picker_roll" pos="0.045 0 0">
-                <inertial pos="0.009 0 0" mass="0.045" diaginertia="5.88e-06 1.0875e-05 1.0875e-05"/>
+                <inertial pos="-0.0035 0 0.0275" mass="0.105" diaginertia="7.57137e-05 0.000104388 5.95438e-05"/>
                 <joint name="picker_roll" type="hinge" axis="1 0 0" range="-1.74533 1.74533" damping="0.15" armature="0.01" frictionloss="0.05"/>
                 <geom class="arm" type="cylinder" size="0.014" fromto="0 0 0 0.018 0 0" rgba=".75 .77 .8 1"/>
+                <geom class="arm" type="box" size="0.0115 0.021 0.021" pos="-0.0275 0 0.048" rgba=".15 .16 .18 1"/>
+                <camera name="picker_cam" pos="-0.015 0 0.045" xyaxes="0 -1 0 0.325568 0 0.945519" fovy="58"/>
                 <body name="picker_float" pos="0.022 0 0">
                   <inertial pos="0.018 0 0" mass="0.085" diaginertia="1.97767e-05 1.39683e-05 2.41683e-05"/>
                   <joint name="picker_float" type="slide" axis="-1 0 0" range="0 0.015" stiffness="150.0" damping="3.0" springref="-0.008"/>
@@ -121,7 +122,7 @@
               <inertial pos="0.012 0 0" mass="0.08" diaginertia="1.464e-05 2.53067e-05 2.26667e-05"/>
               <joint name="grabber_wrist" type="hinge" axis="0 1 0" range="-2.18166 2.18166" damping="0.15" armature="0.01" frictionloss="0.05"/>
               <geom class="arm" type="box" size="0.025 0.015 0.018" pos="0.012 0 0" rgba=".15 .16 .18 1"/>
-              <camera name="grabber_cam" pos="0.03 0 0.045" xyaxes="0 -1 0 0.26 0 0.966" fovy="60"/>
+              <camera name="grabber_cam" pos="0.03 0 0.045" xyaxes="0 -1 0 0.325568 0 0.945519" fovy="58"/>
               <body name="grabber_roll" pos="0.045 0 0">
                 <inertial pos="0.025 0 0" mass="0.15" diaginertia="3.49e-05 3.97e-05 5.77e-05"/>
                 <joint name="grabber_roll" type="hinge" axis="1 0 0" range="-3.14159 3.14159" damping="0.15" armature="0.01" frictionloss="0.05"/>

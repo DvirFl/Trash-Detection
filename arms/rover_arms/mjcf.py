@@ -1,7 +1,7 @@
 """Write MJCF: arms on a fixed body, or on a simplified rolling rover."""
-from math import pi
+from math import cos, pi, sin
 
-from .design import ARMS, BASE_Z, BINS, BLADE_K, DECK_Z, MAST, Arm, Geom, Link
+from .design import ARMS, BASE_Z, BINS, BLADE_K, DECK_Z, MAST, WRIST_CAM, WRIST_CAM_TILT, Arm, Geom, Link
 
 RGBA = {"alu": ".75 .77 .8 1", "servo": ".15 .16 .18 1", "steel": ".55 .57 .6 1",
         "rubber": ".9 .35 .1 1", "body": ".55 .35 .2 1", "bin": ".2 .5 .35 .5", "tire": ".1 .1 .1 1"}
@@ -53,9 +53,10 @@ def link_xml(arm: Arm, l: Link, pos, ind: str) -> str:
            f'{ind}  <inertial pos="{_v(c)}" mass="{l.mass}" diaginertia="{_v(i)}"/>',
            f'{ind}  <joint {j}/>']
     out += [f"{ind}  {geom_xml(g)}" for g in l.geoms]
-    if l.name.endswith("_wrist"):
-        out.append(f'{ind}  <camera name="{arm.name}_cam" pos="0.03 0 0.045" '
-                   f'xyaxes="0 -1 0 0.26 0 0.966" fovy="60"/>')
+    if l.name in ("picker_roll", "grabber_wrist"):
+        cam = WRIST_CAM if arm.name == "picker" else (0.03, 0, 0.045)
+        out.append(f'{ind}  <camera name="{arm.name}_cam" pos="{_v(cam)}" '
+                   f'xyaxes="0 -1 0 {sin(WRIST_CAM_TILT):.6g} 0 {cos(WRIST_CAM_TILT):.6g}" fovy="58"/>')
     post, grip, _ = arm.balance
     if l.name.endswith("_turret"):
         out.append(f'{ind}  <site name="{arm.name}_spring_a" pos="0 0 {arm.h_shoulder + post:.6g}" size="0.004"/>')

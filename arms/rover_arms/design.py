@@ -54,6 +54,10 @@ class Arm:
     links: tuple = field(default_factory=tuple)
 
 
+# Wrist camera (RealSense D405, 42 x 42 x 23 mm, 60 g): lens position on picker_roll and inward tilt.
+# It turns with the jaws, so the sprung hand never hides the tips.
+WRIST_CAM, WRIST_CAM_TILT, WRIST_CAM_MASS = (-0.015, 0.0, 0.045), rad(19), 0.060
+
 BLADE_W, BLADE_T, BLADE_L = 0.004, 0.0009, 0.050
 LIP = 0.0008                 # inward lip at the blade tip, which hooks under a butt
 BLADE_K = 3 * 200e9 * BLADE_W * BLADE_T**3 / 12 / BLADE_L**3   # N/m at each picker tip
@@ -87,9 +91,11 @@ def picker() -> Arm:
     n, h, up, fo = "picker", 0.065, 0.24, 0.24
     links = _serial(n, +1, h, up, fo, (0.045, 0.011),
                     (STS3215, STS3250, STS3215, STS3215), (0.20, 0.17, 0.10, 0.08))
+    x, y, z = WRIST_CAM
     links += [
-        Link("picker_roll", "picker_wrist", (0.045, 0, 0), 0.045, (
-            Geom("cylinder", (0.014,), ends=(0, 0, 0, 0.018, 0, 0)),),
+        Link("picker_roll", "picker_wrist", (0.045, 0, 0), 0.045 + WRIST_CAM_MASS, (
+            Geom("cylinder", (0.014,), ends=(0, 0, 0, 0.018, 0, 0)),
+            Geom("box", (0.023, 0.042, 0.042), (x - 0.0125, y, z + 0.003), color="servo")),
             axis=(1, 0, 0), range=(rad(-100), rad(100)), servo=STS3215),
         # Sprung float: the tips can land on a surface whose height is 15 mm uncertain.
         Link("picker_float", "picker_roll", (0.022, 0, 0), 0.085, (

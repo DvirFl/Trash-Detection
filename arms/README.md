@@ -1,4 +1,4 @@
-# Rover arms (v0.3)
+# Rover arms (v0.4)
 
 Two arms for the JPL Open Source Rover (OSR). Butts on sidewalks come first. `rover_arms/design.py` holds every dimension; the models are generated from it.
 
@@ -9,7 +9,7 @@ Two arms for the JPL Open Source Rover (OSR). Butts on sidewalks come first. `ro
 | Hand | two 0.9 x 4 mm spring-steel blades with a 0.8 mm lip, up to 38 mm opening, 15 mm sprung float | interleaved tines, 3 over 2, so grass and twigs pass through |
 | Reach past the front wheels | 0.14 m | 0.32 m tool down, 0.47 m with the tool low |
 | Design payload | 50 g | 0.5 kg close in, about 50 g at full reach |
-| Modelled mass | 0.70 kg | 0.98 kg |
+| Modelled mass | 0.76 kg with camera | 0.98 kg |
 
 ## Use
 
@@ -42,6 +42,7 @@ pytest tests
 - **Grip force comes from bending the blades.** They bend about 1.2 N/mm, so closing 1 mm past the butt gives about 1.2 N. The servo cannot resolve 1 N directly.
 - **In cracks, grip the butt by its ends.** The blades then enter edge-on, which tolerates more sideways error than gripping across.
 - **Shoulder springs** carry most of the arm's weight. Without one, a full 0.5 L bottle loads the grabber shoulder to 176% of rated torque.
+- **The wrist camera turns with the picker jaws.** It is on `picker_roll`, 45 mm to the side, tilted 19 deg, 13 cm from the tips. On the wrist, the hand hid the tips when the jaws were turned 90 deg.
 - **Butts go in a separate lidded steel tin**, since some may still be lit.
 
 ## Results (MuJoCo)
@@ -51,7 +52,7 @@ Single-item checks in `scripts/run_trials.py`: nine pickups per item, with the a
 | Item | Aim error | Picked |
 |---|---|---|
 | Butt on flat sidewalk, across or by its ends | 3 mm | 9/9, 6/9 |
-| Butt in 15 mm crack, by its ends | 3 mm | 7/9 |
+| Butt in 15 mm crack, by its ends | 3 mm | 6/9 |
 | Butt in 15 mm crack, across | 1 mm across, 3 mm along | 6/9 |
 | Butt in 10 mm crack, by its ends | 1.5 mm across, 3 mm along | 6/9 |
 | Empty can, full 0.5 L bottle, can with the arm low | 10 mm | 9/9 each |
@@ -64,11 +65,11 @@ Random scenes in `garbage_sim` (100 each, up to 3 tries, this version):
 | Scene | Aim 2.5 mm, 7.5 deg (sd) | Aim 1 mm, 3 deg (sd) |
 |---|---|---|
 | Flat sidewalk | 99% | |
-| Curb | 95% | |
-| Crack, 10-30 mm wide | 87% (first try 69%) | 93% (first try 89%) |
-| Crack with grit and a raised slab | 86% (first try 67%) | 91% (first try 84%) |
-| Mixed garbage | 100% | |
-| Under a shrub | 77% | |
+| Curb | 94% | |
+| Crack, 10-30 mm wide | 82% (first try 68%) | 94% (first try 88%) |
+| Crack with grit and a raised slab | 87% (first try 66%) | 91% (first try 84%) |
+| Mixed garbage (v0.3) | 100% | |
+| Under a shrub (v0.3) | 77% | |
 
 At the closer aim, one-try success on round butts rose from 25% to 72% in 8 mm cracks and from 82% to 100% in 10 mm cracks against the v0.2 blade (60 trials each, 20 mm deep). At the coarser aim, the two blades are not distinguishable. So cracks need a second, closer look more than another blade.
 The lip makes end grips on flat ground weaker (6/9, was 9/9), so grip across there.
@@ -87,6 +88,7 @@ The lip makes end grips on flat ground weaker (6/9, was 9/9), so grip across the
 |---|---|---|---|
 | Feetech/Waveshare ST3215, 12 V, 30 kg.cm | 8 | $16.99-21.99 | picker turret, elbow, wrist, roll, jaw; grabber wrist, roll, jaw |
 | Feetech STS3250, 12 V, 50 kg.cm | 5 | EUR 67.18 ex VAT | picker shoulder; grabber turret, shoulder x2, elbow |
+| RealSense D405 (60 g per the vision design) | 1 | not priced | picker wrist camera |
 | Serial bus servo driver, separate 12 V 15 A supply | 1 each | not priced | keeps arm current off the OSR's 12 V rail |
 | 22-25 mm aluminium tube, 0.9 mm spring steel, silicone sheet, extension springs | | not priced | links, blades, pads, shoulders |
 
