@@ -141,7 +141,9 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
 
 - Simulate one arm with what is missing so far: play in the gears, bending links, late and wrong joint angles, calibration error, and a planner that doesn't know the exact ground.
 - Why it matters: 0.5 degrees of play in the turret alone moves the tip 5 mm at 0.6 m reach. The aim needed on flat ground is about 4 mm.
-- Goal: 95% of tips within 6 mm across the butt if the V guide centres it, otherwise 3 mm. All aim errors are 95% figures. The 4 mm above is a standard deviation, so it allows more.
+- Goal: 95% of tips within 3 mm across the butt. All aim errors are 95% figures. The 4 mm above is a standard deviation, so it allows more.
+- Simulated with an ideal arm on a brick, 20 butts each, tool off centre across the butt by 4 / 6 / 8 mm: tweezer 100 / 100 / 95%, needles with V guide 85 / 50 / 5%, needles alone 30 / 0 / 0%. At 2 mm all reach 100%. So the V guide doesn't allow the 6 mm hoped for. Dry butts only.
+- Aim corrections stop once the foot feels the ground, and only one controller corrects at a time.
 - Calculated tip error, 95%: 12.2 mm with no fixes, 2.6 to 3.4 mm with cords, paired servos pushed against each other, a controller that waits until the joint has moved, and the tip camera. Real servos have to confirm it.
 - Ground: flat pavement, and a brick sidewalk with sandy joints.
 
