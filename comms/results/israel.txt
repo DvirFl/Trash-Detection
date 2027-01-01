@@ -1,0 +1,7 @@
+2 rovers                                        168.6 min  collected 98.7%  same block    0 s (longest 0)  drop clash   0 s  busiest hour 0.43%  channel 0.8%  arrive 100%  agreed 100%
+4 rovers                                         90.7 min  collected 98.4%  same block    0 s (longest 0)  drop clash   0 s  busiest hour 0.48%  channel 1.7%  arrive 99%  agreed 100%
+4 rovers, 30 % lost                              90.7 min  collected 98.5%  same block    2 s (longest 12)  drop clash   0 s  busiest hour 0.49%  channel 1.8%  arrive 70%  agreed 100%
+4 rovers, 60 % lost, 5 s late, 10 % repeated     88.4 min  collected 98.4%  same block    0 s (longest 0)  drop clash   0 s  busiest hour 0.54%  channel 1.9%  arrive 40%  agreed 83%
+4 rovers, one disappears                        110.2 min  collected 98.6%  same block    0 s (longest 0)  drop clash   0 s  busiest hour 0.47%  channel 1.4%  arrive 99%  agreed 100%
+8 rovers, 5 m blocks                             46.5 min  collected 97.5%  same block    0 s (longest 0)  drop clash   0 s  busiest hour 0.65%  channel 5.6%  arrive 97%  agreed 100%
+8 rovers, 5 m blocks, 30 % lost                  45.7 min  collected 97.1%  same block    0 s (longest 0)  drop clash   0 s  busiest hour 0.74%  channel 6.2%  arrive 68%  agreed 100%
