@@ -4,35 +4,39 @@ Stop at the first step that fails. Buy for a step only after the one before it h
 
 | Step | Cost | Pass |
 |---|---|---|
-| 1. Needles by hand | free | 18 of 20 dry butts held |
+| 1. Needles and tweezers by hand | free | 18 of 20 dry butts held by at least one of them |
 | 2. One servo and a stick | $27 plus a 12 V supply | play closed to 0.2 degrees, 60 C or less |
 | 3. One printed joint in the sun | about $10 of plastic | bends 0.5 mm or less |
 | 4. Full arm, indoors | the rest of [PARTS.md](PARTS.md) | 3 mm in 19 of 20 tries |
 
-## 1. Needles by hand (30 minutes)
+## 1. Needles and tweezers by hand (under 45 minutes)
 
-**You need:** two sewing needles about 0.8 mm thick, two corks, pliers, gloves, 60 dry butts (20 round, 20 stepped on, 20 bent), a kitchen scale.
+**You need:** two sewing needles about 0.8 mm thick, two corks, pliers, ordinary flat-tipped tweezers, gloves, 60 dry butts (20 round, 20 stepped on, 20 bent), a flat tile, two bricks or tiles with a 10 mm gap, a kitchen scale.
 
-1. Put each needle in its own cork as a handle, with about 20 mm of the point free.
-2. Lay a butt on concrete. Push the needles into the top of the **filter**, 8 mm apart along the butt, each leaning about 35 degrees from vertical so that the points meet about 6 mm deep. Hold both corks together, lift, shake three times, and hold for 5 seconds.
-3. Pull the needles straight back out while a fork holds the butt down. Note if it comes off cleanly.
-4. For five butts of each kind, lay the butt on the scale and read the push that one needle needs.
-5. Repeat ten butts in the tobacco end, and ten after an hour in a damp cloth.
+1. Put each needle in its own cork as a handle, with about 20 mm of the point free. Wrap ten spare butts in a damp cloth for later.
+2. Lay half of each kind on the flat tile, and the other half in the gap between the bricks.
+3. **Tweezers first,** because they don't damage the butt. Hold them upright, close them across the butt, lift, shake three times, hold for 5 seconds, and let go. Count only the first try.
+4. **Needles on the same butts.** Push them into the top of the **filter**, 8 mm apart along the butt, each leaning about 35 degrees from vertical so that the points meet about 6 mm deep. Hold both corks together, and lift, shake and hold as before.
+5. Pull the needles straight back out while a fork holds the butt down. Note if it comes off cleanly.
+6. For five butts of each kind, lay the butt on the scale and read the push that one needle needs.
+7. Repeat steps 3 and 4 with the ten damp butts.
 
-| | Held, of 20 | Came off cleanly | Push, grams |
-|---|---|---|---|
-| Round | | | |
-| Stepped on | | | |
-| Bent | | | |
+| | Tweezers, flat /10 | Tweezers, gap /10 | Needles, flat /10 | Needles, gap /10 | Needles came off cleanly /20 | One needle's push, g |
+|---|---|---|---|---|---|---|
+| Round | | | | | | |
+| Stepped on | | | | | | |
+| Bent | | | | | | |
+| Damp, flat only | | | | | | |
 
 | Result | Decision |
 |---|---|
-| 18 of 20 for each kind, and at most 2 stuck on the needles | Build the needle hand |
-| Only bent or flat ones fail | Repeat at 25 and 45 degrees |
-| Round ones fail | Build the tweezer instead. It fits the same slide |
+| Needles hold 18 of 20 for each dry kind, and at most 2 stick | Needles pass. Try both hands on the arm in step 4 |
+| Tweezers hold 18 of 20 for each dry kind, and needles don't | Build only the tweezer hand |
+| Only bent or flat ones fail with needles | Repeat those at 25 and 45 degrees |
 | One needle needs more than 150 g | Tell me: the slide spring presses the hand down with only about 120 to 330 g |
+| Both fail | Stop, and tell me how they failed |
 
-Damp butts need no pass. They tell us when the rover should switch to the tweezer.
+Your hand aims better than the arm will. So this test shows if a tool can hold a butt, not how often the arm will hit one. In the simulation, the tweezer picked 174 of 185 butts at the first try and the needles 142, and the tweezer forgave more aim error.
 
 ## 2. One servo (half a day)
 
@@ -55,7 +59,7 @@ Print a `cheek` in light ASA. Clamp one end flat, hang 1 kg from the other, and 
 1. Run each pair of servos without load first.
 2. Lay paper on the floor, with 20 crosses over the work area. Move the tip to each and mark where it lands. First without the camera, then with it. Pass: 3 mm or less for 19 of 20 with the camera.
 3. Foot sensor: lift the hand, unplug the sensor, and ask for the needles. Then pull the magnet away and ask again. Pass: they stay in every time.
-4. Pick 20 dry butts with the needle hand, then 10 empty cans with the rake. Pass: 18 and 9 in the tin or box.
+4. Pick 20 dry butts with each hand that passed step 1, then 10 empty cans with the rake. Pass: 18 and 9 in the tin or box.
 5. Run for 30 minutes. Pass: no servo above 60 C, corrected to a 35 C day, and no loose screws.
 
 Then move the needle lock to the Pico board and repeat test 3, and also unplug the main computer: the needles must pull in by themselves. Only then go to the sidewalk.

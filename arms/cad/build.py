@@ -54,7 +54,7 @@ TWEEZER = {                                                 # replaces the needl
     "jaw_right": (Z.jaw_right, 1, Rot(180, 0, 0), "yes"),
     "blade_cover": (Z.cover, 2, Rot(-90, 0, 0), "no"),
 }
-GROUPS = {"arm": ARM, "needle hand": NEEDLE, "rake hand": RAKE, "tweezer, optional": TWEEZER}
+GROUPS = {"arm": ARM, "needle hand": NEEDLE, "rake hand": RAKE, "tweezer front parts": TWEEZER}
 PARTS = ARM | NEEDLE | RAKE | TWEEZER
 
 

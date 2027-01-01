@@ -72,7 +72,7 @@ Together about 69 g, without supports.
 
 Together about 81 g, without supports.
 
-**Tweezer, optional**
+**Tweezer front parts**
 
 | Part | Count | Size as printed, mm | Plastic, g each | Supports |
 |---|---|---|---|---|
@@ -108,6 +108,7 @@ Together about 10 g, without supports.
 6. Needle hand: servo and pinion first. Then the nose on its two guide rods, holders and crosshead, and the cover last. Slide it by hand: the tips must stay inside the V. Check that the needles do not touch each other.
    - **Foot sensor:** glue the 49E into the pocket in the carriage, wires up, and the magnet into `magnet_ring`. Glue the ring onto the head of the left slide screw. Write down the reading at 0, 2, 7 and 14 mm of travel. If 0 and 2 mm look alike, turn the magnet over or use a stronger one.
    - **Needle servo cable:** run it on its own to the Pico board, not in the chain with the other servos. Ground is shared. The servo bus is one wire for both directions, so the board needs a small joining circuit. That circuit is not drawn yet.
+   - **Tweezer instead of needles:** take off the cover, crosshead, holders and nose. Slide the two jaws onto the same guide rods, at equal distance from the middle. Blades: 4 x 0.9 mm spring steel, outline in `blade` in `cad/tweezer.py`. Round the corners, and dip the last 8 mm in liquid rubber, 0.5 mm thick on the inside.
 7. Springs last, on the mast hole 50 mm above the shoulder axis. Hook them with the arm pointing up, when they are loose. Keep fingers away from the cheeks.
 8. Elastic cord from a mast bolt around the turret ring to a hook on the deck, pulling with about 2 N all the time. A second loop across the wrist, pulling with about 0.15 N*m.
 9. **Swapping hands:** power off, cap on the needles, undo four M3 screws and one servo plug.

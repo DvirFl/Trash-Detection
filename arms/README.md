@@ -1,6 +1,6 @@
 # Collecting arm
 
-One printed arm that stabs dry cigarette butts with two angled needles, and swaps hands by four screws to rake up cans, cups and bags. It bolts to the cart's deck or to any flat plate.
+One printed arm with hands that swap by four screws: two angled needles or a tweezer for cigarette butts, and a rake for cans, cups and bags. It bolts to the cart's deck or to any flat plate.
 
 ![Arm on the cart, and the needle hand](cad_arm.png)
 
@@ -27,8 +27,10 @@ python3 -m cad.aim                 # aim error
 |---|---|---|
 | Needle | dry butts | A V-shaped guide centres the butt. Two 0.8 mm needles enter the filter 8 mm apart along the butt, each leaning 35 degrees, and meet 5.5 mm deep. Pulling them back through the foot pushes the butt off |
 | Rake | cans, cups, cartons, bags, and damp butts if the test allows | Two combs of spring wire close under the item |
-| Tweezer, optional | damp butts, caps, foil | Two spring steel blades |
+| Tweezer | dry and damp butts, caps, foil | Two spring steel blades with 0.5 mm of rubber at the tips, opening 30 mm |
 
+- **Needles or tweezer is open.** In simulation the tweezer picked 174 of 185 butts outside cracks at the first try, and the needles 142. The simulation can't show how well needles hold in a real butt, so [the hand test](TEST_PLAN.md) compares both.
+- The tweezer uses the needle hand's base, slide, servo, pinion and sensor. To change one into the other, swap the front parts, which takes a few minutes. The simulated tweezer has the same 4 x 0.9 mm blades, but opens 38 mm instead of 30, and its blades are free over 50 mm instead of 46, so they are about a fifth softer.
 - The needle tips always stay 1 mm behind the guide's edges, so they never touch flat ground. Without power the servo holds them where they are. Put a cap on the hand whenever it is not working.
 - The software may push the needles out only when the foot rests on something. A small magnetic sensor on the slide measures that. Rules for the software:
   1. In the air the sensor must read "up". If it does not, stop: the magnet, sensor or wire is broken.
@@ -62,6 +64,28 @@ The cords alone gain nothing, because sag dominates at that point. Later they ma
 | STS3250 in turret, shoulder and elbow | $313 | 1.5 mm | 2.5 mm |
 
 **Choice: all ST3215.** The STS3250 has the same outline, so a joint can be upgraded later without new prints. Play, sag and dead band are published measurements of one [STS3215, the same servo family,](https://robonine.com/testing-of-feetech-sts3215-servomotor-backlash-repeatability-and-torque/) and one [STS3250](https://robonine.com/feetech-sts3250-smart-actuator-evaluation-of-accuracy-torque-and-backlash/). How much play a push closes is my assumption, and the first servo test measures it.
+
+## If the tweezer wins: a simpler arm
+
+Calculated with the tweezer. Not drawn, and waiting for a check in the simulation.
+
+| | Arm as drawn | Simplest arm |
+|---|---|---|
+| Servos | 8 | 7: one in the elbow instead of two |
+| Tip camera, foot sensor, Pico board, cords | yes | no |
+| Moving weight | 1.23 kg | 1.12 kg |
+| Shoulder, worst moment | 74% | 66% |
+| Elbow, worst moment | 41% | 78% |
+| Price | about $465 | about $380 |
+
+- The shoulder needs both servos: one would reach 133%. One STS3250 would do, at 83%, but costs more than two ST3215.
+- The springs stay. Without them the shoulder is far over its rating.
+- It can push paired servos against each other only in the shoulder. That push is software and costs nothing.
+- Without the tip camera, the camera on the mast must aim to about 10 mm in total.
+
+## Simulation model
+
+`models/field_arm_needle.xml` and `models/field_arm_tweezer.xml` are MuJoCo models made from the drawn parts, with their real shapes, weights and springs: `python3 -m cad.mjcf needle`. Play, dead band and cords are not in them. Damping and friction are guesses.
 
 ## Loads
 

@@ -67,6 +67,12 @@ def test_open_tweezer_clears_the_magnet():
     assert shared(Pos(0, d, 0) * z.jaw(), z.magnet_ring()) < 0.1
 
 
+def test_tweezer_opens_30_mm_and_its_pads_do_not_meet_first():
+    assert 2 * (z.TRAVEL[1] - z.TRAVEL[0]) == pytest.approx(30.4)
+    lip, pads = z.blade().bounding_box().min.Y, z.pad().bounding_box().min.Y
+    assert 0 < lip < pads
+
+
 def test_needle_tips_stay_inside_the_guide():
     assert max(n.needle(k).bounding_box().max.X for k in (1, -1)) < n.GUIDE - 0.9
     assert max(n.needle(k, n.STROKE / n.CO).bounding_box().max.X for k in (1, -1)) < n.FACE - 1.5

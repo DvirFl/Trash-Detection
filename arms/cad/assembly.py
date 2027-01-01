@@ -50,8 +50,8 @@ def links(where="cart", hand="needle") -> dict:
         return out | {
             "roll": {"tweezer_base": Z.base(), "slide_screws": Z.slide_screws(), "magnet_ring": Z.magnet_ring(), "magnet": Z.magnet(), "camera": H.camera((Z.BLADE[2], 0, 0))},
             "slide": {"tweezer_carriage": Z.carriage(), "guide_rods": Z.guide_rods(), "foot_sensor": Z.sensor(), "servo_tweezer": Z.SERVO * servo()},
-            "jaw_a": {"jaw_left": Z.jaw(), "blade_cover_l": Z.cover(), "blade_l": Z.blade()},
-            "jaw_b": {"jaw_right": Z.jaw_right(), "blade_cover_r": Z.cover(False), "blade_r": Z.blade(False)},
+            "jaw_a": {"jaw_left": Z.jaw(), "blade_cover_l": Z.cover(), "blade_l": Z.blade(), "blade_pad_l": Z.pad()},
+            "jaw_b": {"jaw_right": Z.jaw_right(), "blade_cover_r": Z.cover(False), "blade_r": Z.blade(False), "blade_pad_r": Z.pad(False)},
             "pinion": {"pinion": Z.pinion()}}
     if hand == "needle":
         return out | {

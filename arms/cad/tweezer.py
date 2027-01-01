@@ -98,6 +98,13 @@ def blade(left=True) -> Part:
     return b if left else Rot(180, 0, 0) * b
 
 
+def pad(left=True) -> Part:
+    """Rubber on the inner face of a blade tip, 0.5 mm: liquid rubber or heat-shrink tube. The simulated tweezer has it too."""
+    w, _, tip = BLADE
+    p = box(tip - 8, tip - 1.0, 0.3, 0.8, -w / 2, w / 2)
+    return p if left else Rot(180, 0, 0) * p
+
+
 def carriage() -> Part:
     """Carries the servo, the jaw rods and the slide. Moves back up to 14 mm when the tips touch the ground."""
     zf = Z0 + FRONT

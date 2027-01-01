@@ -67,6 +67,8 @@ Insert holes differ by brand. Change `M3_INSERT` and `M4_INSERT` in `cad/common.
 | Everything else | about $180, mostly guesses |
 | Shipping and 18% VAT on the foreign orders | about $70, guess |
 | **Arm with needle hand and camera** | **about $465** |
+| Tweezer front parts for the same servo: spring steel strip 4 x 0.9 mm, liquid rubber, 4 countersunk screws M3 x 8 cut into the plastic | about $12, guess |
+| or the tweezer as a second complete hand, with its own servo, slide, sensor and camera mount | about $45, guess |
 | Rake hand, one more servo and wire | about $35 |
 
 - The older list came to $660 **without** a camera. The saving is three strong servos and the plywood stand.
