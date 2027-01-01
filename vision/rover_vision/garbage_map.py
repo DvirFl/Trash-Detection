@@ -35,6 +35,7 @@ class Track:
     target: GraspTarget | None = None                # last sighting, and the rover pose it came from
     pose: np.ndarray | None = None
     votes: dict = field(default_factory=dict)        # label -> summed confidence
+    seen_at: float = 0.0             # m the rover had driven when it last saw the item
 
     def vote(self, label, weight):
         """The detector may call one item a wrapper in one frame and a bag in the next."""
@@ -86,7 +87,33 @@ class GarbageMap:
                 best, best_d = t, d
         return best
 
-    def observe(self, pose, targets: list[GraspTarget], visible, stamp: float) -> list[tuple[Track, GraspTarget]]:
+    def align(self, pose, targets: list[GraspTarget], gate=0.40, tol=0.03, max_turn=0.06) -> np.ndarray:
+        """Use litter already on the map as landmarks: the pose at which this frame fits the map best.
+
+        Wheel odometry drifts, and would map an item twice when the rover comes back. Needs three items that agree, or four for a shift over 20 cm.
+        """
+        pose = np.array(pose, float)
+        old = [t for t in self.tracks.values() if t.looks >= 2 and not t.remote and t.state == ReportState.SEEN]
+        if len(targets) < 3 or len(old) < 3:
+            return pose
+        base = np.array([g.position[:2] for g in targets])
+        xy, ref = to_map(pose, base), np.array([t.xy for t in old])
+        best = []
+        for i, j in np.argwhere(np.linalg.norm(xy[:, None] - ref, axis=-1) < gate):
+            d = np.linalg.norm(xy[:, None] + ref[j] - xy[i] - ref, axis=-1)
+            k = d.argmin(1)
+            pairs = [(a, k[a]) for a in np.flatnonzero(d.min(1) < tol)]
+            if len({b for _, b in pairs}) == len(pairs) and (len(pairs), -d.min(1).sum()) > (len(best), 0):
+                best = pairs
+        if len(best) < 3 or len(best) < 4 and np.linalg.norm(xy[best[0][0]] - ref[best[0][1]]) > 0.2:
+            return pose
+        a, b = base[[i for i, _ in best]], ref[[j for _, j in best]]
+        p, q = a - a.mean(0), b - b.mean(0)
+        turn = np.arctan2((p[:, 0] * q[:, 1] - p[:, 1] * q[:, 0]).sum(), (p * q).sum())
+        turn = pose[2] + np.clip((turn - pose[2] + np.pi) % (2 * np.pi) - np.pi, -max_turn, max_turn)
+        return np.append(b.mean(0) - to_map((0, 0, turn), a.mean(0)), turn)
+
+    def observe(self, pose, targets: list[GraspTarget], visible, stamp: float, travel=0.0) -> list[tuple[Track, GraspTarget]]:
         """Fuse one frame. `visible(xy_base)` tells which map points the camera could see.
         Returns the tracks seen in this frame, each with its target."""
         R = np.array([[np.cos(pose[2]), -np.sin(pose[2])], [np.sin(pose[2]), np.cos(pose[2])]])
@@ -106,7 +133,7 @@ class GarbageMap:
                 P = t.cov + np.eye(2) * self.odom_std ** 2
                 K = P @ np.linalg.inv(P + cov)
                 t.xy, t.cov = t.xy + K @ (xy - t.xy), (np.eye(2) - K) @ P
-            t.target, t.pose = g, np.array(pose, float)
+            t.target, t.pose, t.seen_at = g, np.array(pose, float), travel
             t.vote(g.label, g.confidence)
             t.odds = min(6.0, t.odds + 2.0 * (g.confidence - 0.15))
             t.looks, t.last_seen, t.remote = t.looks + 1, stamp, False
@@ -129,7 +156,7 @@ class GarbageMap:
         t.attempts += 1
         if outcome == Outcome.SUCCESS:
             t.state, t.last_seen = ReportState.COLLECTED, stamp
-        elif t.attempts >= self.max_attempts:
+        elif outcome == Outcome.NOT_TRASH or t.attempts >= self.max_attempts:
             t.state = ReportState.NOT_FOUND
 
     def confirmed(self, min_looks=2, min_p=0.7) -> list[Track]:

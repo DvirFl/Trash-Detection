@@ -17,6 +17,7 @@ class TerrainMap:
         self.cell, self.max_step, self.max_drop = cell, max_step, max_drop
         self.shape = int(np.ceil((x1 - self.x0) / cell)), int(np.ceil((y1 - self.y0) / cell))
         self.score = np.zeros(self.shape, np.float32)        # > 0 blocked, < 0 free
+        self.avoid: dict[str, tuple] = {}                    # name -> (x, y, radius) to keep the wheels off
 
     def index(self, xy):
         return np.floor((np.asarray(xy) - [self.x0, self.y0]) / self.cell).astype(int)
@@ -47,7 +48,12 @@ class TerrainMap:
         s[seen & ~bad] = np.maximum(s[seen & ~bad] - 0.5, -5)
 
     def state(self) -> np.ndarray:
-        return np.where(self.score > 0.9, BLOCKED, np.where(self.score < -0.4, FREE, UNKNOWN))
+        out = np.where(self.score > 0.9, BLOCKED, np.where(self.score < -0.4, FREE, UNKNOWN))
+        for x, y, r in self.avoid.values():
+            i, j = np.ogrid[:self.shape[0], :self.shape[1]]
+            at = self.centre(np.stack(np.broadcast_arrays(i, j), -1))
+            out[np.hypot(at[..., 0] - x, at[..., 1] - y) < r + self.cell / 2] = BLOCKED
+        return out
 
     def blocked(self, radius: float) -> np.ndarray:
         """Cells where the rover's centre must not go."""

@@ -1,4 +1,4 @@
-# Rover vision and navigation (v0.2)
+# Rover vision and navigation (v0.3)
 
 Finds litter of 11 types, butts first, aims the arms at it, and drives the JPL Open Source Rover (OSR) over an area.
 Message formats: [INTERFACE.md](INTERFACE.md).
@@ -19,6 +19,10 @@ camera -> detect -> localize -> garbage_map -> mission -> drive command
 | `crew.py` | where to stop so that every arm has work, and which arm takes what |
 | `plan.py` | arm reach areas, best place to stop, coverage lanes, A*, docking, 0.45 m turning radius, wheel-footprint safety check |
 | `mission.py` | search, approach, look (5 stopped frames), grasp |
+| `trust.py` | is it trash? Grab, look closer with the arm camera, or leave |
+| `calibrate.py` | body camera to any tool that can touch a mark ([CALIBRATION.md](CALIBRATION.md)) |
+| `pick.py` | pictures and joint positions in, small joint moves out, down to touch-down; records and replays each pick |
+| `outline.py`, `servo.py` | find the item up close and guide the jaws down with a camera at the tip ([AIM.md](AIM.md)) |
 | `fleet.py` | shares locations and claims between rovers; accepts drone reports in GPS coordinates |
 | `learn.py` | saves unsure and failed cases for labelling |
 | `ros_node.py` | ROS 2 adapter for `osr-rover-code`. **Never run yet** |
@@ -45,10 +49,22 @@ nature without trash, all kept out of training. Target: at most 5 wrong grabs in
 | 0.2 | 70 % | 30 of 100 | 36 of 100 |
 | 0.3 | 87 % | 26 of 100 | 33 of 100 |
 
+A hand check of 100 of the wrong detections at 0.2 showed at least 22 to be trash that nobody had labelled, so the true rate is
+about 20 to 23 of 100. A second look at the item in a zoomed crop (`scripts/close_look.py`) lowers wrong ones from 25 to 20 of 100 when
+half of the detections are kept. These crops add few new pixels; a real arm camera should do better, but that is not measured.
+
 Typical mistakes: torn dry leaves and bark taken for butts, shells and round stones taken for bottles.
 
 **Distance:** butts are found as well at 45 px as at 55 px long. At 35 px (about 1 m ahead) 49 % instead of 54 % are found, at 28 px
 (1.3 m ahead) 35 %. So search lanes should be at most 1.3 m apart.
+
+**Full resolution:** the OAK-D Pro's colour sensor has [4056 x 3040 pixels](https://docs.luxonis.com/hardware/products/OAK-D%20Pro.md), 2.1 times
+our 1920 x 1440 in each direction. A butt then covers as many pixels at 1.65 m ahead as now at 0.95 m, if the lens is sharp enough, which
+the 4K phone clips will show. `detect.FarNear` uses full detail only for the far part: 32 tiles instead of 48 (now 12), about 0.23 s per picture
+on the Jetson going by published speed.
+
+**Strong sun** (made by editing 105 test photos, 38 butts, so differences under about 15 points mean little): butts found 45 % as taken, 34 % when
+overexposed, 47 % overexposed with hard shadows. Shadows do no visible harm; keep the exposure low enough that pale paving isn't white.
 
 Type detector (`models/litter.onnx`) on 349 real photos it never saw, at confidence 0.2. **Not usable for choosing
 grippers yet.** It had 5 passes on a CPU; `train_colab.ipynb` trains a larger model for up to 4 hours on a GPU, with all TACO photos
@@ -71,14 +87,21 @@ types do not: butts 58 of 65 found, 1.1 mm median position error; cans 14 of 15 
 bottles 10 of 13 (5.4 mm). Measured heights were 55, 59 and 63 mm, close to the modelled sizes. No can or cup got the
 right type. Glass shards were mostly missed (2 of 13).
 
-Simulated sidewalk, perfect detector, 24 butts on 4 x 2 m, 15 s per pick, no time for gripper changes, 4 layouts each:
+**Two or four arms** (`scripts/compare_arms.py`): general garbage, 5 items per m2 on 3.6 x 5 m, 8 layouts, stops planned by `crew.py`,
+gripper changes and 2 % odometry drift included. One mast camera: small items are seen up to 0.95 m ahead. Items per minute:
 
-| Minutes to clear | Spread out | In 3 groups |
-|---|---|---|
-| One arm | 9.6 | 8.8 |
-| Two front arms | 8.1 | 6.9 |
-| Two front arms, deeper area (the default) | 7.8 | 6.9 |
-| Four arms, two at the rear | 8.4 | 7.0 |
+| How the rover learns where items are | Two front arms | Four arms | Gain |
+|---|---|---|---|
+| Looks as it goes | 6.8 | 8.5 | 1.26x |
+| Drives all lanes once, then picks | 7.4 | 9.7 | 1.31x |
+| Gets a free map, for example from a drone | 8.4 | 12.8 | 1.53x |
+| Looks as it goes, sight 1.8 times longer | 7.9 | 11.3 | 1.43x |
+
+Four arms wait for work most of the time (each is busy 24 to 30 % when the rover looks as it goes). Sight is the limit, not reach.
+
+**Driving loop** (`run_sim.py --share --arms 4`, perfect detector, 12 butts and 8 other items on 4 x 2 m, 6 layouts): 118 of 120 picked with
+2 grabs at nothing, and 117 of 120 with none when it scans first. Litter already on the map serves as landmarks against drift. An item
+is grabbed from memory only if it was seen within the last 3 m of driving.
 
 Earlier tests, with the mast 115 mm further back:
 
@@ -99,6 +122,14 @@ In the closed loop, a grasp succeeds when the aim is close enough; the real gras
 pip install -e .[train,test] && pytest
 python scripts/run_sim.py --seeds 0 1 --butts 20 --other 6 --arms 2       # perfect detector, under a minute each
 python scripts/run_sim.py --model models/litter.onnx --length 2.5 --butts 5
+```
+
+Score phone clips ([RECORDING.md](RECORDING.md)):
+
+```bash
+python scripts/score_clips.py prepare --clips clips --out scored     # one flat picture of the ground per clip
+# correct scored/*/truth.json by looking at scored/*/ground.jpg
+python scripts/score_clips.py report --out scored                    # found per frame, found at least once, wrong, litter per m2
 ```
 
 Training: [open the notebook in Colab](https://colab.research.google.com/github/DvirFl/Trash-Detection/blob/vision-navigation/vision/train_colab.ipynb),
