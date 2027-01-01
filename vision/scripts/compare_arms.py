@@ -13,6 +13,8 @@ from pathlib import Path
 
 import numpy as np
 
+from cameras import CELL, EXTENT, seen
+
 from rover_vision.crew import Crew, Item, Motion, _sampled, best_stop
 from rover_vision.garbage_map import to_base
 from rover_vision.plan import FOOTPRINT, lanes
@@ -20,7 +22,8 @@ from rover_vision.plan import FOOTPRINT, lanes
 ARMS = os.environ.get("ROVER_ARMS_DIR", str(Path(__file__).resolve().parents[2] / "arms"))
 T, G = "tweezer", "tines"                          # tines also take the flat items, as in garbage_sim
 MIXES = {"butts": 0.0, "street": 0.21, "general": 0.5}        # share of items that need the tines
-SIGHT = {T: 0.95, G: 1.5}                          # m ahead. Further off a butt is under 35 px long, and the detector misses more
+DRIFT, WRIST = 0.02, 0.06                          # position error per m driven since last seen; what the arm's camera can correct, m
+STALE = 0.3                                        # value of an item not seen for so long that the arm may miss it
 CHANGE = 14.0                                      # s per gripper change, measured in garbage_sim
 NAMES = ("fl", "fr", "rl", "rr")
 CREWS = {                                          # gripper per arm at the start, changes allowed
@@ -84,7 +87,8 @@ def litter(rng, length, width, density, tines, groups):
 
 
 def clear(crew_name, mix, density, seed, width=4.0, length=6.0, groups=0, spacing=0.75, curbs=False, cycle=7.5,
-          folder=ARMS, scan=False, **plan):
+          folder=ARMS, search="stop",
+          sight=1.0, **plan):
     rng = np.random.default_rng([seed, int(density * 10), list(MIXES).index(mix), groups])
     left = {i.id: i for i in litter(rng, length, width, density, MIXES[mix], groups)}
     total, motion, known = len(left), Motion(), {}
@@ -100,25 +104,33 @@ def clear(crew_name, mix, density, seed, width=4.0, length=6.0, groups=0, spacin
         y = p[:, 1:2] + np.sin(p[:, 2:]) * feet[:, 0] + np.cos(p[:, 2:]) * feet[:, 1]
         return ((y > 0) & (y < width)).all(1)
 
+    view = seen(len(held), folder, sight)
+    age, lost, old = {}, 0, []          # odometer reading when each item was last in view
+
     def look(p):
         for i in list(left.values()):
-            x, y = to_base(p, np.array([i.x, i.y]))
-            if 0.35 < x < SIGHT[i.kind] and abs(y) < 0.28 + 0.41 * x:      # the mast camera's view
-                known[i.id] = i
+            a, b = np.floor((to_base(p, np.array([i.x, i.y])) + EXTENT) / CELL).astype(int)
+            if 0 <= min(a, b) and max(a, b) < len(view[i.kind]) and view[i.kind][a, b]:
+                known[i.id], age[i.id] = i, odo
 
     def move(q):
+        nonlocal odo
         for k in np.linspace(0, 1, 2 + int(np.hypot(*(q[:2] - pose[:2])) / 0.2)):
             look(pose + k * (q - pose))
+        odo += float(np.hypot(*(q[:2] - pose[:2])))
+        look(q)
         return float(motion.time(pose, q[None])[0])
     pose, todo = np.array([-0.5, 0.4, 0.0]), list(lanes([(0, 0), (length, 0), (length, width), (0, width)], spacing))
-    t = drive = 0.0
+    t = drive = odo = 0.0
     work, stops, changes = dict.fromkeys(NAMES[:len(held)], 0), 0, 0
     look(pose)
+    if search == "map":                                # a drone has mapped everything beforehand
+        known, age, todo = dict(left), dict.fromkeys(left, 0.0), []
     while left and t < 36000:
         crew = crew_of(held, changing, cycle, folder)
-        items = [i for i in known.values() if i.id in left
+        items = [i._replace(value=1.0 if DRIFT * (odo - age[i.id]) < 0.8 * WRIST else STALE) for i in known.values() if i.id in left
                  and (not todo or np.hypot(i.x - pose[0], i.y - pose[1]) < 1.6)]
-        stop = best_stop(pose, items, crew, motion, busy, allowed, **plan) if items and not (scan and todo) else None
+        stop = best_stop(pose, items, crew, motion, busy, allowed, **plan) if items and not (search == "scan" and todo) else None
         if stop is None:
             if not todo:
                 break
@@ -138,11 +150,16 @@ def clear(crew_name, mix, density, seed, width=4.0, length=6.0, groups=0, spacin
             for a, ids in stop.jobs.items():
                 work[a] += len(ids)
                 for i in ids:
-                    del left[i]
+                    old.append(DRIFT * (odo - age[i]))
+                    if old[-1] > WRIST:                # the arm's camera does not find it there: the trip was wasted
+                        lost += 1
+                        del known[i]
+                    else:
+                        del left[i]
         t, drive, pose = t + dt, drive + dt, q
     t += max(busy.values(), default=0.0)
-    return dict(crew=crew_name, mix=mix, density=density, groups=groups, width=width, spacing=spacing, scan=scan, seed=seed,
-                items=total, left=len(left), minutes=t / 60, moving=drive / t, stops=stops, changes=changes,
+    return dict(crew=crew_name, mix=mix, density=density, groups=groups, width=width, spacing=spacing, search=search, sight=sight, seed=seed,
+                items=total, left=len(left), minutes=t / 60, moving=drive / t, metres=odo, live=float(np.mean(np.array(old) == 0)), lost=lost / total, stops=stops, changes=changes,
                 **{f"busy_{a}": work.get(a, 0) * cycle / t for a in NAMES})
 
 
@@ -156,7 +173,9 @@ def main():
     p.add_argument("--mixes", nargs="+", default=["general", "butts"])
     p.add_argument("--densities", type=float, nargs="+", default=[1, 5, 15], help="items per m2")
     p.add_argument("--spacings", type=float, nargs="+", default=[1.2], help="m between search lanes")
-    p.add_argument("--scan", type=int, nargs="+", default=[1], choices=(0, 1), help="1: drive all lanes once before the first pick")
+    p.add_argument("--search", nargs="+", default=["scan"], choices=("stop", "scan", "map"),
+                   help="stop: pick as soon as something is seen. scan: drive all lanes once first. map: a drone did that")
+    p.add_argument("--sight", type=float, nargs="+", default=[1.0], help="scales the distance at which litter is found")
     p.add_argument("--lonely", type=float, nargs="+", default=[0.5])
     p.add_argument("--seeds", type=int, default=4)
     p.add_argument("--first-seed", type=int, default=0, help="tune on other layouts than the ones you report")
@@ -166,9 +185,10 @@ def main():
     p.add_argument("--curbs", action="store_true", help="the rover may not leave the long sides")
     p.add_argument("--out", type=Path)
     a = p.parse_args()
-    cases = list(product(a.mixes, a.densities, a.crews, a.spacings, a.lonely, a.scan))
-    jobs = [dict(crew_name=c, mix=m, density=d, spacing=g, lonely=w, scan=bool(z), seed=s, width=a.width, length=a.length, groups=a.groups,
-                 curbs=a.curbs) for m, d, c, g, w, z in cases for s in range(a.first_seed, a.first_seed + a.seeds)]
+    cases = list(product(a.mixes, a.densities, a.crews, a.spacings, a.lonely, a.search, a.sight))
+    jobs = [dict(crew_name=c, mix=m, density=d, spacing=g * w, lonely=o, search=z, sight=w, seed=s,
+                 width=a.width, length=a.length, groups=a.groups, curbs=a.curbs)
+            for m, d, c, g, o, z, w in cases for s in range(a.first_seed, a.first_seed + a.seeds)]
     with ProcessPoolExecutor() as pool:
         rows = []
         for r in pool.map(_call, jobs):
@@ -179,13 +199,16 @@ def main():
             w = csv.DictWriter(f, rows[0])
             w.writeheader()
             w.writerows(rows)
-    print(f"{'mix':9}{'per m2':>7}  {'crew':17}{'lanes':>6}{'lonely':>7}{'scan':>5}{'items/min':>10}{'cleared':>9}{'moving':>8}{'changes':>8}   busy share of each arm")
-    for i, (m, d, c, g, w, z) in enumerate(cases):
+    print(f"{'mix':8}{'per m2':>7} {'crew':11}{'sight':>5} {'search':6}{'items/min':>10}{'cleared':>8}{'moving':>7}"
+          f"{'metres':>7}{'live':>6}{'lost':>6}{'changes':>8}  busy share of each arm")
+    for i, (m, d, c, g, o, z, w) in enumerate(cases):
         x = rows[i * a.seeds:(i + 1) * a.seeds]
-        done, n, mins = (sum(f(r) for r in x) for f in (lambda r: r["items"] - r["left"], lambda r: r["items"], lambda r: r["minutes"]))
-        arms = " ".join(f"{np.mean([r[f'busy_{k}'] for r in x]):4.0%}" for k in NAMES)
-        print(f"{m:9}{d:7g}  {c:17}{g:6g}{w:7g}{z:5d}{done / mins:10.2f}{done / n:9.0%}{np.mean([r['moving'] for r in x]):8.0%}"
-              f"{np.mean([r['changes'] for r in x]):8.1f}   {arms}")
+        total = {k: sum(r[k] for r in x) for k in ("items", "left", "minutes")}
+        mean = {k: np.mean([r[k] for r in x]) for k in ("moving", "metres", "live", "lost", "changes", *(f"busy_{k}" for k in NAMES))}
+        done = total["items"] - total["left"]
+        print(f"{m:8}{d:7g} {c:11}{w:5g} {z:6}{done / total['minutes']:10.2f}{done / total['items']:8.0%}{mean['moving']:7.0%}"
+              f"{mean['metres']:7.0f}{mean['live']:6.0%}{mean['lost']:6.1%}{mean['changes']:8.1f}  "
+              + " ".join(f"{mean[f'busy_{k}']:4.0%}" for k in NAMES))
 
 
 if __name__ == "__main__":

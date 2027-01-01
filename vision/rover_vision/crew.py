@@ -19,6 +19,7 @@ class Item(NamedTuple):
     x: float
     y: float
     kind: str                        # gripper kind it needs
+    value: float = 1.0               # chance that it is trash and still where the map says
 
 
 @dataclass(frozen=True)
@@ -145,7 +146,7 @@ def best_stop(pose, items: list[Item], crew: Crew, motion: Motion = Motion(), bu
     near = [i for i in items if np.hypot(i.x - pose[0], i.y - pose[1]) < horizon][:80] or items[:10]
     xy, kinds = np.array([(i.x, i.y) for i in near]), [i.kind for i in near]
     gap = np.linalg.norm(xy[:, None] - xy, axis=-1)
-    value = 1 + lonely / (gap < 0.35).sum(1)
+    value = np.array([i.value for i in near]) * (1 + lonely / (gap < 0.35).sum(1))
     start = np.array([max((busy or {}).get(a, 0.0), 0.0) for a in crew.arms])
     caps = np.unique([n * c for c in crew.cycle.values() for n in (1, 2, 3, 5)] + [60.0]) * 1.01
     caps = np.concatenate([caps, [c + s for s in set(crew.change.values()) for c in (20.0, 40.0)]])
@@ -207,7 +208,7 @@ _crews: dict = {}
 
 def plan_stop(pose, items, reach: Callable, cycle: dict, busy: dict | None = None, *, fitted: dict | None = None,
               change: dict | None = None, shared: dict | None = None, drive_on=False, **kw) -> Stop | None:
-    """`best_stop` with plain arguments. items: (id, x, y, kind) tuples.
+    """`best_stop` with plain arguments. items: (id, x, y, kind) or (id, x, y, kind, value) tuples.
 
     fitted: {arm: kind} now held, by default each arm's first kind in `cycle`. Pass `Stop.grippers` to the next call.
     Keep passing the same `reach` function: its areas are sampled once (about 1 s) and kept.
