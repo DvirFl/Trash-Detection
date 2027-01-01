@@ -85,6 +85,7 @@ The front tin keeps front arms with a tweezer clear of the rear arms. `main_bin`
 ## Other limits
 
 - **Deck:** four turrets, the mast and the rack fill the 356 x 254 mm deck, so a fifth arm needs a longer body or a trailer.
+- **Known clash, fixed in the next version:** the front tin and the butt tin reach into the space that JPL's wheels and brackets sweep when they steer and the suspension moves. The wheels themselves stay below the tins on flat ground.
 - **Collisions:** the only frequent clash is a front arm with tines turning to the main bin while the rear arm on that side also turns (23% of random poses). Let one of them pass at a time.
 - **Power:** with one arm moving, all arms together draw 6 to 9 A on average and up to 23 A at 12 V, from torque, without idle draw. Give the arms their own 12 V supply, sized by measurement.
 - **Payload:** the OSR gives no rated payload. The model weighs 18.5 kg, and its rover mass is an estimate.
