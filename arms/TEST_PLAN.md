@@ -58,4 +58,4 @@ Print a `cheek` in light ASA. Clamp one end flat, hang 1 kg from the other, and 
 4. Pick 20 dry butts with the needle hand, then 10 empty cans with the rake. Pass: 18 and 9 in the tin or box.
 5. Run for 30 minutes. Pass: no servo above 60 C, corrected to a 35 C day, and no loose screws.
 
-Then go to the sidewalk.
+Then move the needle lock to the Pico board and repeat test 3, and also unplug the main computer: the needles must pull in by themselves. Only then go to the sidewalk.

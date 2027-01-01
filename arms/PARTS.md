@@ -29,7 +29,7 @@ Servos: turret 1, shoulder 2, elbow 2, wrist 1, roll 1, and one in each hand. Ea
 | Spring steel wire, 1.6 mm, for the rake | 0.6 m | ₪10, guess |
 | Elastic cord, 3 mm | 1 m | ₪5, guess |
 | Analogue Hall sensor 49E ([SS49E](https://uk.farnell.com/honeywell/ss49e/sensor-hall-effect-linear/dp/1225624) or similar) and a 5 x 2 mm magnet | 1 each | ₪15, guess |
-| Microcontroller board with an analogue input, for the sensor | 1 | ₪25, guess |
+| **Required for the field test:** Raspberry Pi Pico board, for the needle lock | 1 | ₪35 with VAT for the [Pico W at Piitel](https://piitel.co.il/shop/raspberry-pi-pico-w/), stock not checked. The plain Pico does too |
 | Emergency stop button and 10 A fuse, in the 12 V line | 1 | ₪40, guess |
 | Screws, nuts and heat-set inserts, below | | ₪100, guess |
 
@@ -64,9 +64,9 @@ Insert holes differ by brand. Change `M3_INSERT` and `M4_INSERT` in `cad/common.
 |---|---|
 | Servos and adapter, needle hand only (8) | $181 |
 | Camera | $35 |
-| Everything else | about $165, mostly guesses |
+| Everything else | about $180, mostly guesses |
 | Shipping and 18% VAT on the foreign orders | about $70, guess |
-| **Arm with needle hand and camera** | **about $450** |
+| **Arm with needle hand and camera** | **about $465** |
 | Rake hand, one more servo and wire | about $35 |
 
 - The older list came to $660 **without** a camera. The saving is three strong servos and the plywood stand.

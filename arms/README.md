@@ -34,7 +34,8 @@ python3 -m cad.aim                 # aim error
   1. In the air the sensor must read "up". If it does not, stop: the magnet, sensor or wire is broken.
   2. Push the needles out only between 2 and 12 mm of slide travel.
   3. A reading outside the calibrated range means "up" and an error.
-- This lock is in software only. A switch in the servo's power line would also stop the needles from pulling back, which is needed to drop the butt.
+- On the table, with the cap on, this lock may run on the main computer. **Before any test in public it moves to the Pico board** that reads the sensor. The needle servo is wired to that board alone, not to the arm's servo bus. The board refuses "out" unless the foot is pressed, and pulls the needles in when the main computer goes silent. Its program is not written yet.
+- The lock is not in the power line. A switch in the servo's power line would also stop the needles from pulling back, which is needed to drop the butt.
 - A spring that pulls the needles in without power does not fit: it would have to turn the servo's gearbox backwards.
 - The V guide is too wide for narrow cracks.
 - The rake picked all seven kinds of litter tried in an earlier simulation on pavement (6 of 6 each), but not a 2 mm thick card (0 of 6). On 30 mm grass it failed with a full bottle.
@@ -72,9 +73,15 @@ Share of the torque the servos can hold all day, worst moment and average over a
 | Rake, empty can | 93%, 61% | 60%, 54% |
 | Rake, full 0.5 L bottle, with four STS3250 and stronger springs | 106%, 78% | 78%, 70% |
 
-- The rake folds in before it turns, and lets go 40 mm ahead of the can box's middle. That brought the shoulder down from 106%. An item of 0.25 kg still takes it to 131%, so the rake is for empty cans.
+- The rake folds in before it turns, and lets go 40 mm ahead of the can box's middle. That brought the shoulder down from 106%.
 - Pushing the paired servos against each other adds about 25% per servo. Do it only for the last few centimetres down.
-- With ST3215 servos, don't lift full bottles.
+- What the rake may lift, calculated with the worst moment at or below 100%:
+
+| Servos | Item up to | Examples, my estimates of weight |
+|---|---|---|
+| All ST3215 | 70 g | empty cans, cups, cartons and 0.5 L bottles, bags, wrappers |
+| STS3250 in the shoulder, $125 more | 300 g | a can or bottle that is half full |
+| STS3250 in shoulder and elbow, $250 more, with stronger springs | 450 g | most items. A full 0.5 L bottle still reaches 106% |
 
 ## Where it works
 
