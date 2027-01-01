@@ -50,6 +50,11 @@ Most mistakes call a can, bottle or carton a wrapper. Length, width and height d
 can fall back on size. On the same photos, the older butt-only model (`models/butts.onnx`) finds 60 % of butts, but only
 21 % of its butt detections are right: learning other litter halved the false alarms.
 
+In 20 mixed frames from `garbage_sim` (simple solid shapes, confidence 0.1), size and position hold up although the
+types do not: butts 58 of 65 found, 1.1 mm median position error; cans 14 of 15 (3.0 mm); cups 14 of 15 (2.2 mm);
+bottles 10 of 13 (5.4 mm). Measured heights were 55, 59 and 63 mm, close to the modelled sizes. No can or cup got the
+right type. Glass shards were mostly missed (2 of 13).
+
 Simulated sidewalk, perfect detector, 24 butts on 4 x 2 m, 15 s per pick, no time for gripper changes, 4 layouts each:
 
 | Minutes to clear | Spread out | In 3 groups |
