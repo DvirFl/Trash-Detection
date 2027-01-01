@@ -9,7 +9,7 @@ import numpy as np
 
 from rover_vision.detect import OnnxObbDetector
 from rover_vision.mission import Mission, Mode
-from rover_vision.plan import REACH, REACH_FRONT_ONLY
+from rover_vision.plan import REACH, REACH_FOUR_ARMS, REACH_NO_FAR
 from rover_vision.sim import Sidewalk, SimRover, TruthDetector
 from rover_vision.types import BUTT, GraspResult, Outcome
 
@@ -31,13 +31,13 @@ def busiest(targets, arms) -> int:
 
 
 def run(seed=0, model=None, conf=0.25, length=5.0, width=2.0, n=10, posts=(), dt=0.5, max_time=1200,
-        half_opening=0.0095, shot=None, mount_deg=0.15, n_other=0, arms=1, groups=0,
+        half_opening=0.0095, shot=None, mount_deg=0.15, n_other=0, arms=1, groups=0, far=True,
         cycle=15.0):
     world = Sidewalk(length, width, n, posts=posts, seed=seed, n_other=n_other, groups=groups)
     rover = SimRover(world, (0.0, 0.35, 0.0), seed, mount_deg=mount_deg)
     det = OnnxObbDetector(model, conf) if model else TruthDetector(rover, seed=seed)
     area = [(0, 0), (length, 0), (length, width), (0, width)]
-    m = Mission(rover.nominal, det, area, reach=REACH if arms == 4 else REACH_FRONT_ONLY)
+    m = Mission(rover.nominal, det, area, reach=REACH_FOUR_ARMS if arms == 4 else REACH if far else REACH_NO_FAR)
     t, errors, false_grasps, wrong_type, memory, batches, trail = 0.0, [], 0, 0, 0, [], []
     while m.mode != Mode.DONE and t < max_time:
         img, z = rover.frame(image=model is not None)
@@ -93,7 +93,7 @@ def main():
     p.add_argument("--butts", type=int, default=10)
     p.add_argument("--other", type=int, default=0, help="cans, bottles, caps and so on")
     p.add_argument("--groups", type=int, default=0, help="gather the butts in this many groups")
-    p.add_argument("--arms", type=int, default=1, choices=(1, 2, 4), help="4 adds the two rear arms")
+    p.add_argument("--arms", type=int, default=2, choices=(1, 2, 4), help="4 adds the two rear arms")
     p.add_argument("--post", action="store_true", help="put a post on the sidewalk")
     p.add_argument("--mount-deg", type=float, default=0.15, help="camera mounting error, one sigma")
     p.add_argument("--out", type=Path)

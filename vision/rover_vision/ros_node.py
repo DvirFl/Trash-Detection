@@ -27,7 +27,7 @@ from .types import GraspResult
 class VisionNode(Node):
     def __init__(self):
         super().__init__("rover_vision")
-        for name, default in (("model", "models/butts.onnx"), ("area", [0.0, -1.0, 6.0, -1.0, 6.0, 1.0, 0.0, 1.0]),
+        for name, default in (("model", "models/litter.onnx"), ("area", [0.0, -1.0, 6.0, -1.0, 6.0, 1.0, 0.0, 1.0]),
                               ("samples", "samples")):
             self.declare_parameter(name, default)
         get = lambda n: self.get_parameter(n).value

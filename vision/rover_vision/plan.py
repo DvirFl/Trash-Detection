@@ -142,14 +142,14 @@ class Reach:
     Front areas are in the mast camera's view. Rear areas are not: items there are known from the map.
     """
 
-    def __init__(self, front: dict[str, PickZone], default: PickZone, rear: dict[str, tuple[PickZone, ...]]):
-        self.front, self.default, self.rear = front, default, rear
+    def __init__(self, front: dict[str, PickZone], default: PickZone, far=None, rear=None):
+        self.front, self.default, self.far, self.rear = front, default, far or {}, rear or {}
 
     def zone(self, label) -> PickZone:
         return self.front.get(label, self.default)
 
     def in_front(self, label, p) -> bool:
-        return self.zone(label).contains(p)
+        return self.zone(label).contains(p) or any(z.contains(p) for z in self.far.get(label, ()))
 
     def in_rear(self, label, p) -> bool:
         return any(z.contains(p) for z in self.rear.get(label, ()))
@@ -164,10 +164,13 @@ class Reach:
 
 
 TWEEZER = ("cigarette_butt", "bottle_cap", "stick")
-REAR = (rect(-0.28, -0.12, 0.34, 0.43), rect(-0.28, -0.12, -0.43, -0.34))
-REACH = Reach({**{k: rect(0.42, 0.58, -0.38, 0.38) for k in TWEEZER}, "bottle": rect(0.455, 0.50, -0.38, 0.38)},
-              default=rect(0.47, 0.58, -0.38, 0.38), rear={k: REAR for k in TWEEZER})
-REACH_FRONT_ONLY = Reach(REACH.front, REACH.default, {})
+_AREAS = dict(front={**{k: rect(0.42, 0.58, -0.38, 0.38) for k in TWEEZER}, "bottle": rect(0.455, 0.50, -0.38, 0.38)},
+              default=rect(0.47, 0.58, -0.38, 0.38))
+_FAR = {k: (rect(0.58, 0.665, 0.08, 0.20), rect(0.58, 0.665, -0.20, -0.08)) for k in TWEEZER}
+_REAR = {k: (rect(-0.28, -0.12, 0.34, 0.43), rect(-0.28, -0.12, -0.43, -0.34)) for k in TWEEZER}
+REACH = Reach(**_AREAS, far=_FAR)                     # two front arms, the recommended build
+REACH_NO_FAR = Reach(**_AREAS)
+REACH_FOUR_ARMS = Reach(**_AREAS, far=_FAR, rear=_REAR)
 
 
 def stop_pose(pose, xy, zone: PickZone) -> np.ndarray:

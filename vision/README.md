@@ -1,21 +1,22 @@
-# Rover vision and navigation (v0.1)
+# Rover vision and navigation (v0.2)
 
-Finds cigarette butts, aims the arm at them, and drives the JPL Open Source Rover (OSR) over an area.
+Finds litter of 11 types, butts first, aims the arms at it, and drives the JPL Open Source Rover (OSR) over an area.
 Message formats: [INTERFACE.md](INTERFACE.md).
 
 ```
 camera -> detect -> localize -> garbage_map -> mission -> drive command
                        |             ^            |
-                    terrain        fleet      GraspTarget -> arm -> GraspResult -> learn
+                    terrain        fleet      GraspBatch -> arms -> GraspResult -> learn
 ```
 
 | Module | Job |
 |---|---|
 | `detect.py` | rotated boxes from a YOLO26n-OBB model, in full-resolution tiles |
-| `localize.py` | box + depth -> position, yaw and size in `base_link`; crack direction and width up close |
+| `localize.py` | box + depth -> position, yaw, size and height in `base_link`; filter end of a butt; cracks up close |
+| `taxonomy.py` | TACO names -> the 11 types |
 | `garbage_map.py` | fuses sightings, forgets ghosts, remembers failed grasps |
 | `terrain.py` | blocks steps, curbs and posts from depth |
-| `plan.py` | coverage lanes, A*, docking, 0.45 m turning radius, wheel-footprint safety check |
+| `plan.py` | arm reach areas, best place to stop, coverage lanes, A*, docking, 0.45 m turning radius, wheel-footprint safety check |
 | `mission.py` | search, approach, look (5 stopped frames), grasp |
 | `fleet.py` | shares locations and claims between rovers; accepts drone reports in GPS coordinates |
 | `learn.py` | saves unsure and failed cases for labelling |
@@ -26,31 +27,45 @@ camera -> detect -> localize -> garbage_map -> mission -> drive command
 
 | Part | Why | Price seen Jan 2027 |
 |---|---|---|
-| Luxonis OAK-D Pro, 66 deg lens, on a mast at (0.05, 0, 0.50) m, 50 deg down | a 27 mm butt is about 45 px long at 0.9 m; depth from 20 cm | $429 |
-| RealSense D405 on the picker's roll joint | second look for butts in cracks; works from 7 cm | $325 |
+| Luxonis OAK-D Pro, 66 deg lens, on a mast at (0.165, 0, 0.50) m, 50 deg down | a 27 mm butt is about 45 px long at 0.9 m; depth from 20 cm | $429 |
+| RealSense D405 on each front arm's roll joint | second look for butts in cracks; works from 7 cm | $325 |
 | Jetson Orin Nano Super, next to the OSR's Raspberry Pi | runs the detector; speed on it not measured yet | $399 |
 
 Flat sidewalk needs only the mast camera. Buy the D405 when cracks are next.
 
 ## Results
 
-Detector on 117 real photos it never saw (42 with butts, 120 butts), shrunk to the scale the mast camera sees:
+Type detector (`models/litter.onnx`) on 349 real photos it never saw, at confidence 0.2. **Not usable for choosing
+grippers yet.** It had 5 passes on a CPU; `train_colab.ipynb` runs 140 on a GPU with all TACO photos.
 
-| Confidence | Butts found | Detections that are butts |
+| | Found | Found with the right type | Detections of this type that are right |
+|---|---|---|---|
+| Any litter (1,211 items) | 29 % | 15 % | |
+| Cigarette butt (146) | 54 % | 54 % | 44 % |
+| Can (45) | 58 % | 13 % | 30 % |
+| Bottle (113) | 41 % | 8 % | 36 % |
+| Wrapper (258) | 31 % | 27 % | 24 % |
+
+Most mistakes call a can, bottle or carton a wrapper. Length, width and height do not depend on the type, so the arms
+can fall back on size. On the same photos, the older butt-only model (`models/butts.onnx`) finds 60 % of butts, but only
+21 % of its butt detections are right: learning other litter halved the false alarms.
+
+Simulated sidewalk, perfect detector, 24 butts on 4 x 2 m, 15 s per pick, no time for gripper changes, 4 layouts each:
+
+| Minutes to clear | Spread out | In 3 groups |
 |---|---|---|
-| 0.10 | 69 % | 25 % |
-| 0.20 (used) | 62 % | 35 % |
-| 0.50 | 39 % | 52 % |
+| One arm | 9.6 | 8.8 |
+| Two front arms | 8.1 | 6.9 |
+| Two front arms, deeper area (the default) | 7.8 | 6.9 |
+| Four arms, two at the rear | 8.4 | 7.0 |
 
-This is not good enough for the field. It was trained for 12 passes on a CPU, on 78 real photos with butts.
-Most false alarms are other litter, wood chips and paper. The rover also rejects anything of the wrong real
-size, which photos can't show. `results/unseen_photos.jpg`: 8 random test photos, green = true, red = found.
+Earlier tests, with the mast 115 mm further back:
 
-| Simulated test | Result |
+| Test | Result |
 |---|---|
-| 20 frames from `garbage_sim`, which the detector never trained on | 15 of 15 on flat sidewalk, 15 of 26 in scenes with cracks, 3 false alarms |
+| Butt-only detector on 20 `garbage_sim` frames | 15 of 15 on flat sidewalk, 15 of 26 in scenes with cracks, 3 false alarms |
 | Position error in those frames, perfect camera mounting | 1.2 mm median, 4.8 mm at 95 % |
-| Closed loop, trained detector, 4 runs | 20 of 20 butts picked, 12 grasps at something else |
+| Closed loop, butt-only detector, 4 runs | 20 of 20 butts picked, 12 grasps at something else |
 | Closed loop, perfect detector, 12 runs, half with a post in the way | 120 of 120 picked, no contact with post or curb |
 | Aiming error there, mounting error 0.1 deg and 1 mm | 2.3 mm median, 4.3 mm at 95 % |
 | Wrist look into a 15 mm crack, jaw tips in view | about 0.3 mm spread plus 0.5 mm offset |
@@ -61,20 +76,16 @@ In the closed loop, a grasp succeeds when the aim is close enough; the real gras
 
 ```bash
 pip install -e .[train,test] && pytest
-python scripts/run_sim.py --seeds 0 1                         # perfect detector, seconds
-python scripts/run_sim.py --model models/butts.onnx --length 2.5 --butts 5
-python scripts/download_data.py taco
-python scripts/prepare_data.py --repo-data ../data --taco taco --synthetic SYN --exclude data/bad_labels.txt --out ds
-python scripts/train.py --data ds/data.yaml --epochs 100 --device 0       # on a GPU, e.g. Colab
-python scripts/mine_negatives.py --model runs/butts/weights/best.onnx --data ds   # then train again
-python scripts/evaluate.py --model runs/butts/weights/best.onnx --photos ds/photos.json
+python scripts/run_sim.py --seeds 0 1 --butts 20 --other 6 --arms 2       # perfect detector, under a minute each
+python scripts/run_sim.py --model models/litter.onnx --length 2.5 --butts 5
 ```
 
-`SYN` is `datasets/cig_butts/train` of github.com/pavolmarak/mask_rcnn_cig_butts.
+Training: open `train_colab.ipynb` in Colab and upload `vision.zip`. The same steps run locally:
+`download_data.py`, `prepare_data.py`, `train.py`, `mine_negatives.py`, `evaluate.py`.
 
 ## Before the first field test
 
-1. Train on a GPU with more photos, including about 300 from the real mast camera on the real sidewalk.
+1. Train on a GPU with all TACO photos, and add about 300 from the real mast camera on the real sidewalk.
 2. Calibrate the mast camera to the arm to about 0.1 deg and 1 mm, by touching a printed marker with the picker.
 3. Replace wheel odometry with a fused estimate (wheels, the camera's IMU, visual odometry).
 4. Keep a person with a stop button next to the rover. People and animals are not detected as such, only as obstacles.
@@ -84,5 +95,6 @@ Later: outlines for bent butts, sidewalk/road/grass recognition, more litter cla
 ## Data and licences
 
 - TACO photos and labels: Creative Commons (each photo's record) or ODbL (OpenLitterMap). One bad label is listed in `data/bad_labels.txt`.
-- The public "CigWasteNet" set is the same 2,000 synthetic images as the set above, although it is described as real photos. Scores on it say little about real sidewalks.
+- The public "CigWasteNet" set is described as real photos, but its 2,000 images are the same as a public synthetic set
+  (github.com/pavolmarak/mask_rcnn_cig_butts). Only the butt-only model saw some of them.
 - Ultralytics YOLO is AGPL-3.0. Fine for this open project; a closed product needs their paid licence or another model. Only `train.py` imports it.
