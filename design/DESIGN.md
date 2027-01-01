@@ -40,7 +40,7 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | Grippers | tweezer, tines, flat; needles on trial | chosen by item size, not by label |
 | Container | bag-lined rear bin, 30 L inside, up to 6 kg (arms v1.3 draft); tins of 0.9 and 1.2 L | clears the wheels at full steering and suspension travel |
 | Battery | two 256 Wh packs under the body for four arms (need: 410 Wh), one for two arms | 20 A continuous each, parallel use allowed (seller) |
-| Cameras | one on the mast, one per arm | rear arms need one too |
+| Cameras | one forward on the mast, one per arm | inherited from the two-arm design, never compared. One or three body cameras is **open** |
 | Detector | 11 types, CPU-trained | on real photos among plants, soil and stones it misses 70% of trash, and 30 of 100 detections are not on labelled trash: **the weakest part of the system** |
 | Communication | rovers claim ground blocks (10 m, or 5 m from about 8 rovers) over LoRa; marker at the drop point as shared reference; each works alone without a link | simulated, no radio hardware tested |
 
@@ -59,6 +59,8 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | D9 | Plan one drop point per 4 rovers on dense litter | simulated: with 6 rovers, a second drop point raises the group's rate from 19.8 to 29.9 items per min |
 | D10 | No curbs with garbage aboard; empty, up to 10 cm at 30 to 45 degrees, after a real test. Until then curbs are obstacles and the rover uses ramps | in a 3D suspension model the loaded rover (29 kg) fails a 10 cm curb straight on with any gearbox, and when wet. Grip and weight on the rear wheels are the limit, not torque. Not checked against a real climb |
 | D11 | Arms v1.3 is the candidate for round 2 | container, battery and springs included; worst servo load 79% of the assumed rating |
+| D12 | Extra cameras needed only by the four-arm crew count toward its cost in D2 | two more mast cameras cost about $858, which would raise the limit from 1.4 to about 1.6 times |
+| D13 | Thin flat items: a toothed spring-steel lip on the flat gripper (arms v1.4) | lips alone lifted rigid 0.5 to 2 mm cards in 48 of 48 simulated runs; wrappers need a hand test |
 
 **D2 estimate:** rover $1,600 ([JPL](https://github.com/nasa-jpl/open-source-rover)), mast camera $429, computer $399, arm pair about $1,600 to $1,700 (EUR 670 ex VAT for 10 large servos, plus $900 for 8 small servos, two wrist cameras and a guessed $100 for frame and grippers; 1.05 to 1.2 $/EUR assumed). That is 39 to 41%, so the 1.4 threshold stays.
 
@@ -109,7 +111,7 @@ Early timing model only (no missed grasps, no arms blocking each other, 3 layout
 - Each scene runs at three levels of clutter, with a perfect detector, then the real one. The gap shows whether the arms or the vision fail.
 - Simulated images test behaviour and geometry. **They can't prove recognition**: that is scored on real photos, including photos with natural objects and no trash.
 - Some object types and textures are kept out of training and used only for scoring.
-- Also in round 2: thin flat items.
+- Also in round 2: one or three body cameras, and thin flat items.
 
 ## Open questions
 
