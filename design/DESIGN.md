@@ -44,7 +44,7 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | Part | Now | State |
 |---|---|---|
 | Base | flat frame with two front drive wheels and one rear caster, built first as a hand cart; motors **open** | compared on paper; the simulation still uses the JPL body |
-| Arms | one long arm first, then two. The mounts must not rule out four later (v1.1 to v1.4) | simulated only; no real arm has been built |
+| Arms | our own printed arm with a tweezer, one first, then two; grippers stay swappable | drawn in CAD, nothing printed; about $660 and 30 hours (estimates) |
 | Grippers | tweezer, tines, flat; needles on trial | chosen by item size, not by label |
 | Container | bag-lined rear bin, 30 L inside, up to 6 kg (arms v1.3 draft); tins of 0.9 and 1.2 L | clears the wheels at full steering and suspension travel |
 | Battery | two 256 Wh packs under the body for four arms (need: 410 Wh), one for two arms | 20 A continuous each, parallel use allowed (seller) |
@@ -61,6 +61,7 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | D14 | Plan for two arms and stop the two-arm and four-arm physics runs | the timing model gives a net gain of 1.24 with one camera, below D2, and arms blocking each other could only lower it. The body it was run on may change. Provisional: look again if sight improves or a drone supplies the map |
 | D15 | The arm is proven on a table, then on a cart pushed by hand, before a base is bought | separates arm problems from driving problems |
 | D16 | Own flat frame instead of the JPL rover | about $840 with servo hub motors, without battery and stop, against about $1,890 with VAT for JPL; a weekend instead of 100 hours. No curbs, no wet or steep grass |
+| D17 | Build our own printed arm (Dvir), not a sliding rail or a ready-made arm | the rail was the lead's recommendation because of aim. The printed arm's tip is calculated to be 3 to 5 mm off after tuning, so a camera at the tip must bring it to 3 mm or less |
 | D3 | Reach comes from the arm model through `reach(arm, kind, xy)`, never from `design.AREAS` | the small hand-set areas caused D1 |
 | D4 | Both crews use the same v1.1 model; the two-arm crew just has no rear arms. Each uses its own best lanes, stops and grippers, tuned on other layouts than the ones scored | otherwise arm count and arm design are mixed up |
 | D5 | The container becomes at least 30 L | see below |
@@ -137,7 +138,7 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
 
 - Simulate one arm with what is missing so far: play in the gears, bending links, late and wrong joint angles, calibration error, and a planner that doesn't know the exact ground.
 - Why it matters: 0.5 degrees of play in the turret alone moves the tip 5 mm at 0.6 m reach. The aim needed on flat ground is about 4 mm.
-- Compare the arm with ready-made arms, a stiffer picking frame (gantry, SCARA or delta) and suction for butts.
+- Goal: tip error of 3 mm or less after correction. Seven mechanisms were compared first, and the printed arm was chosen (D17).
 
 **Round 3, scenes partly built: hard scenes** (Dvir, 1 January).
 
