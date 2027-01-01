@@ -30,7 +30,12 @@ python3 -m cad.aim                 # aim error
 | Tweezer, optional | damp butts, caps, foil | Two spring steel blades |
 
 - The needle tips always stay 1 mm behind the guide's edges, so they never touch flat ground. Without power the servo holds them where they are. Put a cap on the hand whenever it is not working.
-- The software may push the needles out only when the foot rests on something. The slide gives 14 mm for that. A switch for it is not drawn yet.
+- The software may push the needles out only when the foot rests on something. A small magnetic sensor on the slide measures that. Rules for the software:
+  1. In the air the sensor must read "up". If it does not, stop: the magnet, sensor or wire is broken.
+  2. Push the needles out only between 2 and 12 mm of slide travel.
+  3. A reading outside the calibrated range means "up" and an error.
+- This lock is in software only. A switch in the servo's power line would also stop the needles from pulling back, which is needed to drop the butt.
+- A spring that pulls the needles in without power does not fit: it would have to turn the servo's gearbox backwards.
 - The V guide is too wide for narrow cracks.
 - The rake picked all seven kinds of litter tried in an earlier simulation on pavement (6 of 6 each), but not a 2 mm thick card (0 of 6). On 30 mm grass it failed with a full bottle.
 
@@ -64,15 +69,16 @@ Share of the torque the servos can hold all day, worst moment and average over a
 | Hand and item | Shoulder | Elbow |
 |---|---|---|
 | Needle, butt | 76%, 49% | 46%, 28% |
-| Rake, empty can | 106%, 64% | 60%, 55% |
-| Rake, full 0.5 L bottle, with four STS3250 and stronger springs | 115%, 78% | 76%, 70% |
+| Rake, empty can | 93%, 61% | 60%, 54% |
+| Rake, full 0.5 L bottle, with four STS3250 and stronger springs | 106%, 78% | 78%, 70% |
 
-- The peaks above 100% last about a second, at the can box. Pick one item at a time and watch the servo temperature.
+- The rake folds in before it turns, and lets go 40 mm ahead of the can box's middle. That brought the shoulder down from 106%. An item of 0.25 kg still takes it to 131%, so the rake is for empty cans.
 - Pushing the paired servos against each other adds about 25% per servo. Do it only for the last few centimetres down.
 - With ST3215 servos, don't lift full bottles.
 
 ## Where it works
 
+- One arm covers a strip about 0.3 m wide, so 3 x 10 m of sidewalk takes about ten passes.
 - Ground 130 to 280 mm ahead of the cart, from 25 mm right of the turret's centre line to 270 mm left of it, further right when further out. The turret can turn 18 degrees right before the arm meets the camera mast. A second, mirrored arm covers the rest, but two arms have not been checked against each other.
 - The rake reaches 370 mm from the turret, the needle hand 445 mm.
 - Deck 356 mm above the ground. Turret 70 mm behind the front edge and 90 mm left of the middle.

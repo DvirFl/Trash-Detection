@@ -48,15 +48,15 @@ def links(where="cart", hand="needle") -> dict:
     }
     if hand == "tweezer":
         return out | {
-            "roll": {"tweezer_base": Z.base(), "slide_screws": Z.slide_screws(), "camera": H.camera((Z.BLADE[2], 0, 0))},
-            "slide": {"tweezer_carriage": Z.carriage(), "guide_rods": Z.guide_rods(), "servo_tweezer": Z.SERVO * servo()},
+            "roll": {"tweezer_base": Z.base(), "slide_screws": Z.slide_screws(), "magnet_ring": Z.magnet_ring(), "magnet": Z.magnet(), "camera": H.camera((Z.BLADE[2], 0, 0))},
+            "slide": {"tweezer_carriage": Z.carriage(), "guide_rods": Z.guide_rods(), "foot_sensor": Z.sensor(), "servo_tweezer": Z.SERVO * servo()},
             "jaw_a": {"jaw_left": Z.jaw(), "blade_cover_l": Z.cover(), "blade_l": Z.blade()},
             "jaw_b": {"jaw_right": Z.jaw_right(), "blade_cover_r": Z.cover(False), "blade_r": Z.blade(False)},
             "pinion": {"pinion": Z.pinion()}}
     if hand == "needle":
         return out | {
-            "roll": {"tweezer_base": Z.base(), "slide_screws": Z.slide_screws(), "camera": H.camera((Z.BLADE[2], 0, 0))},
-            "slide": {"tweezer_carriage": Z.carriage(), "guide_rods": Z.guide_rods(), "servo_needle": Z.SERVO * servo(),
+            "roll": {"tweezer_base": Z.base(), "slide_screws": Z.slide_screws(), "magnet_ring": Z.magnet_ring(), "magnet": Z.magnet(), "camera": H.camera((Z.BLADE[2], 0, 0))},
+            "slide": {"tweezer_carriage": Z.carriage(), "guide_rods": Z.guide_rods(), "foot_sensor": Z.sensor(), "servo_needle": Z.SERVO * servo(),
                       "needle_nose": N.nose(), "needle_cover": N.cover()},
             "cross": {"needle_crosshead": N.crosshead()},
             "jaw_a": {"needle_holder_l": N.holder(1), "needle_l": N.needle(1), "needle_pin_l": N.pin(1)},

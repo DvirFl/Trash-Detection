@@ -54,7 +54,8 @@ Print a `cheek` in light ASA. Clamp one end flat, hang 1 kg from the other, and 
 
 1. Run each pair of servos without load first.
 2. Lay paper on the floor, with 20 crosses over the work area. Move the tip to each and mark where it lands. First without the camera, then with it. Pass: 3 mm or less for 19 of 20 with the camera.
-3. Pick 20 dry butts with the needle hand, then 10 empty cans with the rake. Pass: 18 and 9 in the tin or box.
-4. Run for 30 minutes. Pass: no servo above 60 C, corrected to a 35 C day, and no loose screws.
+3. Foot sensor: lift the hand, unplug the sensor, and ask for the needles. Then pull the magnet away and ask again. Pass: they stay in every time.
+4. Pick 20 dry butts with the needle hand, then 10 empty cans with the rake. Pass: 18 and 9 in the tin or box.
+5. Run for 30 minutes. Pass: no servo above 60 C, corrected to a 35 C day, and no loose screws.
 
 Then go to the sidewalk.

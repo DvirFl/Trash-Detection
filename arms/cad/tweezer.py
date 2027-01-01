@@ -24,6 +24,8 @@ JAW = (3.5, 15.5)                        # y range of a jaw carrier when closed
 BLADE = (4.0, 0.9, 104.0)                # width, thickness, tip position (the design's grasp point is at 98)
 FRONT_X = 48.6                           # blade seats start here, clear of the carriage
 LASH = 0.12
+HEAD_X = BACK + 60.3                     # underside of the slide screw heads, against the carriage at rest
+SENSE_Z = 8.0                            # height of the foot sensor and its magnet
 
 
 def pinion() -> Part:
@@ -111,7 +113,23 @@ def carriage() -> Part:
         c -= rod(3.0, (x, -60, ROD_Z), 120, "y")
     for s in (1, -1):
         c -= rod(4.25, (-20, s * POST_Y, -1), 100, "x") + rod(8.0, (-20, s * POST_Y, -1), XP + 4 + 20, "x")
-    return c
+    return c - box(HEAD_X - 2.0, HEAD_X + 1, POST_Y - 2.2, POST_Y + 2.2, SENSE_Z - 1.8, 14)        # foot sensor, wires upwards
+
+
+def sensor() -> Part:
+    """Analogue Hall sensor (49E, 4.1 x 3.1 x 1.6 mm), glued into the carriage. It reads how far the foot is pushed back."""
+    return box(HEAD_X - 1.9, HEAD_X - 0.3, POST_Y - 2.05, POST_Y + 2.05, SENSE_Z - 1.6, SENSE_Z + 1.5)
+
+
+def magnet_ring() -> Part:
+    """Glued on the left slide screw's head, so it stays put while the carriage moves. Holds a 5 x 2 mm magnet."""
+    x = HEAD_X + 0.5
+    r = box(x, x + 3.5, POST_Y - 5.5, POST_Y + 5.5, -6.5, SENSE_Z + 4)
+    return r - rod(7.1, (x - 1, POST_Y, -1), 9, "x") - rod(5.1, (x - 1, POST_Y, SENSE_Z), 3.2, "x")
+
+
+def magnet() -> Part:
+    return rod(5, (HEAD_X + 0.6, POST_Y, SENSE_Z), 2, "x")
 
 
 def base() -> Part:
@@ -124,7 +142,7 @@ def base() -> Part:
 
 
 def slide_screws() -> Part:
-    return sum((rod(4, (BACK, s * POST_Y, -1), 60, "x") + rod(7, (BACK + 58, s * POST_Y, -1), 4, "x") for s in (1, -1)), Part())
+    return sum((rod(4, (BACK + 0.3, s * POST_Y, -1), 60, "x") + rod(7, (HEAD_X, s * POST_Y, -1), 4, "x") for s in (1, -1)), Part())
 
 
 def guide_rods() -> Part:

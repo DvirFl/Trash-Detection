@@ -28,6 +28,7 @@ OPEN = {"needle": 7.5, "tweezer": 14.0, "rake": 45.0}
 REST = {"upper": np.radians(-80), "fore": np.radians(150), "wrist": 0.0, "roll": 0.0}
 TIN = ((112.0, 0.0, -92.0), (70.0, 82.0, 120.0), 1.6)      # straight ahead of the turret: centre, inner size, wall
 CANS = ((-360.0, -90.0, -24.0), (200.0, 400.0, 150.0), 2.0)   # open box for cans on the cart's rear shelf
+DROP = 40.0                                      # the rake lets go this far ahead of the can box's middle, closer to the arm
 MAST = (35.0, MIDDLE, 40.0)                      # camera mast: x, y, width
 
 
@@ -72,14 +73,15 @@ def path(x, y, roll=0.0, hand="needle") -> list[dict]:
     go = lambda *p, **k: solve(*p, hand=hand, **k)  # noqa: E731
     pick, above = go(x, y, 4 - DECK, roll=roll), go(x, y, 80 - DECK, roll=roll)
     (tx, ty, tz), (_, _, h), _ = TIN if hand != "rake" else CANS
-    rel = go(tx, ty if hand != "rake" else 0.0, tz + h / 2 + (30 if hand != "rake" else 45))
+    rel = go(tx if hand != "rake" else tx + DROP, ty if hand != "rake" else 0.0, tz + h / 2 + (30 if hand != "rake" else 45))
     high = {"upper": np.radians(-70), "fore": np.radians(135), "wrist": np.radians(25), "roll": 0.0}
     at = lambda q, pose=high: pose | {"turret": q["turret"]}  # noqa: E731
     if hand != "rake":
         return [REST | {"turret": 0.0}, at(above), above, pick, above, at(above), at(rel), rel, at(rel), REST | {"turret": 0.0}]
     over = {"upper": np.radians(-90), "fore": np.radians(90), "wrist": np.radians(90), "roll": 0.0}   # clears deck and box
+    fold = {"upper": np.radians(-75), "fore": np.radians(125), "wrist": np.radians(20), "roll": 0.0}   # close in, to spare the shoulder
     start = over | {"turret": 0.0}
-    return [start, at(above, over), above, pick, above, at(above, over), at(rel, over), rel, at(rel, over), start]
+    return [start, at(above, over), at(above, fold), above, pick, above, at(above, fold), at(above, over), at(rel, over), rel, at(rel, over), start]
 
 
 def field_paths(nx=3, ny=4, step=0.06, roll=0.0, hand="needle"):

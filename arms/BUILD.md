@@ -50,15 +50,16 @@ Together about 619 g, without supports.
 | Part | Count | Size as printed, mm | Plastic, g each | Supports |
 |---|---|---|---|---|
 | hand_base | 1 | 82 x 82 x 28 | 11.2 | camera frame |
-| hand_carriage | 1 | 38 x 82 x 29 | 18.8 | yes |
+| hand_carriage | 1 | 38 x 82 x 29 | 18.7 | yes |
 | pinion | 1 | 22 x 22 x 8 | 1.3 | no |
+| magnet_ring | 1 | 18 x 11 x 4 | 0.4 | no |
 | needle_nose | 1 | 90 x 60 x 25 | 28.8 | yes |
 | needle_cover | 1 | 45 x 60 x 5 | 5.1 | no |
 | needle_crosshead | 1 | 58 x 62 x 10 | 2.2 | rack |
 | needle_holder_l | 1 | 19 x 16 x 6 | 0.4 | no |
 | needle_holder_r | 1 | 19 x 16 x 6 | 0.4 | no |
 
-Together about 68 g, without supports.
+Together about 69 g, without supports.
 
 **Rake hand**
 
@@ -105,6 +106,7 @@ Together about 10 g, without supports.
 4. Bolt the shoulder housing to the rotor, then the rotor to the servo horn, with a long key through the hole in the housing. Put in the shoulder servos last.
 5. Cheeks, cross blocks and tubes. Then the elbow, wrist and roll.
 6. Needle hand: servo and pinion first. Then the nose on its two guide rods, holders and crosshead, and the cover last. Slide it by hand: the tips must stay inside the V. Check that the needles do not touch each other.
+   - **Foot sensor:** glue the 49E into the pocket in the carriage, wires up, and the magnet into `magnet_ring`. Glue the ring onto the head of the left slide screw. Write down the reading at 0, 2, 7 and 14 mm of travel. If 0 and 2 mm look alike, turn the magnet over or use a stronger one.
 7. Springs last, on the mast hole 50 mm above the shoulder axis. Hook them with the arm pointing up, when they are loose. Keep fingers away from the cheeks.
 8. Elastic cord from a mast bolt around the turret ring to a hook on the deck, pulling with about 2 N all the time. A second loop across the wrist, pulling with about 0.15 N*m.
 9. **Swapping hands:** power off, cap on the needles, undo four M3 screws and one servo plug.

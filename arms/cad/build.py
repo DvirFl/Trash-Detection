@@ -36,6 +36,7 @@ NEEDLE = {
     "hand_base": (Z.base, 1, Rot(0, -90, 0), "camera frame"),
     "hand_carriage": (Z.carriage, 1, UP, "yes"),
     "pinion": (Z.pinion, 1, Rot(180, 0, 0), "no"),
+    "magnet_ring": (Z.magnet_ring, 1, Rot(0, 90, 0), "no"),
     "needle_nose": (N.nose, 1, Rot(180, 0, 0), "yes"),
     "needle_cover": (N.cover, 1, Rot(180, 0, 0), "no"),
     "needle_crosshead": (N.crosshead, 1, Rot(180, 0, 0), "rack"),

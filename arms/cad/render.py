@@ -10,7 +10,7 @@ from PIL import Image
 
 from . import assembly as A, field as F
 
-COLOR = {"servo": ".12 .12 .13 1", "tube": ".75 .77 .8 1", "blade_l": ".8 .8 .85 1", "blade_r": ".8 .8 .85 1", "guide": ".8 .8 .85 1", "needle_l": ".1 .1 .1 1", "needle_r": ".1 .1 .1 1", "needle_pin": ".8 .8 .85 1", "needle_cross": ".2 .5 .9 1", "needle_hold": ".2 .7 .3 1", "wires": ".8 .8 .85 1", "camera": ".1 .4 .2 1",
+COLOR = {"servo": ".12 .12 .13 1", "tube": ".75 .77 .8 1", "blade_l": ".8 .8 .85 1", "blade_r": ".8 .8 .85 1", "guide": ".8 .8 .85 1", "needle_l": ".1 .1 .1 1", "needle_r": ".1 .1 .1 1", "needle_pin": ".8 .8 .85 1", "needle_cross": ".2 .5 .9 1", "needle_hold": ".2 .7 .3 1", "wires": ".8 .8 .85 1", "camera": ".1 .4 .2 1", "magnet": ".2 .5 .9 1",
          "cart": ".80 .66 .45 1", "can_": ".35 .5 .7 1",
          "slide_s": ".8 .8 .85 1", "butt": ".35 .5 .7 1"}
 

@@ -54,6 +54,19 @@ def test_needles_slide_without_touching_the_nose_or_each_other(back):
     assert shared(move[0], gear) < 0.5 and shared(move[3], move[4]) < 0.05
 
 
+@pytest.mark.parametrize("pushed", [0, 5, z.FLOAT])
+def test_foot_sensor_slides_clear_of_its_magnet(pushed):
+    slide = Pos(-pushed, 0, 0) * (z.carriage() + n.nose() + n.cover())
+    assert shared(slide, z.magnet_ring()) + shared(slide, z.slide_screws()) < 0.5
+    gap = z.magnet().bounding_box().min.X - (Pos(-pushed, 0, 0) * z.sensor()).bounding_box().max.X
+    assert gap == pytest.approx(0.9 + pushed)
+
+
+def test_open_tweezer_clears_the_magnet():
+    d = z.TRAVEL[1] - z.TRAVEL[0]
+    assert shared(Pos(0, d, 0) * z.jaw(), z.magnet_ring()) < 0.1
+
+
 def test_needle_tips_stay_inside_the_guide():
     assert max(n.needle(k).bounding_box().max.X for k in (1, -1)) < n.GUIDE - 0.9
     assert max(n.needle(k, n.STROKE / n.CO).bounding_box().max.X for k in (1, -1)) < n.FACE - 1.5

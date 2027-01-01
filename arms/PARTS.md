@@ -28,6 +28,8 @@ Servos: turret 1, shoulder 2, elbow 2, wrist 1, roll 1, and one in each hand. Ea
 | Steel rod, 3 mm | 2 x 82 mm | ₪10, guess |
 | Spring steel wire, 1.6 mm, for the rake | 0.6 m | ₪10, guess |
 | Elastic cord, 3 mm | 1 m | ₪5, guess |
+| Analogue Hall sensor 49E ([SS49E](https://uk.farnell.com/honeywell/ss49e/sensor-hall-effect-linear/dp/1225624) or similar) and a 5 x 2 mm magnet | 1 each | ₪15, guess |
+| Microcontroller board with an analogue input, for the sensor | 1 | ₪25, guess |
 | Emergency stop button and 10 A fuse, in the 12 V line | 1 | ₪40, guess |
 | Screws, nuts and heat-set inserts, below | | ₪100, guess |
 
