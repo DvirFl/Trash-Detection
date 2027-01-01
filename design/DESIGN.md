@@ -41,7 +41,7 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | Container | bag-lined rear bin, goal 30 L inside (arms v1.2 draft); 2.2 L butt tin | **shape being redone**: the 33 L version hits the steering rear wheels |
 | Battery | about 450 Wh LiFePO4 for four arms, 270 Wh for two | fit in the body unchecked |
 | Cameras | one on the mast, one per arm | rear arms need one too |
-| Detector | 11 types, CPU-trained | finds 29% of litter in real photos: **the weakest part of the system** |
+| Detector | 11 types, CPU-trained | on real photos among plants, soil and stones it misses 70% of trash, and 30 of 100 detections are not on labelled trash: **the weakest part of the system** |
 | Communication | rovers claim 10 m ground blocks over LoRa; marker at the drop point as shared reference; each works alone without a link | simulated, no radio hardware tested |
 
 ## Decisions
@@ -116,5 +116,6 @@ Early timing model only (no missed grasps, no arms blocking each other, 3 layout
 - **Energy:** estimated 52 W for two arms and 104 W for four at 70% busy, plus an assumed 25 W for everything else. 2 h needs 215 or 360 Wh, or 270 and 450 Wh when only 80% of the battery is used.
 - **Arms on one side** can clash above the main bin, so they take turns there.
 - **Odometry drift** between visits to the drop point: D8 depends on it and nobody has measured it. To be logged in the first drive tests.
+- **Lane width:** the planner prefers 1.6 m, but assumes perfect sight. What the detector can see at the lane edge is being measured.
 - GPU training of the detector, which needs Dvir's Colab run.
 - Crushed cans, soft bags and wet litter: the simulation treats every item as rigid.
