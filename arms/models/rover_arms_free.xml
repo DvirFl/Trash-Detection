@@ -63,7 +63,7 @@
         <joint name="fl_turret" type="hinge" axis="0 0 1" range="-0.610865 3.92699" damping="0.15" armature="0.01" frictionloss="0.05"/>
         <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
         <geom class="arm" type="box" size="0.0225 0.035 0.0325" pos="0 0 0.0525" euler="0 0 0" rgba=".15 .16 .18 1"/>
-        <site name="fl_spring_a" pos="0 0 0.125" size="0.004"/>
+        <site name="fl_spring_a" pos="-0.0112476 0 0.123719" size="0.004"/>
         <body name="fl_upper" pos="0 0 0.075" >
           <inertial pos="0.17625 0 0" mass="0.355" diaginertia="0.000110198 0.00301842 0.00305614"/>
           <joint name="fl_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
@@ -123,7 +123,7 @@
         <joint name="fr_turret" type="hinge" axis="0 0 1" range="-3.92699 0.610865" damping="0.15" armature="0.01" frictionloss="0.05"/>
         <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
         <geom class="arm" type="box" size="0.0225 0.035 0.0325" pos="0 0 0.0525" euler="0 0 0" rgba=".15 .16 .18 1"/>
-        <site name="fr_spring_a" pos="0 0 0.125" size="0.004"/>
+        <site name="fr_spring_a" pos="-0.0112476 0 0.123719" size="0.004"/>
         <body name="fr_upper" pos="0 0 0.075" >
           <inertial pos="0.17625 0 0" mass="0.355" diaginertia="0.000110198 0.00301842 0.00305614"/>
           <joint name="fr_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
@@ -183,7 +183,7 @@
         <joint name="rl_turret" type="hinge" axis="0 0 1" range="-0.610865 3.92699" damping="0.15" armature="0.01" frictionloss="0.05"/>
         <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
         <geom class="arm" type="box" size="0.0225 0.035 0.0325" pos="0 0 0.0525" euler="0 0 0" rgba=".15 .16 .18 1"/>
-        <site name="rl_spring_a" pos="0 0 0.125" size="0.004"/>
+        <site name="rl_spring_a" pos="-0.0112476 0 0.123719" size="0.004"/>
         <body name="rl_upper" pos="0 0 0.075" >
           <inertial pos="0.17625 0 0" mass="0.355" diaginertia="0.000110198 0.00301842 0.00305614"/>
           <joint name="rl_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
@@ -248,7 +248,7 @@
         <joint name="rr_turret" type="hinge" axis="0 0 1" range="-3.92699 0.610865" damping="0.15" armature="0.01" frictionloss="0.05"/>
         <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
         <geom class="arm" type="box" size="0.0225 0.035 0.0325" pos="0 0 0.0525" euler="0 0 0" rgba=".15 .16 .18 1"/>
-        <site name="rr_spring_a" pos="0 0 0.125" size="0.004"/>
+        <site name="rr_spring_a" pos="-0.0112476 0 0.123719" size="0.004"/>
         <body name="rr_upper" pos="0 0 0.075" >
           <inertial pos="0.17625 0 0" mass="0.355" diaginertia="0.000110198 0.00301842 0.00305614"/>
           <joint name="rr_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>

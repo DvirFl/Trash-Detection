@@ -79,9 +79,9 @@ def gripper_xml(g: Gripper, pos, ind: str, attr="", free=False) -> str:
 
 
 def arm_xml(a: Arm, tool: Gripper | None) -> str:
-    post, grip, _ = a.balance
+    post, grip, _, tilt = a.balance
     n = a.name
-    inner = [(f"{n}_turret", f'<site name="{n}_spring_a" pos="0 0 {a.h_shoulder + post:.6g}" size="0.004"/>'),
+    inner = [(f"{n}_turret", f'<site name="{n}_spring_a" pos="{-post * sin(tilt):.6g} 0 {a.h_shoulder + post * cos(tilt):.6g}" size="0.004"/>'),
              (f"{n}_upper", f'<site name="{n}_spring_b" pos="{grip} 0 0" size="0.004"/>'
                             f'<site name="{n}_elbow_a" pos="{a.upper + a.elbow_balance[0]:.6g} 0 0" size="0.004"/>'),
              (f"{n}_fore", f'<site name="{n}_elbow_b" pos="{a.elbow_balance[1]} 0 0" size="0.004"/>'),

@@ -21,10 +21,12 @@ Default work areas are `design.AREAS`: front arms take the inner lanes (\|y\| 0.
 
 | Load in the tines | Shoulder | Elbow | Wrist |
 |---|---|---|---|
-| 0.3 kg | 78% | 54% | 41% |
-| 0.5 kg | 98% | 75% | 57% |
+| 0.3 kg | 50% | 54% | 41% |
+| 0.5 kg | 75% | 75% | 57% |
 
-Ratings are assumed to be a third of stall. A [data sheet for the 7.4 V STS3215](https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf), a poor translation, suggests about a quarter. In that case a full 0.5 L bottle overloads the shoulder by about 30%, so bench-test it: hold 0.5 kg at the worst pose and log servo temperature. That servo cuts out above 70 C.
+The post of the shoulder spring leans back 13 deg, which cut the shoulder from 98% to 75%.
+
+Ratings are assumed to be a third of stall. A [data sheet for the 7.4 V STS3215](https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf), a poor translation, suggests about a quarter. In that case a full 0.5 L bottle takes the shoulder and elbow to about 100%, so bench-test it: hold 0.5 kg at the worst pose and log servo temperature. That servo cuts out above 70 C.
 
 ## Grippers
 
@@ -81,11 +83,11 @@ The front tin keeps front arms with a tweezer clear of the rear arms. One bag li
 
 | Container | Volume | Tips at, with 5 kg of garbage | Verdict |
 |---|---|---|---|
-| Top and keel (chosen) | 33 L | 37 deg | keeps the release point; bottom is 13 cm above the ground |
+| Top and keel (modelled, clashes with the rear wheels) | 33 L | 37 deg | keeps the release point; bottom is 13 cm above the ground |
 | Plain box above the rear wheels | 30 L | not compared at 5 kg | 11 cm taller, so front arms can't reach over its middle |
 | Trailer | 60 L or more | hardly affects the rover | front arms can't reach it; reversing and curbs get harder. Worth it only if 33 L is too small |
 
-The keel needs checking against the real rear wheels: they steer and swing, and that is not modelled.
+**This container does not fit and will change.** A sweep of JPL's rear wheel, bracket and rocker meshes over +-66 deg of steering and +-28.6 deg of rocker travel hits the keel, and the top at full travel. What is left of this outline is about 25 L. A simple shape is being worked out; until then, use the main bin only for arm tests.
 
 **Dog poop, reserved only:** `design.WASTE_BIN` keeps room for a sealed 3.2 L bin behind the main bin, and `WASTE_GRIPPER` sets the limits for a scoop or bagging gripper. It uses the same coupling, docks on its own bin instead of the clean rack, and is for the rear arms only.
 
@@ -105,9 +107,9 @@ The keel needs checking against the real rear wheels: they steer and swing, and 
 | With 25 W for computer, cameras and driving (assumed) | 77 W | 129 W |
 | Battery for 2 h, 80% depth, 90% conversion | 215 Wh | 360 Wh |
 
-- The four-arm figure fits a 12.8 V 30 Ah LiFePO4 battery: 384 Wh, [5.1 kg, 196 x 166 x 175 mm](https://canbat.com/product/12v-30ah-lithium-battery/), 30 A continuous. Whether it fits inside the body is not checked.
+- The four-arm figure fits a 12.8 V 30 Ah LiFePO4 battery: 384 Wh, [5.1 kg, 196 x 166 x 175 mm](https://canbat.com/product/12v-30ah-lithium-battery/), 30 A continuous. At 175 mm it is too tall for the body, which is about 141 mm high outside.
 - Current comes from torque, plus 0.15 A for each of six moving servos per arm, taken from the 7.4 V data sheet. The stall current of the large servo is assumed. Measure it on one arm first.
-- Folding the arms and adding elbow springs cut the average for one moving arm from 6 to 9 A to 3 to 4.5 A. Peaks reach 18 A for one arm.
+- The table predates the leaning shoulder spring. That spring adds about 1.5 A with four arms present, so expect roughly 410 Wh for four arms. In the trials, with one arm moving, all arms together drew 4.3 to 5.8 A on average, with peaks of 18 A.
 
 ## Moving the arms
 
@@ -121,7 +123,7 @@ The keel needs checking against the real rear wheels: they steer and swing, and 
 - Tipping, with the 5.1 kg battery and 5 kg of garbage: 37 deg with arms folded, 33 deg with the rear arms far out and 0.5 kg in each hand.
 - Braking on a 10 deg slope, same load: the worst case tips at 5.6 m/s2. Stopping from 0.25 m/s within 0.1 s is 2.5 m/s2.
 
-**Changed from v1.1:** 33 L main bin, elbow springs, folded parking poses, `ASIDE` is now a full pose. **From v1.0:** the elbow has two servos, because a full bottle above the main bin loaded it to 177% of its rating.
+**Changed from v1.1:** 33 L main bin, elbow springs, a leaning shoulder spring, folded parking poses, `ASIDE` is now a full pose. **From v1.0:** the elbow has two servos, because a full bottle above the main bin loaded it to 177% of its rating.
 
 ## Not proven yet
 

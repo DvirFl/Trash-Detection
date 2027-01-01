@@ -31,7 +31,7 @@ class Arm:
     upper: float
     fore: float
     side: int                # +1 left, -1 right
-    balance: tuple           # shoulder spring: (post height, arm attachment, peak N*m)
+    balance: tuple           # shoulder spring: (post length, arm attachment, peak N*m, backward tilt of the post)
     elbow_balance: tuple     # elbow spring: (bracket ahead of the elbow, forearm attachment, peak N*m at 90 deg)
     swaps: bool              # can reach the tool rack
     links: tuple = field(default_factory=tuple)
@@ -43,12 +43,12 @@ class Arm:
 
 SIZES = {  # shoulder height, upper, fore, (elbow width, tube radius), servos, link masses, spring, roll range
     "long": (0.075, 0.32, 0.30, (0.05, 0.0125), (STS3250, STS3250.paired(), STS3250.paired(), STS3215),
-             (0.25, 0.355, 0.13, 0.08), 4.0, 1.0),
+             (0.25, 0.355, 0.13, 0.08), 4.0, 13, 1.0),
 }
 
 
 def arm(n: str, size: str, xy: tuple, swaps: bool) -> Arm:
-    h, up, fo, (w, r), sv, kg, spring, elbow = SIZES[size]
+    h, up, fo, (w, r), sv, kg, spring, tilt, elbow = SIZES[size]
     side = 1 if xy[1] > 0 else -1
     links = (
         Link(f"{n}_turret", "base_link", (0, 0, 0), kg[0], (
@@ -73,7 +73,7 @@ def arm(n: str, size: str, xy: tuple, swaps: bool) -> Arm:
             Geom("box", (0.023, 0.042, 0.042), (CAM[0] - 0.0125, 0, CAM[2] + 0.003), color="servo")),
             axis=(1, 0, 0), range=(rad(-150), rad(150)), servo=STS3215),
     )
-    return Arm(n, size, (*xy, DECK_Z), h, up, fo, side, (0.05, 0.10, spring), (0.05, 0.06, elbow), swaps, links)
+    return Arm(n, size, (*xy, DECK_Z), h, up, fo, side, (0.05, 0.10, spring, rad(tilt)), (0.05, 0.06, elbow), swaps, links)
 
 
 ARMS = (
