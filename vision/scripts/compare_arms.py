@@ -17,9 +17,10 @@ from rover_vision.crew import Crew, Item, Motion, _sampled, best_stop
 from rover_vision.garbage_map import to_base
 from rover_vision.plan import FOOTPRINT, lanes
 
-ARMS = os.environ.get("ROVER_ARMS_DIR", "/mnt/project-files/arms-v1.1")
+ARMS = os.environ.get("ROVER_ARMS_DIR", str(Path(__file__).resolve().parents[2] / "arms"))
 T, G = "tweezer", "tines"                          # tines also take the flat items, as in garbage_sim
 MIXES = {"butts": 0.0, "street": 0.21, "general": 0.5}        # share of items that need the tines
+SIGHT = 0.95                                       # m ahead. Further off a butt is under 35 px long, and the detector misses more
 CHANGE = 14.0                                      # s per gripper change, measured in garbage_sim
 NAMES = ("fl", "fr", "rl", "rr")
 CREWS = {                                          # gripper per arm at the start, changes allowed
@@ -102,7 +103,7 @@ def clear(crew_name, mix, density, seed, width=4.0, length=6.0, groups=0, spacin
     def look(p):
         for i in list(left.values()):
             x, y = to_base(p, np.array([i.x, i.y]))
-            if 0.3 < x < 1.5 and abs(y) < 0.2 + 0.55 * x:
+            if 0.35 < x < SIGHT and abs(y) < 0.28 + 0.41 * x:      # the mast camera's view
                 known[i.id] = i
 
     def move(q):
@@ -154,7 +155,7 @@ def main():
     p.add_argument("--crews", nargs="+", default=list(CREWS))
     p.add_argument("--mixes", nargs="+", default=["general", "butts"])
     p.add_argument("--densities", type=float, nargs="+", default=[1, 5, 15], help="items per m2")
-    p.add_argument("--spacings", type=float, nargs="+", default=[1.1], help="m between search lanes")
+    p.add_argument("--spacings", type=float, nargs="+", default=[1.2], help="m between search lanes")
     p.add_argument("--lonely", type=float, nargs="+", default=[0.5])
     p.add_argument("--seeds", type=int, default=4)
     p.add_argument("--first-seed", type=int, default=0, help="tune on other layouts than the ones you report")
@@ -168,7 +169,10 @@ def main():
     jobs = [dict(crew_name=c, mix=m, density=d, spacing=g, lonely=w, seed=s, width=a.width, length=a.length, groups=a.groups,
                  curbs=a.curbs) for m, d, c, g, w in cases for s in range(a.first_seed, a.first_seed + a.seeds)]
     with ProcessPoolExecutor() as pool:
-        rows = list(pool.map(_call, jobs))
+        rows = []
+        for r in pool.map(_call, jobs):
+            rows.append(r)
+            print(f"{len(rows)}/{len(jobs)}", end="\r", file=sys.stderr, flush=True)
     if a.out:
         with a.out.open("w", newline="") as f:
             w = csv.DictWriter(f, rows[0])

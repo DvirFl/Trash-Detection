@@ -16,6 +16,7 @@ camera -> detect -> localize -> garbage_map -> mission -> drive command
 | `taxonomy.py` | TACO names -> the 11 types |
 | `garbage_map.py` | fuses sightings, forgets ghosts, remembers failed grasps |
 | `terrain.py` | blocks steps, curbs and posts from depth |
+| `crew.py` | where to stop so that every arm has work, and which arm takes what |
 | `plan.py` | arm reach areas, best place to stop, coverage lanes, A*, docking, 0.45 m turning radius, wheel-footprint safety check |
 | `mission.py` | search, approach, look (5 stopped frames), grasp |
 | `fleet.py` | shares locations and claims between rovers; accepts drone reports in GPS coordinates |
@@ -35,8 +36,23 @@ Flat sidewalk needs only the mast camera. Buy the D405 when cracks are next.
 
 ## Results
 
+**Trash against nature** (`scripts/tradeoff.py`): 278 real photos with 910 items on vegetation, sand, soil or stones, and 210 photos of
+nature without trash, all kept out of training. Target: at most 5 wrong grabs in 100.
+
+| Confidence limit | Trash missed in one photo | Detections not on labelled trash | The same, with the nature photos |
+|---|---|---|---|
+| 0.1 | 50 % | 46 of 100 | 55 of 100 |
+| 0.2 | 70 % | 30 of 100 | 36 of 100 |
+| 0.3 | 87 % | 26 of 100 | 33 of 100 |
+
+Typical mistakes: torn dry leaves and bark taken for butts, shells and round stones taken for bottles.
+
+**Distance:** butts are found as well at 45 px as at 55 px long. At 35 px (about 1 m ahead) 49 % instead of 54 % are found, at 28 px
+(1.3 m ahead) 35 %. So search lanes should be at most 1.3 m apart.
+
 Type detector (`models/litter.onnx`) on 349 real photos it never saw, at confidence 0.2. **Not usable for choosing
-grippers yet.** It had 5 passes on a CPU; `train_colab.ipynb` runs 140 on a GPU with all TACO photos.
+grippers yet.** It had 5 passes on a CPU; `train_colab.ipynb` trains a larger model for up to 4 hours on a GPU, with all TACO photos
+and 1,590 photos of nature.
 
 | | Found | Found with the right type | Detections of this type that are right |
 |---|---|---|---|
@@ -47,7 +63,7 @@ grippers yet.** It had 5 passes on a CPU; `train_colab.ipynb` runs 140 on a GPU 
 | Wrapper (258) | 31 % | 27 % | 24 % |
 
 Most mistakes call a can, bottle or carton a wrapper. Length, width and height do not depend on the type, so the arms
-can fall back on size. On the same photos, the older butt-only model (`models/butts.onnx`) finds 60 % of butts, but only
+can fall back on size. On the same photos, an older butt-only model (no longer in the repository) finds 60 % of butts, but only
 21 % of its butt detections are right: learning other litter halved the false alarms.
 
 In 20 mixed frames from `garbage_sim` (simple solid shapes, confidence 0.1), size and position hold up although the
@@ -85,7 +101,8 @@ python scripts/run_sim.py --seeds 0 1 --butts 20 --other 6 --arms 2       # perf
 python scripts/run_sim.py --model models/litter.onnx --length 2.5 --butts 5
 ```
 
-Training: open `train_colab.ipynb` in Colab and upload `vision.zip`. The same steps run locally:
+Training: [open the notebook in Colab](https://colab.research.google.com/github/DvirFl/Trash-Detection/blob/vision-navigation/vision/train_colab.ipynb),
+choose a GPU and run all cells. The same steps run locally:
 `download_data.py`, `prepare_data.py`, `train.py`, `mine_negatives.py`, `evaluate.py`.
 
 ## Before the first field test
@@ -100,6 +117,8 @@ Later: outlines for bent butts, sidewalk/road/grass recognition, more litter cla
 ## Data and licences
 
 - TACO photos and labels: Creative Commons (each photo's record) or ODbL (OpenLitterMap). One bad label is listed in `data/bad_labels.txt`.
+- Nature photos: Open Images V7, CC BY 2.0. Author and page of each are in `data/nature_photos.json`.
+- Dog poop, later: [ScatSpotter](https://arxiv.org/abs/2412.16473), about 9,300 phone photos with 6,600 outlines, CC BY 4.0, mostly one city. Not in the training yet.
 - The public "CigWasteNet" set is described as real photos, but its 2,000 images are the same as a public synthetic set
   (github.com/pavolmarak/mask_rcnn_cig_butts). Only the butt-only model saw some of them.
 - Ultralytics YOLO is AGPL-3.0. Fine for this open project; a closed product needs their paid licence or another model. Only `train.py` imports it.
