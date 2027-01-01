@@ -1,4 +1,10 @@
-# Rover arms (v1.3, candidate for round 2)
+# Rover arms (v1.3)
+
+**Start with [ARM_CHOICE.md](ARM_CHOICE.md):** for butts on pavement, a rail with a suction nozzle is now recommended over this arm.
+
+**No JPL rover needed:** the arm bolts to any flat plate with four M4 screws (72 mm square) and a 57 x 37 mm slot. `cad/`, [BUILD.md](BUILD.md), [PARTS.md](PARTS.md) and [BENCH_TEST.md](BENCH_TEST.md) do not depend on a rover.
+
+**For the JPL rover only:** the arm positions, rack, bins, camera mast and work areas in `rover_arms/design.py`, the models in `models/`, `scripts/curb_climb.py`, and the sections Bins, Power, Curbs and Other limits below.
 
 Four equal arms with swappable grippers for the JPL Open Source Rover (OSR), for general garbage. Every dimension is in `rover_arms/design.py` and `rover_arms/grippers.py`; the models are generated from them.
 

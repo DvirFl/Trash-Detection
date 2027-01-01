@@ -105,7 +105,9 @@ def poses(q: dict, opening=Z.TRAVEL[0], squash=0.0) -> dict:
 
 class Clash:
     """Exact mesh collision between links."""
-    TOUCHING = {("slide", "pinion"), ("roll", "slide")}          # bolted to each other or sliding on each other
+    # Bolted together, sliding on each other, or gears: these meshes are coarser than the 0.06 mm tooth play, so
+    # tests/test_cad.py checks the teeth with exact solids instead.
+    TOUCHING = {("slide", "pinion"), ("roll", "slide"), ("jaw_a", "pinion"), ("jaw_b", "pinion")}
     BOLTED = {("board", "blade_l"), ("board", "blade_r"),            # the tips may touch the ground: the slide gives way
               ("servo_turret", "turret_rotor"), ("servo_wrist", "wrist_yoke"), ("servo_wrist", "wrist_puck"), ("servo_roll", "tweezer_base"),
               *((f"servo_{j}_{i}", f"cheek_{c}") for j, a in (("shoulder", 0), ("elbow", 2)) for i in (0, 1) for c in (a, a + 1))}

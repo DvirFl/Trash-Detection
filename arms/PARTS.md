@@ -2,15 +2,15 @@
 
 For the first field test. Prices were read on 1 January 2027. "Guess" means that no price was looked up.
 
-**Order the servos first.** They come from abroad and decide when the arm can be built.
+**On hold: do not order yet.** [ARM_CHOICE.md](ARM_CHOICE.md) recommends a simpler tool for butts. If we do build this arm, order the servos first, because they come from abroad.
 
 ## Order from abroad
 
 | Part | Count | Price each | Seller | Ships to Israel |
 |---|---|---|---|---|
-| STS3250 servo, 12 V (shoulder) | 2 | $75 | [Babsco](https://shop.babsco.com/products/feetech-sts3250-50kg-heavy-duty-double-shaft-smart-servo-12v), in stock | Yes, on request: email them for a quote |
+| STS3250 servo, 12 V (turret, shoulder x2) | 3 | $75 | [Babsco](https://shop.babsco.com/products/feetech-sts3250-50kg-heavy-duty-double-shaft-smart-servo-12v), in stock | Yes, on request: email them for a quote |
 | same, other sellers | | $88 to $97 | [AiFitLab](https://aifitlab.com/products/feetech-sts3250-servo-motor) | Not confirmed |
-| ST3215 servo, **12 V, 30 kg.cm** (turret, elbow x2, wrist, roll, tweezer) | 6 | up to $22 | [Waveshare](https://www.waveshare.com/st3215-servo.htm) | [Yes](https://waveshare.com/shipping) |
+| ST3215 servo, **12 V, 30 kg.cm** (elbow x2, wrist, roll, tweezer) | 5 | up to $22 | [Waveshare](https://www.waveshare.com/st3215-servo.htm) | [Yes](https://waveshare.com/shipping) |
 | Bus servo adapter (A) | 1 | $5 | [Waveshare](https://waveshare.com/bus-servo-adapter-a.htm) | Yes |
 | Bearing 6810-2RS, 50 x 65 x 7 mm | 2 | $10, guess | [AliExpress](https://www.aliexpress.us/item/3256808950352455.html) or a local bearing shop | Check at checkout |
 | Extension spring, wire 0.8, outside 8, body 40 mm (about 0.22 N/mm) | 2 | $2, guess | AliExpress or a local spring shop | Check |
@@ -57,10 +57,11 @@ Insert holes differ by brand. Change `M3_INSERT` and `M4_INSERT` in `cad/common.
 
 | | |
 |---|---|
-| Servos and adapter | about $290 |
+| Servos and adapter | about $340 |
 | Everything else | about $190, mostly guesses |
-| Shipping and 18% VAT | about $100 to $140, guess |
-| **One arm** | **about $600** |
+| Shipping and 18% VAT | about $110 to $150, guess |
+| **One arm** | **about $660** |
 
 - Orders above $75 pay VAT, and [up to $500 there is no customs duty](https://www.vtaxlaw.co.il/en/insights/tax-regulation-news/personal-import-vat-exemption). The two servo orders are each below $500.
-- **Saving:** only the shoulder needs the strong STS3250. The full design has five per arm, for 0.5 kg items. The smaller servos have the same outline, so the elbow and turret can be upgraded later without new parts. With five strong ones the arm costs about $190 more with VAT.
+- **Saving:** the full design has five STS3250 per arm, for 0.5 kg items. For butts, the elbow can use the smaller servo. It has the same outline, so it can be upgraded later without new parts, for about $125 with VAT.
+- The turret keeps the strong servo for its smaller play, not for its torque: turret play moves the tip sideways.
