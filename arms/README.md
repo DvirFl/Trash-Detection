@@ -88,6 +88,6 @@ The lip makes end grips on flat ground weaker (6/9, was 9/9), so grip across the
 | Feetech/Waveshare ST3215, 12 V, 30 kg.cm | 8 | $16.99-21.99 | picker turret, elbow, wrist, roll, jaw; grabber wrist, roll, jaw |
 | Feetech STS3250, 12 V, 50 kg.cm | 5 | EUR 67.18 ex VAT | picker shoulder; grabber turret, shoulder x2, elbow |
 | Serial bus servo driver, separate 12 V 15 A supply | 1 each | not priced | keeps arm current off the OSR's 12 V rail |
-| 22-25 mm aluminium tube, 0.8 mm spring steel, silicone sheet, extension springs | | not priced | links, blades, pads, shoulders |
+| 22-25 mm aluminium tube, 0.9 mm spring steel, silicone sheet, extension springs | | not priced | links, blades, pads, shoulders |
 
 Sources: [OSR](https://github.com/nasa-jpl/open-source-rover), [OSR URDF](https://github.com/nasa-jpl/osr-rover-code), [ST3215](https://docs.waveshare.com/ST3215_Servo), [ST3215 price](https://www.waveshare.com/st3215-servo.htm), [STS3250](https://www.welectron.com/Feetech-STS3250-Serial-Bus-Servo-12-V-50-kgcm).
