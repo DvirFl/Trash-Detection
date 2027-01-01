@@ -1,7 +1,7 @@
 """Write MJCF: arms, grippers, rack and bins on a fixed body or a simplified rolling rover."""
 from math import cos, pi, sin
 
-from .design import (ARMS, BASE_Z, BINS, BY_NAME, CAM, CAM_TILT, DECK_Z, FACE_X, GRIPPERS, MAST, RACK_Z, SLOTS,
+from .design import (ARMS, BASE_Z, BINS, BY_NAME, CAM, CAM_TILT, DECK_Z, FACE_X, GRIPPERS, KEEL, MAST, RACK_Z, SLOTS,
                      START, Arm)
 from .grippers import Gripper
 from .parts import Geom, Link
@@ -82,7 +82,9 @@ def arm_xml(a: Arm, tool: Gripper | None) -> str:
     post, grip, _ = a.balance
     n = a.name
     inner = [(f"{n}_turret", f'<site name="{n}_spring_a" pos="0 0 {a.h_shoulder + post:.6g}" size="0.004"/>'),
-             (f"{n}_upper", f'<site name="{n}_spring_b" pos="{grip} 0 0" size="0.004"/>'),
+             (f"{n}_upper", f'<site name="{n}_spring_b" pos="{grip} 0 0" size="0.004"/>'
+                            f'<site name="{n}_elbow_a" pos="{a.upper + a.elbow_balance[0]:.6g} 0 0" size="0.004"/>'),
+             (f"{n}_fore", f'<site name="{n}_elbow_b" pos="{a.elbow_balance[1]} 0 0" size="0.004"/>'),
              (f"{n}_roll", f'<camera name="{n}_cam" pos="{_v(CAM)}" '
                            f'xyaxes="0 -1 0 {sin(CAM_TILT):.6g} 0 {cos(CAM_TILT):.6g}" fovy="58"/>'),
              (f"{n}_roll", f'<site name="{n}_face" pos="{FACE_X} 0 0" size="0.003"/>')]
@@ -107,6 +109,9 @@ def deck_xml() -> str:
         out += [f'<geom class="arm" name="{name}_{k}" type="box" pos="{_v((x + p[0], y + p[1], z + p[2]))}" '
                 f'size="{_v(d / 2 for d in s)}" mass="{mass / 5}" rgba="{RGBA["bin"]}" solref="0.005 1" priority="1"/>'
                 for k, (p, s) in enumerate(walls)]
+    (c, size, mass) = KEEL
+    out.append(f'<geom class="arm" name="main_bin_keel" type="box" pos="{_v(c)}" size="{_v(d / 2 for d in size)}" '
+               f'mass="{mass}" rgba="{RGBA["bin"]}"/>')
     x, y, z = MAST
     out += [f'<geom class="arm" name="mast" type="capsule" size=".013" fromto="{x} {y} {DECK_Z} {x} {y} {z}" mass=".15"/>',
             f'<geom class="arm" name="mast_head" type="box" size=".02 .05 .02" pos="{x - .022} {y} {z}" mass=".15"/>',
@@ -187,7 +192,10 @@ def build(base: str = "fixed", loadout: dict | None = None, swappable: bool = Fa
     nl = "\n"
     springs = nl.join(
         f'    <spatial name="{a.name}_spring" stiffness="{a.balance[2] / (a.balance[0] * a.balance[1]):.6g}" '
-        f'springlength="0" width="0.003"><site site="{a.name}_spring_a"/><site site="{a.name}_spring_b"/></spatial>'
+        f'springlength="0" width="0.003"><site site="{a.name}_spring_a"/><site site="{a.name}_spring_b"/></spatial>\n'
+        f'    <spatial name="{a.name}_elbow_spring" '
+        f'stiffness="{a.elbow_balance[2] / (a.elbow_balance[0] * a.elbow_balance[1]):.6g}" springlength="0" '
+        f'width="0.003"><site site="{a.name}_elbow_a"/><site site="{a.name}_elbow_b"/></spatial>'
         for a in ARMS)
     return f'''<mujoco model="osr_litter_rover">
   <compiler angle="radian" autolimits="true"/>

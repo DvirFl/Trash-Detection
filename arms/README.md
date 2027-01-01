@@ -1,21 +1,30 @@
-# Rover arms (v1.0 draft)
+# Rover arms (v1.2 draft)
 
-Four arms with swappable grippers for the JPL Open Source Rover (OSR). Every dimension is in `rover_arms/design.py` and `rover_arms/grippers.py`; the models are generated from them.
+Four equal arms with swappable grippers for the JPL Open Source Rover (OSR), for general garbage. Every dimension is in `rover_arms/design.py` and `rover_arms/grippers.py`; the models are generated from them.
 
 ![Front left and front right views](preview.png)
 
 ## Arms
 
-| | `fl`, `fr` (front) | `rl`, `rr` (rear) |
-|---|---|---|
-| Links (upper, fore) | 320, 300 mm | 240, 240 mm |
-| Modelled mass, no gripper | 0.87 kg | 0.68 kg |
-| Swaps grippers | yes | no, tweezer only |
-| Picks from, x and \|y\| in `base_link` | 0.40 to 0.60, 0.06 to 0.40 m | -0.30 to -0.10, 0.32 to 0.45 m |
+| | Each of `fl`, `fr`, `rl`, `rr` |
+|---|---|
+| Links (upper, fore) | 320, 300 mm |
+| Modelled mass | 0.94 kg, plus 0.13 kg (tweezer) or 0.20 kg (tines) |
+| Ground reach from its turret, tool straight down | 0.14 to 0.57 m (tweezer), 0.59 m (tines) |
+| Ground reach, tool tilted 30 deg from vertical | 0.64 m (tweezer), 0.70 m (tines) |
 
-One front arm at a time can also work the centre strip (\|y\| < 0.06).
+Default work areas are `design.AREAS`: front arms take the inner lanes (\|y\| 0.06 to 0.40 m), rear arms the outer lanes beside the rover (\|y\| 0.40 to 0.60 m, x -0.30 to 0). Together they cover a strip 1.2 m wide. The true reach is larger, so plan with `ik` and `analysis`, not with these boxes.
 
-**Build the front pair first.** The rear pair adds little or nothing (see Collection rate).
+**Two or four arms is open.** The simulation thread is comparing them with the rover positioned to share the work. The v1.0 result, that the rear pair adds little, came from short rear arms, narrow strips and no such positioning.
+
+**Worst holding load from pick to release**, in the default areas, as a share of rated torque:
+
+| Load in the tines | Shoulder | Elbow | Wrist |
+|---|---|---|---|
+| 0.3 kg | 78% | 54% | 41% |
+| 0.5 kg | 98% | 75% | 57% |
+
+Ratings are assumed to be a third of stall. A [data sheet for the 7.4 V STS3215](https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf), a poor translation, suggests about a quarter. In that case a full 0.5 L bottle overloads the shoulder by about 30%, so bench-test it: hold 0.5 kg at the worst pose and log servo temperature. That servo cuts out above 70 C.
 
 ## Grippers
 
@@ -30,7 +39,7 @@ One front arm at a time can also work the centre strip (\|y\| < 0.06).
 
 **Coupling:** push in, then twist 45 deg with the arm's own roll joint, so the swap needs no extra motor. Spring pins carry 12 V and the servo bus. Each gripper has its own servo, whose bus ID tells the rover what is fitted. A swap takes about 13 s, of which 1.8 s is an assumed latch time, so collect one type of garbage before swapping.
 
-**Rack:** two grippers on the deck, plus one empty slot per front arm for the tweezer it puts down.
+**Rack:** three slots per side: spare tines for the front arm, a spare tweezer for the rear arm, and one empty slot. The rear arms use the two outer slots only, because the mast is in the way of the inner one. While one arm swaps, the other arm on that side waits in its `ASIDE` pose.
 
 ## Needles against tweezers for dry butts
 
@@ -60,67 +69,59 @@ The two measures differ. The needle numbers are an upper limit: they assume that
 4. Tip wear after hitting concrete.
 5. The same for slightly damp butts.
 
-## Collection rate
+## Bins
 
-Physics runs by the simulation thread (`../sim/README.md`): about 9 items per m2 on a 0.8 m strip, 8 strips per row. Speed is against two front arms taking turns.
+| Bin | Where | Used by |
+|---|---|---|
+| `front_tin`, 2.8 L | between the front wheels | front arms, small items |
+| `butt_tin`, 2.2 L | behind the body | rear arms, small items |
+| `main_bin`, 33 L | behind the body: a wide top above the rear wheels and a narrow keel between them | everything else |
 
-| Litter | Crew | Items per min | Speed |
+The front tin keeps front arms with a tweezer clear of the rear arms. One bag lines both halves of the main bin and lifts out at the top. The release point is the same as in v1.1.
+
+| Container | Volume | Tips at, with 5 kg of garbage | Verdict |
 |---|---|---|---|
-| Butts | two arms in turn | 5.0 | 1 |
-| | **two at once** | 8.4 | **1.68** |
-| | four at once | 8.1 | 1.62 |
-| 70% butts | two at once | 5.7 | 1.20 |
-| | four at once | 6.2 | 1.30 |
+| Top and keel (chosen) | 33 L | 37 deg | keeps the release point; bottom is 13 cm above the ground |
+| Plain box above the rear wheels | 30 L | not compared at 5 kg | 11 cm taller, so front arms can't reach over its middle |
+| Trailer | 60 L or more | hardly affects the rover | front arms can't reach it; reversing and curbs get harder. Worth it only if 33 L is too small |
 
-- **The rear pair adds nothing on butts and about 10% at best on mixed litter.** The vision thread's driving simulation agrees: 24 spread-out butts on 4 x 2 m took 8.1 min with two arms and 8.4 min with four.
-- **A gripper change costs 14 s on average**, including waiting for space. It buys completeness, not speed, so fit the grippers for the litter in the area.
-- All four arms can't serve the front: only two turrets fit across it, and a long arm on a rear turret would reach x = 0.42 m at most.
-- Front arms also reach `design.FAR` (x up to 0.67 m, \|y\| up to 0.22 m), which adds 16% to their tweezer area. The driving simulation puts the gain at 4% on spread-out butts and nothing on grouped ones, over four layouts each.
+The keel needs checking against the real rear wheels: they steer and swing, and that is not modelled.
 
-`scripts/collection_rate.py` is an earlier timing model without missed grasps. It overstates the rear pair (10 to 25%).
+**Dog poop, reserved only:** `design.WASTE_BIN` keeps room for a sealed 3.2 L bin behind the main bin, and `WASTE_GRIPPER` sets the limits for a scoop or bagging gripper. It uses the same coupling, docks on its own bin instead of the clean rack, and is for the rear arms only.
 
-## Why four is the limit
+## Other limits
 
-- **Deck:** four turrets, the mast and the rack fill the 356 x 254 mm deck. The bins already hang behind it.
-- **Collisions:** two arms on one side hit each other in 19% of random poses where both turn or drop. The controller must let one arm per side use the bins at a time.
-- **Power:** with one arm moving, the arms draw 4 to 6 A on average and up to 17 A at 12 V in total. This is a torque-based estimate without idle draw. Give the arms their own 12 V supply, sized by measurement before several move together.
-- **Payload:** the OSR gives no rated payload. The model weighs 17.1 kg in total, and its rover mass is an estimate. Weigh the rover and test it loaded.
+- **Deck:** four turrets, the mast and the rack fill the 356 x 254 mm deck, so a fifth arm needs a longer body or a trailer.
+- **Collisions:** the only frequent clash is a front arm with tines turning to the main bin while the rear arm on that side also turns (27% of random poses). Let one of them pass at a time.
+- **Payload:** the OSR gives no rated payload. The model weighs 19.3 kg without battery upgrade or garbage, and 29 kg with both. Its rover mass is an estimate.
 
-More arms need a longer body or a trailer. A second rover adds rate without sharing bins or deck.
+## Power
 
-## Use
+| | Two arms | Four arms |
+|---|---|---|
+| Holding still | 0.5 A | 1.1 A |
+| Moving, each arm busy 70% of the time | 4.4 A | 8.7 A |
+| Arms, at 12 V | 52 W | 104 W |
+| With 25 W for computer, cameras and driving (assumed) | 77 W | 129 W |
+| Battery for 2 h, 80% depth, 90% conversion | 215 Wh | 360 Wh |
 
-```bash
-pip install mujoco numpy pytest
-python scripts/build_models.py      # regenerate models/
-python scripts/check_design.py      # reach, load, hits, swap paths, tipping
-python scripts/run_trials.py        # pickups and swaps in MuJoCo
-python scripts/needle_geometry.py
-python scripts/collection_rate.py
-pytest tests
-```
-
-| Module | Purpose |
-|---|---|
-| `design.py`, `grippers.py`, `parts.py`, `servos.py` | dimensions, limits, masses, rack, bins, poses |
-| `mjcf.py`, `urdf.py` | model writers. In `rover_arms_swappable.xml`, toggle `weld_<gripper>__<place>` in `data.eq_active` to swap |
-| `ik.py` | `solve(arm, target, pitch, roll, tool)`, `at_slot(...)` |
-| `analysis.py`, `trials.py`, `throughput.py` | static checks, physics trials, timing model |
-
-Frame: OSR `base_link`, 0.273745 m above ground, x forward, y left. SI units, radians. Joints are `<arm>_turret, _upper, _fore, _wrist, _roll`.
+- The four-arm figure fits a 12.8 V 30 Ah LiFePO4 battery: 384 Wh, [5.1 kg, 196 x 166 x 175 mm](https://canbat.com/product/12v-30ah-lithium-battery/), 30 A continuous. Whether it fits inside the body is not checked.
+- Current comes from torque, plus 0.15 A for each of six moving servos per arm, taken from the 7.4 V data sheet. The stall current of the large servo is assumed. Measure it on one arm first.
+- Folding the arms and adding elbow springs cut the average for one moving arm from 6 to 9 A to 3 to 4.5 A. Peaks reach 18 A for one arm.
 
 ## Moving the arms
 
 - Turn only in `TRANSIT`, and no further than 35 deg inwards, or the forearm hits the mast head.
-- After using the bins, turn back to the `CARRY` turret angle (120 deg) before waiting, or front and rear arms block each other.
+- After using the bins, turn back to the `CARRY` pose before waiting. The folded pose leaves room for front arms to carry bottles past the rear ones.
 
 ## Checks
 
-- Each pickup case ran once, with perfect aim: butt (front and rear arm), can, full bottle and tray reached the bin.
-- Butts on flat ground, front arm, aim off by up to 3 mm: 81/81 picked in the normal area and 81/81 in `FAR`.
-- Checked servo loads stay at or below 93% of rated torque (flat gripper, 150 g). A full 0.5 L bottle must be at x = 0.50 m or nearer.
-- Clear paths, except six of 240 checks with the tines near the front wheels (wheel contact).
-- Both front arms out: tips over at a 48 deg slope, standing still.
+- Each pickup case ran once, with perfect aim. Butt, can and full 0.5 L bottle, each by a front and a rear arm, and a 10 mm tray reached the bin in 6.8 to 7.4 s. Swaps took 11.8 to 13.1 s.
+- No hits over 30 points per area for front and rear arms with the tweezer, tines and flat gripper.
+- Tipping, with the 5.1 kg battery and 5 kg of garbage: 37 deg with arms folded, 33 deg with the rear arms far out and 0.5 kg in each hand.
+- Braking on a 10 deg slope, same load: the worst case tips at 5.6 m/s2. Stopping from 0.25 m/s within 0.1 s is 2.5 m/s2.
+
+**Changed from v1.1:** 33 L main bin, elbow springs, folded parking poses, `ASIDE` is now a full pose. **From v1.0:** the elbow has two servos, because a full bottle above the main bin loaded it to 177% of its rating.
 
 ## Not proven yet
 
@@ -132,10 +133,13 @@ Frame: OSR `base_link`, 0.273745 m above ground, x forward, y left. SI units, ra
 
 ## Main parts
 
-| Part | Front pair | All four arms | Listed price |
-|---|---|---|---|
-| Feetech STS3250, 12 V, 50 kg.cm | 8 | 10 | [EUR 67.18 ex VAT](https://www.welectron.com/Feetech-STS3250-Serial-Bus-Servo-12-V-50-kgcm) |
-| Waveshare ST3215, 12 V, 30 kg.cm (one per gripper included) | 8 | 18 | [$16.99 to 21.99](https://www.waveshare.com/st3215-servo.htm) |
-| RealSense D405 wrist camera | 2 | 4 | not priced |
+| Part | Per pair of arms | Price each |
+|---|---|---|
+| Feetech STS3250, 12 V, 50 kg.cm | 10 | [EUR 67.18 ex VAT](https://www.welectron.com/Feetech-STS3250-Serial-Bus-Servo-12-V-50-kgcm) |
+| Waveshare ST3215, 12 V, 30 kg.cm, for two arms and four grippers | 8 | [$16.99 to 21.99](https://www.waveshare.com/st3215-servo.htm) |
+| RealSense D405 wrist camera | 2 | $325, from the design lead |
+| Tube, springs, blades, couplings | | about $100 per pair, a guess |
+
+A pair weighs about 2.5 kg with a tweezer and tines for each arm, and costs about EUR 670 + $900. That is the same for the front and the rear pair.
 
 The needle gripper adds one ST3215.

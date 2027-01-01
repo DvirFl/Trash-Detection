@@ -6,7 +6,7 @@ import numpy as np
 
 from . import ik, mjcf
 from .analysis import named, swap_path
-from .design import ARMS, BASE_Z, BY_NAME, CARRY, GRIPPERS, SLOTS, START, TRANSIT, drop
+from .design import ARMS, BASE_Z, BY_NAME, CARRY, GRIPPERS, SLOTS, START, TRANSIT, bin_for, drop
 from .mjcf import slot_quat
 
 
@@ -95,7 +95,7 @@ def pickup(arm: str, gripper: str, item: dict, xyz, close: float, pitch=pi / 2, 
     rig.hold(0.2)
     rig.move(at(lift))
     held = bool(rig.d.body("item").xpos[2] > 0.10)
-    name = "butt_tin" if g.kind == "tweezer" else "main_bin"
+    name = bin_for(a, g)
     q = ik.solve(a, drop(a, name), tool=g)
     rig.move(up | {yaw: at()[yaw]})
     rig.move(up | {yaw: q[yaw]})
@@ -141,11 +141,16 @@ BUTT = dict(size=(.0039, .0135), mass=.0004)
 CASES = {
     "butt, front arm": lambda: pickup("fl", "tweezer_fl", BUTT | dict(pos=(.5, .2, .004)), (.5, .2, .001), .0027,
                                       roll=pi / 2 + _yaw("fl", .5, .2)),
-    "butt, rear arm": lambda: pickup("rl", "tweezer_rl", BUTT | dict(pos=(-.2, .38, .004)), (-.2, .38, .001), .0027,
-                                     roll=pi / 2 + _yaw("rl", -.2, .38)),
-    "can": lambda: pickup("fl", "tines_1", dict(size=(.033, .0575), mass=.014, pos=(.52, .2, .033)), (.52, .2, .030),
+    "butt, rear arm": lambda: pickup("rl", "tweezer_rl", BUTT | dict(pos=(-.2, .5, .004)), (-.2, .5, .001), .0027,
+                                     roll=pi / 2 + _yaw("rl", -.2, .5)),
+    "can, front arm": lambda: pickup("fl", "tines_fl", dict(size=(.033, .0575), mass=.014, pos=(.52, .2, .033)), (.52, .2, .030),
                           radians(-4), roll=_yaw("fl", .52, .2), open_cmd=radians(45)),
-    "full 0.5 L bottle": lambda: pickup("fl", "tines_1", dict(size=(.0325, .1), mass=.52, pos=(.47, .1, .033)),
+    "can, rear arm": lambda: pickup("rl", "tines_rl", dict(size=(.033, .0575), mass=.014, pos=(-.15, .5, .033)),
+                                    (-.15, .5, .030), radians(-4), roll=_yaw("rl", -.15, .5), open_cmd=radians(45)),
+    "full 0.5 L bottle, rear arm": lambda: pickup(
+        "rl", "tines_rl", dict(size=(.0325, .1), mass=.52, pos=(-.15, .5, .033)), (-.15, .5, .030), radians(-4),
+        roll=_yaw("rl", -.15, .5), open_cmd=radians(45)),
+    "full 0.5 L bottle, front arm": lambda: pickup("fl", "tines_fl", dict(size=(.0325, .1), mass=.52, pos=(.47, .1, .033)),
                                         (.47, .1, .030), radians(-4), roll=_yaw("fl", .47, .1), open_cmd=radians(45)),
     "tray 80 x 60 x 10 mm": lambda: _flat(.010),
     "card 80 x 60 x 2 mm": lambda: _flat(.002),         # expected to fail: see the README

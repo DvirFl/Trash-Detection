@@ -8,8 +8,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rover_arms.trials import CASES, swap  # noqa: E402
 
-SWAPS = (("fl", "tweezer_fl", "slot_1", "tines_1"), ("fl", "tweezer_fl", "slot_1", "flat_1"),
-         ("fr", "tweezer_fr", "slot_4", "tines_1"), ("fr", "tweezer_fr", "slot_4", "flat_1"))
+SWAPS = (("fl", "tweezer_fl", "slot_1", "tines_fl"), ("fr", "tweezer_fr", "slot_4", "tines_fr"),
+         ("rl", "tines_rl", "slot_1", "tweezer_rl"), ("rr", "tines_rr", "slot_4", "tweezer_rr"))
 
 
 def case(name):

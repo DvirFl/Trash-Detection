@@ -3,7 +3,7 @@ import mujoco
 import numpy as np
 
 from . import ik, mjcf
-from .design import ARMS, BASE_Z, BY_NAME, CARRY, GRIPPERS, START, TRANSIT, Arm, drop
+from .design import ARMS, BASE_Z, BY_NAME, CARRY, GRIPPERS, START, TRANSIT, Arm, bin_for, drop
 from .grippers import Gripper
 
 G = 9.81
@@ -94,7 +94,7 @@ def collect_path(a: Arm, tool: Gripper, target, pitch=None, roll=0.0) -> list[di
     raised = named(a, TRANSIT[a.name])
     yaw = f"{a.name}_turret"
     pick, lift = ik.solve(a, target, pitch, roll, tool), ik.solve(a, up(target, WRIST_LIFT), pitch, roll, tool)
-    rel = drop(a, "butt_tin" if tool.kind == "tweezer" else "main_bin")
+    rel = drop(a, bin_for(a, tool))
     rel = ik.solve(a, rel, tool=tool)
     return [named(a, CARRY[a.name]), raised | {yaw: CARRY[a.name]["turret"]}, raised | {yaw: lift[yaw]}, lift, pick, lift,
             raised | {yaw: lift[yaw]}, raised | {yaw: rel[yaw]}, rel, raised | {yaw: rel[yaw]}]
@@ -107,6 +107,16 @@ def check_collect(s: Statics, a: Arm, target, pitch=None, roll=0.0) -> set:
         s.set(q)
         out |= s.hits(a.name)
     return out
+
+
+def check_loads(s: Statics, a: Arm, target, kg: float, pitch=None) -> tuple[float, str]:
+    """Worst holding torque (fraction of rated, joint) from the pick to the release, carrying kg."""
+    top = (0.0, "")
+    for q in interp(collect_path(a, s.tool[a.name], target, pitch)[4:9]):
+        s.carry_all()
+        s.set(q)
+        top = max(top, *((v, k) for k, v in s.torques(a, kg).items()))
+    return top
 
 
 def swap_path(a: Arm, slot: str, holding: bool) -> list[dict]:
