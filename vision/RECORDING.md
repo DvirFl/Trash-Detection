@@ -1,0 +1,36 @@
+# Recording test clips with a phone
+
+These clips show the ground as the rover's mast camera will see it. They are used first to test the detector, and to count how much litter there really is. About 12 minutes of video is enough to start.
+
+## How to hold the phone
+- Lens **77 cm above the ground**. Tie a 77 cm string to the phone and keep its end just touching the ground.
+- Phone **sideways (landscape)**, tilted so that it looks **50 degrees down**. The middle of the picture is then about 65 cm in front of you.
+- Main camera at 1x, not the wide lens. 4K at 30 frames per second, or 1080p if 4K is not possible.
+- Walk **slowly, about one small step per second** (25 cm per second), in a straight line. Keep your feet and shadow out of the picture.
+
+## What to record
+
+| Clip | Minutes |
+|---|---|
+| Sidewalk with cigarette butts and other litter | 3 |
+| Sidewalk without litter: leaves, stones, twigs, stains | 2 |
+| Short grass with litter | 2 |
+| Short grass without litter | 1 |
+| Along shrubs or a planted edge, with litter | 2 |
+| Along shrubs or a planted edge, without litter | 2 |
+
+- Several short clips of 20 to 60 seconds in different places are better than one long one.
+- In two or three places, walk the same 5 m twice. That shows whether the detector finds on the second pass what it missed on the first.
+- At the start of each place, lay a **30 cm ruler or a sheet of A4 paper** on the ground for two seconds. It gives the true scale.
+- If there is little litter, place some yourself, and take it with you again.
+- Include a few minutes in low sun, and some wet ground if it happens to rain.
+
+## Privacy
+- Film the ground only. At this height and tilt no faces should appear. Stop when someone walks into the picture.
+- Avoid parked cars. If a number plate, a face, a letter or a name shows, leave that clip out.
+- Turn off location for the camera app, and do not speak: the sound is not needed.
+
+## Sending them
+Upload the clips in this project's chat. If they are too large, put them in a Google Drive folder and post the link.
+Note for each clip the place type and roughly how many metres you walked, for example "sidewalk, litter, 12 m".
+Do not add them to the GitHub repository, because it is public.
