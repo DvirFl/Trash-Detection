@@ -38,7 +38,7 @@ that turns with the jaws. The view from lens to tips must stay clear with the ja
 | Camera | Price | Size | For |
 |---|---|---|---|
 | [Raspberry Pi Camera Module 3](https://www.pishop.us/product/raspberry-pi-camera-module-3/) | $29.25 | 25 x 24 x 11.5 mm | smallest; 1080p at 50 per second; ribbon cable, which must not twist with the roll joint |
-| [Arducam IMX219 autofocus, USB](https://www.arducam.com/4k-8mp-imx219-autofocus-usb-camera-module-with-microphone-1080p-mini-uvc-usb2-0-webcam-standard-module.html) | $34.99 | 38 x 38 mm | 1080p at 30 per second; USB USB cable, focus can be locked in software |
+| [Arducam IMX219 autofocus, USB](https://www.arducam.com/4k-8mp-imx219-autofocus-usb-camera-module-with-microphone-1080p-mini-uvc-usb2-0-webcam-standard-module.html) | $34.99 | 38 x 38 mm | 1080p at 30 per second; round USB cable, focus can be locked in software |
 
 I would take the USB one: its cable survives a turning wrist better. That is a judgement, not a test.
 Neither page gives the weight, so weigh it before sizing the wrist. The RealSense D405 ($325) is only worth it later, for butts deep in cracks.
