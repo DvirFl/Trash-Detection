@@ -2,6 +2,7 @@
 
 Owner: design lead. Updated 2027-01-01, round 1 running.
 **Main case:** general garbage in parks, curbs and event venues. **First field test:** cigarette butts on sidewalks. **Later:** dog poop, drone scouting.
+Tests take place in Israel. Steps, costs and local conditions: [FIELD_TEST.md](FIELD_TEST.md).
 
 ## Requirements
 
@@ -18,6 +19,7 @@ Numbers are targets set by the lead, not measurements, unless a source is given.
 | R10 | Tell trash from rocks, plants and other natural objects | at most 5 of 100 grabs are not trash; no pulling on living plants |
 | R8 | Servo load in normal work | at most 80% of continuous rating, lifting a full 0.5 L bottle |
 | R9 | Working time per battery | at least 2 h |
+| R11 | Works in 35 C air, strong sun and dust, on dry ground | no part above its limit in a 30 min run |
 | R7 | Dog poop can be added without a redesign | own gripper and sealed container, never shared; wheels avoid it |
 
 ## Measures that compare designs
@@ -103,7 +105,8 @@ Early timing model only (no missed grasps, no arms blocking each other, 3 layout
 
 | Scene | Trash | Not trash |
 |---|---|---|
-| H1 pavement with debris | butts, torn wrappers, caps, glass | pebbles, twigs, dry leaves, acorns, bark |
+| H1 pavement with debris | butts, torn wrappers, caps, glass | pebbles, twigs, dry leaves, acorns, bark, seed shells, olive stones, pine needles |
+| H1b paving stones with narrow sandy joints | butts, caps, glass | sand, seed shells, weeds in the joints |
 | H2 short grass | the same, partly sunk in; crushed cans, cartons | flowers, mushrooms, clover, clods, stones |
 | H3 shrub edge, mulch | bags, bottles, cups, partly buried | roots, stems, wood chips, rocks, living leaves |
 | H4 after an event | dense mix, crushed, wet, overlapping, dark bags | all of the above |
