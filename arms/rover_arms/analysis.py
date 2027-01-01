@@ -3,7 +3,7 @@ import numpy as np
 import mujoco
 
 from . import ik, mjcf
-from .design import ARMS, BASE_Z, DROPS, HOVER, READY, TRANSIT, Arm
+from .design import ARMS, BASE_Z, CARRY, DROPS, HOVER, TRANSIT, Arm
 
 G = 9.81
 # Wheel contact points in base_link (osr.urdf.xacro): front, middle, rear.
@@ -19,7 +19,7 @@ class Statics:
         """Pose one arm by IK and leave the other in its carry pose."""
         self.d.qpos[:] = 0
         for a in ARMS:
-            for k, v in READY.items():
+            for k, v in CARRY[a.name].items():
                 self.d.joint(f"{a.name}_{k}").qpos[0] = v
         for k, v in ik.solve(arm, target, pitch, roll).items():
             self.d.joint(k).qpos[0] = v
@@ -76,7 +76,7 @@ def sweep(arm: Arm, z: float, pitch: float, payload: float, step=0.03) -> list[d
 
 
 def drop_path(arm: Arm, target, pitch: float, n=60) -> list[str]:
-    """Walk from a pick to the bin and list the bodies the arm hits on the way."""
+    """Walk from the carry pose to a pick and on to the bin. List what the arm hits."""
     s = Statics()
     m, d = s.m, s.d
     up = lambda p, dz: (p[0], p[1], p[2] + dz)  # noqa: E731
@@ -84,7 +84,8 @@ def drop_path(arm: Arm, target, pitch: float, n=60) -> list[str]:
     drop = ik.solve(arm, DROPS[arm.name])
     pick, lift = ik.solve(arm, target, pitch), ik.solve(arm, up(target, 0.12), pitch)
     yaw = f"{arm.name}_turret"
-    path = [pick, lift, fold | {yaw: lift[yaw]}, fold | {yaw: drop[yaw]}, ik.solve(arm, up(DROPS[arm.name], HOVER[arm.name])), drop]
+    carry = {f"{arm.name}_{k}": v for k, v in CARRY[arm.name].items()} | {f"{arm.name}_roll": 0.0}
+    path = [carry, fold | {yaw: carry[yaw]}, fold | {yaw: lift[yaw]}, lift, pick, lift, fold | {yaw: lift[yaw]}, fold | {yaw: drop[yaw]}, ik.solve(arm, up(DROPS[arm.name], HOVER[arm.name])), drop]
     s.pose(arm, target, pitch)
     hits = set()
     for a, b in zip(path, path[1:]):

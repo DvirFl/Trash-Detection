@@ -80,18 +80,20 @@
                   <geom class="arm" type="box" size="0.018 0.023 0.013" pos="0.018 0 0" rgba=".15 .16 .18 1"/>
                   <site name="picker_grasp" pos="0.088 0 0" size="0.003"/>
                   <body name="picker_jaw_l" pos="0.036 0 0">
-                    <inertial pos="0.029 0.0045 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
-                    <joint name="picker_jaw_l" type="slide" axis="0 1 0" range="0 0.02" damping="2" armature="0.05"/>
+                    <inertial pos="0.029 0.0041 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
+                    <joint name="picker_jaw_l" type="slide" axis="0 1 0" range="0.0008 0.02" damping="2" armature="0.05"/>
                     <geom class="arm" type="box" size="0.005 0.004 0.007" pos="0.005 0.005 0" rgba=".75 .77 .8 1"/>
-                    <geom class="arm" type="box" size="0.025 0.0004 0.003" pos="0.033 0.0009 0" rgba=".55 .57 .6 1"/>
-                    <geom class="pad" type="box" size="0.007 0.00025 0.003" pos="0.051 0.00025 0" rgba=".9 .35 .1 1"/>
+                    <geom class="arm" type="box" size="0.025 0.00045 0.002" pos="0.033 0.00095 0" rgba=".55 .57 .6 1"/>
+                    <geom class="pad" type="box" size="0.007 0.00025 0.002" pos="0.051 0.00025 0" rgba=".9 .35 .1 1"/>
+                    <geom class="pad" type="box" size="0.0004 0.00065 0.002" pos="0.0576 -0.00015 0" rgba=".9 .35 .1 1"/>
                   </body>
                   <body name="picker_jaw_r" pos="0.036 0 0">
-                    <inertial pos="0.029 -0.0045 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
-                    <joint name="picker_jaw_r" type="slide" axis="0 -1 0" range="0 0.02" damping="2" armature="0.05"/>
+                    <inertial pos="0.029 -0.0041 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
+                    <joint name="picker_jaw_r" type="slide" axis="0 -1 0" range="0.0008 0.02" damping="2" armature="0.05"/>
                     <geom class="arm" type="box" size="0.005 0.004 0.007" pos="0.005 -0.005 0" rgba=".75 .77 .8 1"/>
-                    <geom class="arm" type="box" size="0.025 0.0004 0.003" pos="0.033 -0.0009 0" rgba=".55 .57 .6 1"/>
-                    <geom class="pad" type="box" size="0.007 0.00025 0.003" pos="0.051 -0.00025 0" rgba=".9 .35 .1 1"/>
+                    <geom class="arm" type="box" size="0.025 0.00045 0.002" pos="0.033 -0.00095 0" rgba=".55 .57 .6 1"/>
+                    <geom class="pad" type="box" size="0.007 0.00025 0.002" pos="0.051 -0.00025 0" rgba=".9 .35 .1 1"/>
+                    <geom class="pad" type="box" size="0.0004 0.00065 0.002" pos="0.0576 0.00015 0" rgba=".9 .35 .1 1"/>
                   </body>
                 </body>
               </body>
@@ -203,7 +205,7 @@
     <position name="picker_fore" joint="picker_fore" kp="300" kv="5" ctrlrange="0 2.70526" forcerange="-2.942 2.942"/>
     <position name="picker_wrist" joint="picker_wrist" kp="300" kv="5" ctrlrange="-2.18166 2.18166" forcerange="-2.942 2.942"/>
     <position name="picker_roll" joint="picker_roll" kp="300" kv="5" ctrlrange="-1.74533 1.74533" forcerange="-2.942 2.942"/>
-    <position name="picker_jaw_l" joint="picker_jaw_l" kp="2460.0" kv="30" ctrlrange="0 0.02" forcerange="-10 10"/>
+    <position name="picker_jaw_l" joint="picker_jaw_l" kp="2332.7999999999993" kv="30" ctrlrange="0.0008 0.02" forcerange="-10 10"/>
     <position name="grabber_turret" joint="grabber_turret" kp="300" kv="5" ctrlrange="-3.57792 1.0472" forcerange="-4.903 4.903"/>
     <position name="grabber_upper" joint="grabber_upper" kp="600" kv="10" ctrlrange="-3.31613 0.698132" forcerange="-9.807 9.807"/>
     <position name="grabber_fore" joint="grabber_fore" kp="300" kv="5" ctrlrange="0 2.70526" forcerange="-4.903 4.903"/>
@@ -211,5 +213,5 @@
     <position name="grabber_roll" joint="grabber_roll" kp="300" kv="5" ctrlrange="-3.14159 3.14159" forcerange="-2.942 2.942"/>
     <position name="grabber_jaw_u" joint="grabber_jaw_u" kp="20" kv="0.5" ctrlrange="-0.0698132 0.959931" forcerange="-1.5 1.5"/>
   </actuator>
-  <keyframe><key name="ready" qpos="0 0 0 0 0 0 0 -1.7453 2.618 0.69813 0 0 0 0 0 -1.7453 2.618 0.69813 0 0 0" ctrl="0 -1.7453 2.618 0.69813 0 0 0 -1.7453 2.618 0.69813 0 0"/></keyframe>
+  <keyframe><key name="ready" qpos="0 0 0 0 0 0 2.0944 -0.7854 2.618 -1.0472 0 0 0.0008 0.0008 -2.0944 -0.7854 2.618 -1.0472 0 0 0" ctrl="2.0944 -0.7854 2.618 -1.0472 0 0.0008 -2.0944 -0.7854 2.618 -1.0472 0 0"/></keyframe>
 </mujoco>

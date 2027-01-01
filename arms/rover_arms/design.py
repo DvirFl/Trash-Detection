@@ -54,6 +54,11 @@ class Arm:
     links: tuple = field(default_factory=tuple)
 
 
+BLADE_W, BLADE_T, BLADE_L = 0.004, 0.0009, 0.050
+LIP = 0.0008                 # inward lip at the blade tip, which hooks under a butt
+BLADE_K = 3 * 200e9 * BLADE_W * BLADE_T**3 / 12 / BLADE_L**3   # N/m at each picker tip
+
+
 def _serial(n, side, h, upper, fore, dims, servos, masses) -> list[Link]:
     """Yaw, shoulder, elbow, wrist pitch and wrist roll shared by both arms."""
     w, r = dims
@@ -95,12 +100,13 @@ def picker() -> Arm:
         links.append(Link(
             f"picker_jaw_{side}", "picker_float", (0.036, 0, 0), 0.010, (
                 Geom("box", (0.010, 0.008, 0.014), (0.005, s * 0.005, 0)),
-                # Spring-steel blade, 0.8 x 6 mm, 50 mm free length. It bends 1.2 N/mm, and that
+                # Spring-steel blade, 50 mm free length. It bends about 1.2 N/mm, and that
                 # bend sets the grip force, because the servo cannot resolve 1 N at the rack.
-                Geom("box", (0.050, 0.0008, 0.006), (0.033, s * 0.0009, 0), color="steel"),
+                Geom("box", (0.050, BLADE_T, BLADE_W), (0.033, s * (0.0005 + BLADE_T / 2), 0), color="steel"),
                 # Silicone pad at the tip.
-                Geom("box", (0.014, 0.0005, 0.006), (0.051, s * 0.00025, 0), color="rubber", pad=True)),
-            joint="slide", axis=(0, s, 0), range=(0.0, 0.020),
+                Geom("box", (0.014, 0.0005, BLADE_W), (0.051, s * 0.00025, 0), color="rubber", pad=True),
+                Geom("box", (0.0008, LIP + 0.0005, BLADE_W), (0.0576, s * (0.0005 - LIP) / 2, 0), color="rubber", pad=True)),
+            joint="slide", axis=(0, s, 0), range=(LIP, 0.020),
             # Pinion r = 10 mm, two racks: 1 N*m gives 100 N total, 50 N per jaw.
             servo=STS3215 if s > 0 else None, ratio=100.0,
             mimic=() if s > 0 else ("picker_jaw_l", 1.0)))
@@ -153,9 +159,11 @@ HOVER = {"picker": 0.12, "grabber": 0.0}    # come in this far above the release
 # Camera mast from the vision design: (x, y, camera height) in base_link.
 MAST = (0.05, 0.0, 0.50)
 
-BLADE_K = 1230.0             # N/m at each picker tip: 3EI/L^3, E = 200 GPa
+# Carry pose per arm: folded out to the side, clear of mast_cam's view.
+CARRY = {a.name: {"turret": a.side * rad(120), "upper": rad(-45), "fore": rad(150), "wrist": rad(-60)}
+         for a in ARMS}
 
-# Carry pose: upper arm up, forearm down in front, tool pointing at the ground.
+# Old carry pose, which blocks mast_cam. Kept only until garbage_sim uses CARRY.
 READY = {"upper": rad(-100), "fore": rad(150), "wrist": rad(40)}
 
 # Raised pose for turning between the ground and the bins: clears wheels, bins and the other arm.

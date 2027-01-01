@@ -6,7 +6,7 @@ import mujoco
 import numpy as np
 
 from . import ik, mjcf
-from .design import ARMS, BASE_Z, READY
+from .design import ARMS, BASE_Z, CARRY
 
 PICKER, GRABBER = ARMS
 
@@ -57,7 +57,7 @@ def run(it: Item, offset=(0.0, 0.0), record=None, yaw=0.0, dz=0.0) -> bool:
     d = mujoco.MjData(m)
     jaw = "picker_jaw_l" if it.arm is PICKER else "grabber_jaw_u"
     for a in ARMS:
-        for k, v in READY.items():
+        for k, v in CARRY[a.name].items():
             d.joint(f"{a.name}_{k}").qpos[0] = d.actuator(f"{a.name}_{k}").ctrl[0] = v
 
     def at(h, back=0.0):
