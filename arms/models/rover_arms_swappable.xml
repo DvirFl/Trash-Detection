@@ -1,0 +1,619 @@
+<mujoco model="osr_litter_rover">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic" impratio="10"/>
+  <default>
+    <default class="arm"><geom friction=".4 .005 .0001" density="0"/></default>
+    <default class="pad"><geom friction="1.1 .01 .0005" condim="4" density="0" solref=".004 1"/></default>
+    <default class="wheel"><geom friction=".7 .005 .0001"/></default>
+  </default>
+  <asset></asset>
+  <worldbody>
+    <light pos="1 1 2" dir="-.4 -.4 -1" diffuse=".8 .8 .8"/><light pos="1 -1 2" dir="-.4 .4 -1" diffuse=".4 .4 .4"/>
+    <geom name="ground" type="plane" size="3 3 .1" rgba=".6 .6 .58 1" friction=".8 .005 .0001"/>
+    <body name="base_link" pos="0 0 0.273745">
+      <geom class="arm" name="chassis" type="box" size=".178 .127 .0705" pos="0 0 .0115" mass="6.5" rgba=".55 .35 .2 1"/>
+      <body name="front_wheel_left" pos="0.292 0.2 -0.191745">
+        <joint name="front_wheel_left" axis="0 1 0" damping=".05" armature=".01"/>
+        <geom class="wheel" type="cylinder" size=".082 .05" euler="1.570796 0 0" mass=".9" rgba=".1 .1 .1 1"/>
+      </body>
+      <body name="front_wheel_right" pos="0.292 -0.2 -0.191745">
+        <joint name="front_wheel_right" axis="0 1 0" damping=".05" armature=".01"/>
+        <geom class="wheel" type="cylinder" size=".082 .05" euler="1.570796 0 0" mass=".9" rgba=".1 .1 .1 1"/>
+      </body>
+      <body name="middle_wheel_left" pos="0.0154 0.2817 -0.191745">
+        <joint name="middle_wheel_left" axis="0 1 0" damping=".05" armature=".01"/>
+        <geom class="wheel" type="cylinder" size=".082 .05" euler="1.570796 0 0" mass=".9" rgba=".1 .1 .1 1"/>
+      </body>
+      <body name="middle_wheel_right" pos="0.0154 -0.2817 -0.191745">
+        <joint name="middle_wheel_right" axis="0 1 0" damping=".05" armature=".01"/>
+        <geom class="wheel" type="cylinder" size=".082 .05" euler="1.570796 0 0" mass=".9" rgba=".1 .1 .1 1"/>
+      </body>
+      <body name="rear_wheel_left" pos="-0.296 0.189 -0.191745">
+        <joint name="rear_wheel_left" axis="0 1 0" damping=".05" armature=".01"/>
+        <geom class="wheel" type="cylinder" size=".082 .05" euler="1.570796 0 0" mass=".9" rgba=".1 .1 .1 1"/>
+      </body>
+      <body name="rear_wheel_right" pos="-0.296 -0.189 -0.191745">
+        <joint name="rear_wheel_right" axis="0 1 0" damping=".05" armature=".01"/>
+        <geom class="wheel" type="cylinder" size=".082 .05" euler="1.570796 0 0" mass=".9" rgba=".1 .1 .1 1"/>
+      </body>
+      <geom class="arm" name="butt_tin_0" type="box" pos="-0.22 0 -0.034" size="0.03 0.12 0.005" mass="0.06999999999999999" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="butt_tin_1" type="box" pos="-0.25 0 0.045" size="0.001 0.12 0.075" mass="0.06999999999999999" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="butt_tin_2" type="box" pos="-0.19 0 0.045" size="0.001 0.12 0.075" mass="0.06999999999999999" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="butt_tin_3" type="box" pos="-0.22 -0.12 0.045" size="0.03 0.001 0.075" mass="0.06999999999999999" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="butt_tin_4" type="box" pos="-0.22 0.12 0.045" size="0.03 0.001 0.075" mass="0.06999999999999999" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="main_bin_0" type="box" pos="-0.345 0 -0.059" size="0.09 0.12 0.005" mass="0.09" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="main_bin_1" type="box" pos="-0.435 0 0.045" size="0.001 0.12 0.1" mass="0.09" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="main_bin_2" type="box" pos="-0.255 0 0.045" size="0.001 0.12 0.1" mass="0.09" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="main_bin_3" type="box" pos="-0.345 -0.12 0.045" size="0.09 0.001 0.1" mass="0.09" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="main_bin_4" type="box" pos="-0.345 0.12 0.045" size="0.09 0.001 0.1" mass="0.09" rgba=".2 .5 .35 .5" solref="0.005 1" priority="1"/>
+      <geom class="arm" name="mast" type="capsule" size=".013" fromto="0.165 0.0 0.082 0.165 0.0 0.5" mass=".15"/>
+      <geom class="arm" name="mast_head" type="box" size=".02 .05 .02" pos="0.14300000000000002 0.0 0.5" mass=".15"/>
+      <camera name="mast_cam" pos="0.165 0.0 0.5" xyaxes="0 -1 0 .766 0 .643" fovy="51.9"/>
+      <geom class="arm" name="rack_r" type="box" size=".035 .0015 .05" pos="-.025 -0.084 0.132" mass=".06" rgba=".75 .77 .8 1"/>
+      <geom class="arm" name="rack_l" type="box" size=".035 .0015 .05" pos="-.025 0.084 0.132" mass=".06" rgba=".75 .77 .8 1"/>
+      <body name="fl_turret" pos="0.13 0.09 0.082" >
+        <inertial pos="0 0 0.0275" mass="0.25" diaginertia="0.000377604 0.000360854 0.000187417"/>
+        <joint name="fl_turret" type="hinge" axis="0 0 1" range="-1.0472 3.92699" damping="0.15" armature="0.01" frictionloss="0.05"/>
+        <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
+        <geom class="arm" type="box" size="0.0225 0.035 0.0325" pos="0 0 0.0525" euler="0 0 0" rgba=".15 .16 .18 1"/>
+        <site name="fl_spring_a" pos="0 0 0.125" size="0.004"/>
+        <body name="fl_upper" pos="0 0 0.075" >
+          <inertial pos="0.17625 0 0" mass="0.28" diaginertia="8.69167e-05 0.00238073 0.00241048"/>
+          <joint name="fl_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
+          <geom class="arm" type="capsule" size="0.0125" fromto="0.03 0 0 0.29 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.025 0.0175" pos="0.31 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+          <site name="fl_spring_b" pos="0.1 0 0" size="0.004"/>
+          <body name="fl_fore" pos="0.32 0 0" >
+            <inertial pos="0.1475 0 0" mass="0.13" diaginertia="9.78385e-06 0.000716253 0.000716253"/>
+            <joint name="fl_fore" type="hinge" axis="0 1 0" range="0 2.70526" damping="0.15" armature="0.01" frictionloss="0.05"/>
+            <geom class="arm" type="capsule" size="0.010625" fromto="0.03 0 0 0.265 0 0" rgba=".75 .77 .8 1"/>
+            <body name="fl_wrist" pos="0.3 0 0" >
+              <inertial pos="0.012 0 0" mass="0.08" diaginertia="1.464e-05 2.53067e-05 2.26667e-05"/>
+              <joint name="fl_wrist" type="hinge" axis="0 1 0" range="-2.18166 2.18166" damping="0.15" armature="0.01" frictionloss="0.05"/>
+              <geom class="arm" type="box" size="0.025 0.015 0.018" pos="0.012 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+              <body name="fl_roll" pos="0.045 0 0" >
+                <inertial pos="-0.0035 0 0.0275" mass="0.13" diaginertia="9.37408e-05 0.000129242 7.37208e-05"/>
+                <joint name="fl_roll" type="hinge" axis="1 0 0" range="-2.61799 2.61799" damping="0.15" armature="0.01" frictionloss="0.05"/>
+                <geom class="arm" type="cylinder" size="0.014" fromto="0 0 0 0.018 0 0" rgba=".75 .77 .8 1"/>
+                <geom class="arm" type="box" size="0.006 0.017 0.009" pos="0.024 0 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+                <geom class="arm" type="box" size="0.0115 0.021 0.021" pos="-0.0275 0 0.048" euler="0 0 0" rgba=".15 .16 .18 1"/>
+                <camera name="fl_cam" pos="-0.015 0 0.045" xyaxes="0 -1 0 0.325568 0 0.945519" fovy="58"/>
+                <site name="fl_face" pos="0.03 0 0" size="0.003"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="fr_turret" pos="0.13 -0.09 0.082" >
+        <inertial pos="0 0 0.0275" mass="0.25" diaginertia="0.000377604 0.000360854 0.000187417"/>
+        <joint name="fr_turret" type="hinge" axis="0 0 1" range="-3.92699 1.0472" damping="0.15" armature="0.01" frictionloss="0.05"/>
+        <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
+        <geom class="arm" type="box" size="0.0225 0.035 0.0325" pos="0 0 0.0525" euler="0 0 0" rgba=".15 .16 .18 1"/>
+        <site name="fr_spring_a" pos="0 0 0.125" size="0.004"/>
+        <body name="fr_upper" pos="0 0 0.075" >
+          <inertial pos="0.17625 0 0" mass="0.28" diaginertia="8.69167e-05 0.00238073 0.00241048"/>
+          <joint name="fr_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
+          <geom class="arm" type="capsule" size="0.0125" fromto="0.03 0 0 0.29 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.025 0.0175" pos="0.31 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+          <site name="fr_spring_b" pos="0.1 0 0" size="0.004"/>
+          <body name="fr_fore" pos="0.32 0 0" >
+            <inertial pos="0.1475 0 0" mass="0.13" diaginertia="9.78385e-06 0.000716253 0.000716253"/>
+            <joint name="fr_fore" type="hinge" axis="0 1 0" range="0 2.70526" damping="0.15" armature="0.01" frictionloss="0.05"/>
+            <geom class="arm" type="capsule" size="0.010625" fromto="0.03 0 0 0.265 0 0" rgba=".75 .77 .8 1"/>
+            <body name="fr_wrist" pos="0.3 0 0" >
+              <inertial pos="0.012 0 0" mass="0.08" diaginertia="1.464e-05 2.53067e-05 2.26667e-05"/>
+              <joint name="fr_wrist" type="hinge" axis="0 1 0" range="-2.18166 2.18166" damping="0.15" armature="0.01" frictionloss="0.05"/>
+              <geom class="arm" type="box" size="0.025 0.015 0.018" pos="0.012 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+              <body name="fr_roll" pos="0.045 0 0" >
+                <inertial pos="-0.0035 0 0.0275" mass="0.13" diaginertia="9.37408e-05 0.000129242 7.37208e-05"/>
+                <joint name="fr_roll" type="hinge" axis="1 0 0" range="-2.61799 2.61799" damping="0.15" armature="0.01" frictionloss="0.05"/>
+                <geom class="arm" type="cylinder" size="0.014" fromto="0 0 0 0.018 0 0" rgba=".75 .77 .8 1"/>
+                <geom class="arm" type="box" size="0.006 0.017 0.009" pos="0.024 0 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+                <geom class="arm" type="box" size="0.0115 0.021 0.021" pos="-0.0275 0 0.048" euler="0 0 0" rgba=".15 .16 .18 1"/>
+                <camera name="fr_cam" pos="-0.015 0 0.045" xyaxes="0 -1 0 0.325568 0 0.945519" fovy="58"/>
+                <site name="fr_face" pos="0.03 0 0" size="0.003"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="rl_turret" pos="-0.135 0.09 0.082" >
+        <inertial pos="0 0 0.0225" mass="0.2" diaginertia="0.000265417 0.000252017 0.000149933"/>
+        <joint name="rl_turret" type="hinge" axis="0 0 1" range="-1.0472 3.57792" damping="0.15" armature="0.01" frictionloss="0.05"/>
+        <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
+        <geom class="arm" type="box" size="0.0225 0.035 0.0275" pos="0 0 0.0475" euler="0 0 0" rgba=".15 .16 .18 1"/>
+        <site name="rl_spring_a" pos="0 0 0.115" size="0.004"/>
+        <body name="rl_upper" pos="0 0 0.065" >
+          <inertial pos="0.137 0 0" mass="0.17" diaginertia="4.60417e-05 0.000806381 0.000817714"/>
+          <joint name="rl_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
+          <geom class="arm" type="capsule" size="0.011" fromto="0.03 0 0 0.21 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.0225 0.0175" pos="0.23 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+          <site name="rl_spring_b" pos="0.1 0 0" size="0.004"/>
+          <body name="rl_fore" pos="0.24 0 0" >
+            <inertial pos="0.1175 0 0" mass="0.1" diaginertia="5.82817e-06 0.000315578 0.000315578"/>
+            <joint name="rl_fore" type="hinge" axis="0 1 0" range="0 2.70526" damping="0.15" armature="0.01" frictionloss="0.05"/>
+            <geom class="arm" type="capsule" size="0.009349999999999999" fromto="0.03 0 0 0.205 0 0" rgba=".75 .77 .8 1"/>
+            <body name="rl_wrist" pos="0.24 0 0" >
+              <inertial pos="0.012 0 0" mass="0.08" diaginertia="1.464e-05 2.53067e-05 2.26667e-05"/>
+              <joint name="rl_wrist" type="hinge" axis="0 1 0" range="-2.18166 2.18166" damping="0.15" armature="0.01" frictionloss="0.05"/>
+              <geom class="arm" type="box" size="0.025 0.015 0.018" pos="0.012 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+              <body name="rl_roll" pos="0.045 0 0" >
+                <inertial pos="-0.0035 0 0.0275" mass="0.13" diaginertia="9.37408e-05 0.000129242 7.37208e-05"/>
+                <joint name="rl_roll" type="hinge" axis="1 0 0" range="-2.61799 2.61799" damping="0.15" armature="0.01" frictionloss="0.05"/>
+                <geom class="arm" type="cylinder" size="0.014" fromto="0 0 0 0.018 0 0" rgba=".75 .77 .8 1"/>
+                <geom class="arm" type="box" size="0.006 0.017 0.009" pos="0.024 0 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+                <geom class="arm" type="box" size="0.0115 0.021 0.021" pos="-0.0275 0 0.048" euler="0 0 0" rgba=".15 .16 .18 1"/>
+                <camera name="rl_cam" pos="-0.015 0 0.045" xyaxes="0 -1 0 0.325568 0 0.945519" fovy="58"/>
+                <site name="rl_face" pos="0.03 0 0" size="0.003"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="rr_turret" pos="-0.135 -0.09 0.082" >
+        <inertial pos="0 0 0.0225" mass="0.2" diaginertia="0.000265417 0.000252017 0.000149933"/>
+        <joint name="rr_turret" type="hinge" axis="0 0 1" range="-3.57792 1.0472" damping="0.15" armature="0.01" frictionloss="0.05"/>
+        <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
+        <geom class="arm" type="box" size="0.0225 0.035 0.0275" pos="0 0 0.0475" euler="0 0 0" rgba=".15 .16 .18 1"/>
+        <site name="rr_spring_a" pos="0 0 0.115" size="0.004"/>
+        <body name="rr_upper" pos="0 0 0.065" >
+          <inertial pos="0.137 0 0" mass="0.17" diaginertia="4.60417e-05 0.000806381 0.000817714"/>
+          <joint name="rr_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
+          <geom class="arm" type="capsule" size="0.011" fromto="0.03 0 0 0.21 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.0225 0.0175" pos="0.23 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+          <site name="rr_spring_b" pos="0.1 0 0" size="0.004"/>
+          <body name="rr_fore" pos="0.24 0 0" >
+            <inertial pos="0.1175 0 0" mass="0.1" diaginertia="5.82817e-06 0.000315578 0.000315578"/>
+            <joint name="rr_fore" type="hinge" axis="0 1 0" range="0 2.70526" damping="0.15" armature="0.01" frictionloss="0.05"/>
+            <geom class="arm" type="capsule" size="0.009349999999999999" fromto="0.03 0 0 0.205 0 0" rgba=".75 .77 .8 1"/>
+            <body name="rr_wrist" pos="0.24 0 0" >
+              <inertial pos="0.012 0 0" mass="0.08" diaginertia="1.464e-05 2.53067e-05 2.26667e-05"/>
+              <joint name="rr_wrist" type="hinge" axis="0 1 0" range="-2.18166 2.18166" damping="0.15" armature="0.01" frictionloss="0.05"/>
+              <geom class="arm" type="box" size="0.025 0.015 0.018" pos="0.012 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+              <body name="rr_roll" pos="0.045 0 0" >
+                <inertial pos="-0.0035 0 0.0275" mass="0.13" diaginertia="9.37408e-05 0.000129242 7.37208e-05"/>
+                <joint name="rr_roll" type="hinge" axis="1 0 0" range="-2.61799 2.61799" damping="0.15" armature="0.01" frictionloss="0.05"/>
+                <geom class="arm" type="cylinder" size="0.014" fromto="0 0 0 0.018 0 0" rgba=".75 .77 .8 1"/>
+                <geom class="arm" type="box" size="0.006 0.017 0.009" pos="0.024 0 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+                <geom class="arm" type="box" size="0.0115 0.021 0.021" pos="-0.0275 0 0.048" euler="0 0 0" rgba=".15 .16 .18 1"/>
+                <camera name="rr_cam" pos="-0.015 0 0.045" xyaxes="0 -1 0 0.325568 0 0.945519" fovy="58"/>
+                <site name="rr_face" pos="0.03 0 0" size="0.003"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+
+    </body>
+    <body name="tweezer_fl_base" pos="0 0 1" >
+      <inertial pos="0.005 0 0" mass="0.02" diaginertia="2.46667e-06 7.06667e-07 2.09333e-06"/>
+      <freejoint name="tweezer_fl_base_free"/>
+      <geom class="arm" type="box" size="0.005 0.017 0.009" pos="0.005 0 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+      <body name="tweezer_fl_float" pos="0.01 0 0" >
+        <inertial pos="0.018 0 0" mass="0.085" diaginertia="1.97767e-05 1.39683e-05 2.41683e-05"/>
+        <joint name="tweezer_fl_float" type="slide" axis="-1 0 0" range="0 0.015" stiffness="150.0" damping="3.0" springref="-0.008"/>
+        <geom class="arm" type="box" size="0.018 0.023 0.013" pos="0.018 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+        <site name="tweezer_fl_grasp" pos="0.088 0 0" size="0.003"/>
+        <body name="tweezer_fl_jaw_a" pos="0.036 0 0" >
+          <inertial pos="0.029 0.0041 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
+          <joint name="tweezer_fl_jaw_a" type="slide" axis="0 1 0" range="0.0008 0.02" damping="2" armature="0.05"/>
+          <geom class="arm" type="box" size="0.005 0.004 0.007" pos="0.005 0.005 0" euler="0 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.00045 0.002" pos="0.033 0.00095 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+          <geom class="pad" type="box" size="0.007 0.00025 0.002" pos="0.051 0.00025 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+          <geom class="pad" type="box" size="0.0004 0.00065 0.002" pos="0.0576 -0.00015 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+        </body>
+        <body name="tweezer_fl_jaw_b" pos="0.036 0 0" >
+          <inertial pos="0.029 -0.0041 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
+          <joint name="tweezer_fl_jaw_b" type="slide" axis="0 -1 0" range="0.0008 0.02" damping="2" armature="0.05"/>
+          <geom class="arm" type="box" size="0.005 0.004 0.007" pos="0.005 -0.005 0" euler="0 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.00045 0.002" pos="0.033 -0.00095 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+          <geom class="pad" type="box" size="0.007 0.00025 0.002" pos="0.051 -0.00025 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+          <geom class="pad" type="box" size="0.0004 0.00065 0.002" pos="0.0576 0.00015 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+        </body>
+      </body>
+    </body>
+    <body name="tweezer_fr_base" pos="0 0 1" >
+      <inertial pos="0.005 0 0" mass="0.02" diaginertia="2.46667e-06 7.06667e-07 2.09333e-06"/>
+      <freejoint name="tweezer_fr_base_free"/>
+      <geom class="arm" type="box" size="0.005 0.017 0.009" pos="0.005 0 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+      <body name="tweezer_fr_float" pos="0.01 0 0" >
+        <inertial pos="0.018 0 0" mass="0.085" diaginertia="1.97767e-05 1.39683e-05 2.41683e-05"/>
+        <joint name="tweezer_fr_float" type="slide" axis="-1 0 0" range="0 0.015" stiffness="150.0" damping="3.0" springref="-0.008"/>
+        <geom class="arm" type="box" size="0.018 0.023 0.013" pos="0.018 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+        <site name="tweezer_fr_grasp" pos="0.088 0 0" size="0.003"/>
+        <body name="tweezer_fr_jaw_a" pos="0.036 0 0" >
+          <inertial pos="0.029 0.0041 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
+          <joint name="tweezer_fr_jaw_a" type="slide" axis="0 1 0" range="0.0008 0.02" damping="2" armature="0.05"/>
+          <geom class="arm" type="box" size="0.005 0.004 0.007" pos="0.005 0.005 0" euler="0 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.00045 0.002" pos="0.033 0.00095 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+          <geom class="pad" type="box" size="0.007 0.00025 0.002" pos="0.051 0.00025 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+          <geom class="pad" type="box" size="0.0004 0.00065 0.002" pos="0.0576 -0.00015 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+        </body>
+        <body name="tweezer_fr_jaw_b" pos="0.036 0 0" >
+          <inertial pos="0.029 -0.0041 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
+          <joint name="tweezer_fr_jaw_b" type="slide" axis="0 -1 0" range="0.0008 0.02" damping="2" armature="0.05"/>
+          <geom class="arm" type="box" size="0.005 0.004 0.007" pos="0.005 -0.005 0" euler="0 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.00045 0.002" pos="0.033 -0.00095 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+          <geom class="pad" type="box" size="0.007 0.00025 0.002" pos="0.051 -0.00025 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+          <geom class="pad" type="box" size="0.0004 0.00065 0.002" pos="0.0576 0.00015 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+        </body>
+      </body>
+    </body>
+    <body name="tweezer_rl_base" pos="0 0 1" >
+      <inertial pos="0.005 0 0" mass="0.02" diaginertia="2.46667e-06 7.06667e-07 2.09333e-06"/>
+      <freejoint name="tweezer_rl_base_free"/>
+      <geom class="arm" type="box" size="0.005 0.017 0.009" pos="0.005 0 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+      <body name="tweezer_rl_float" pos="0.01 0 0" >
+        <inertial pos="0.018 0 0" mass="0.085" diaginertia="1.97767e-05 1.39683e-05 2.41683e-05"/>
+        <joint name="tweezer_rl_float" type="slide" axis="-1 0 0" range="0 0.015" stiffness="150.0" damping="3.0" springref="-0.008"/>
+        <geom class="arm" type="box" size="0.018 0.023 0.013" pos="0.018 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+        <site name="tweezer_rl_grasp" pos="0.088 0 0" size="0.003"/>
+        <body name="tweezer_rl_jaw_a" pos="0.036 0 0" >
+          <inertial pos="0.029 0.0041 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
+          <joint name="tweezer_rl_jaw_a" type="slide" axis="0 1 0" range="0.0008 0.02" damping="2" armature="0.05"/>
+          <geom class="arm" type="box" size="0.005 0.004 0.007" pos="0.005 0.005 0" euler="0 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.00045 0.002" pos="0.033 0.00095 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+          <geom class="pad" type="box" size="0.007 0.00025 0.002" pos="0.051 0.00025 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+          <geom class="pad" type="box" size="0.0004 0.00065 0.002" pos="0.0576 -0.00015 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+        </body>
+        <body name="tweezer_rl_jaw_b" pos="0.036 0 0" >
+          <inertial pos="0.029 -0.0041 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
+          <joint name="tweezer_rl_jaw_b" type="slide" axis="0 -1 0" range="0.0008 0.02" damping="2" armature="0.05"/>
+          <geom class="arm" type="box" size="0.005 0.004 0.007" pos="0.005 -0.005 0" euler="0 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.00045 0.002" pos="0.033 -0.00095 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+          <geom class="pad" type="box" size="0.007 0.00025 0.002" pos="0.051 -0.00025 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+          <geom class="pad" type="box" size="0.0004 0.00065 0.002" pos="0.0576 0.00015 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+        </body>
+      </body>
+    </body>
+    <body name="tweezer_rr_base" pos="0 0 1" >
+      <inertial pos="0.005 0 0" mass="0.02" diaginertia="2.46667e-06 7.06667e-07 2.09333e-06"/>
+      <freejoint name="tweezer_rr_base_free"/>
+      <geom class="arm" type="box" size="0.005 0.017 0.009" pos="0.005 0 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+      <body name="tweezer_rr_float" pos="0.01 0 0" >
+        <inertial pos="0.018 0 0" mass="0.085" diaginertia="1.97767e-05 1.39683e-05 2.41683e-05"/>
+        <joint name="tweezer_rr_float" type="slide" axis="-1 0 0" range="0 0.015" stiffness="150.0" damping="3.0" springref="-0.008"/>
+        <geom class="arm" type="box" size="0.018 0.023 0.013" pos="0.018 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+        <site name="tweezer_rr_grasp" pos="0.088 0 0" size="0.003"/>
+        <body name="tweezer_rr_jaw_a" pos="0.036 0 0" >
+          <inertial pos="0.029 0.0041 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
+          <joint name="tweezer_rr_jaw_a" type="slide" axis="0 1 0" range="0.0008 0.02" damping="2" armature="0.05"/>
+          <geom class="arm" type="box" size="0.005 0.004 0.007" pos="0.005 0.005 0" euler="0 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.00045 0.002" pos="0.033 0.00095 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+          <geom class="pad" type="box" size="0.007 0.00025 0.002" pos="0.051 0.00025 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+          <geom class="pad" type="box" size="0.0004 0.00065 0.002" pos="0.0576 -0.00015 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+        </body>
+        <body name="tweezer_rr_jaw_b" pos="0.036 0 0" >
+          <inertial pos="0.029 -0.0041 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
+          <joint name="tweezer_rr_jaw_b" type="slide" axis="0 -1 0" range="0.0008 0.02" damping="2" armature="0.05"/>
+          <geom class="arm" type="box" size="0.005 0.004 0.007" pos="0.005 -0.005 0" euler="0 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.00045 0.002" pos="0.033 -0.00095 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+          <geom class="pad" type="box" size="0.007 0.00025 0.002" pos="0.051 -0.00025 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+          <geom class="pad" type="box" size="0.0004 0.00065 0.002" pos="0.0576 0.00015 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+        </body>
+      </body>
+    </body>
+    <body name="tines_1_base" pos="0 0 1" >
+      <inertial pos="0.029 0 0" mass="0.11" diaginertia="2.55933e-05 3.70333e-05 5.02333e-05"/>
+      <freejoint name="tines_1_base_free"/>
+      <geom class="arm" type="box" size="0.005 0.017 0.009" pos="0.005 0 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+      <geom class="arm" type="box" size="0.024 0.023 0.013" pos="0.034 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+      <site name="tines_1_grasp" pos="0.168 0 0" size="0.003"/>
+      <body name="tines_1_jaw_a" pos="0.063 0 0.006" >
+        <inertial pos="0.0615 0 0.017" mass="0.045" diaginertia="2.2215e-05 7.01738e-05 8.47088e-05"/>
+        <joint name="tines_1_jaw_a" type="hinge" axis="0 -1 0" range="-0.0698132 0.959931" damping="0.15" armature="0.01" frictionloss="0.05"/>
+        <geom class="arm" type="box" size="0.005 0.035 0.004" pos="0 0 0.008" euler="0 0 0" rgba=".75 .77 .8 1"/>
+        <geom class="arm" type="capsule" size="0.003" fromto="0 -0.03 0.01 0.045 -0.03 0.03" rgba=".55 .57 .6 1"/>
+        <geom class="pad" type="capsule" size="0.003" fromto="0.045 -0.03 0.03 0.09 -0.03 0.026" rgba=".55 .57 .6 1"/>
+        <geom class="pad" type="capsule" size="0.003" fromto="0.09 -0.03 0.026 0.125 -0.03 0.004" rgba=".9 .35 .1 1"/>
+        <geom class="arm" type="capsule" size="0.003" fromto="0 0 0.01 0.045 0 0.03" rgba=".55 .57 .6 1"/>
+        <geom class="pad" type="capsule" size="0.003" fromto="0.045 0 0.03 0.09 0 0.026" rgba=".55 .57 .6 1"/>
+        <geom class="pad" type="capsule" size="0.003" fromto="0.09 0 0.026 0.125 0 0.004" rgba=".9 .35 .1 1"/>
+        <geom class="arm" type="capsule" size="0.003" fromto="0 0.03 0.01 0.045 0.03 0.03" rgba=".55 .57 .6 1"/>
+        <geom class="pad" type="capsule" size="0.003" fromto="0.045 0.03 0.03 0.09 0.03 0.026" rgba=".55 .57 .6 1"/>
+        <geom class="pad" type="capsule" size="0.003" fromto="0.09 0.03 0.026 0.125 0.03 0.004" rgba=".9 .35 .1 1"/>
+      </body>
+      <body name="tines_1_jaw_b" pos="0.063 0 -0.006" >
+        <inertial pos="0.0615 0 -0.017" mass="0.045" diaginertia="2.2215e-05 7.01738e-05 8.47088e-05"/>
+        <joint name="tines_1_jaw_b" type="hinge" axis="0 1 0" range="-0.0698132 0.959931" damping="0.15" armature="0.01" frictionloss="0.05"/>
+        <geom class="arm" type="box" size="0.005 0.035 0.004" pos="0 0 -0.008" euler="0 0 0" rgba=".75 .77 .8 1"/>
+        <geom class="arm" type="capsule" size="0.003" fromto="0 -0.015 -0.01 0.045 -0.015 -0.03" rgba=".55 .57 .6 1"/>
+        <geom class="pad" type="capsule" size="0.003" fromto="0.045 -0.015 -0.03 0.09 -0.015 -0.026" rgba=".55 .57 .6 1"/>
+        <geom class="pad" type="capsule" size="0.003" fromto="0.09 -0.015 -0.026 0.125 -0.015 -0.004" rgba=".9 .35 .1 1"/>
+        <geom class="arm" type="capsule" size="0.003" fromto="0 0.015 -0.01 0.045 0.015 -0.03" rgba=".55 .57 .6 1"/>
+        <geom class="pad" type="capsule" size="0.003" fromto="0.045 0.015 -0.03 0.09 0.015 -0.026" rgba=".55 .57 .6 1"/>
+        <geom class="pad" type="capsule" size="0.003" fromto="0.09 0.015 -0.026 0.125 0.015 -0.004" rgba=".9 .35 .1 1"/>
+      </body>
+    </body>
+    <body name="flat_1_base" pos="0 0 1" >
+      <inertial pos="0.005 0 0" mass="0.02" diaginertia="2.46667e-06 7.06667e-07 2.09333e-06"/>
+      <freejoint name="flat_1_base_free"/>
+      <geom class="arm" type="box" size="0.005 0.017 0.009" pos="0.005 0 0" euler="0 0 0" rgba=".55 .57 .6 1"/>
+      <body name="flat_1_float" pos="0.01 0 0" >
+        <inertial pos="0.024 0 0" mass="0.09" diaginertia="2.094e-05 2.235e-05 3.315e-05"/>
+        <joint name="flat_1_float" type="slide" axis="-1 0 0" range="0 0.015" stiffness="150.0" damping="3.0" springref="-0.008"/>
+        <geom class="arm" type="box" size="0.024 0.023 0.013" pos="0.024 0 0" euler="0 0 0" rgba=".15 .16 .18 1"/>
+        <site name="flat_1_grasp" pos="0.161 0 0" size="0.003"/>
+        <body name="flat_1_jaw_a" pos="0.053 0 0.006" >
+          <inertial pos="0.054875 0 0.0143427" mass="0.045" diaginertia="1.75062e-05 5.77815e-05 6.72752e-05"/>
+          <joint name="flat_1_jaw_a" type="hinge" axis="0 -1 0" range="-0.0349066 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
+          <geom class="arm" type="box" size="0.005 0.03 0.004" pos="0 0 0.008" euler="0 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.0246221 0.03 0.00075" pos="0.0225 0 0.02" euler="0 -0.418224 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.034471 0.03 0.00075" pos="0.0765 0 0.016" euler="0 0.418224 0" rgba=".75 .77 .8 1"/>
+          <geom class="pad" type="box" size="0.004 0.03 0.001" pos="0.109 0 0.0015" euler="0 0 0" rgba=".9 .35 .1 1"/>
+          <geom class="pad" type="box" size="0.00125 0.03 0.002" pos="0.1135 0 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+        </body>
+        <body name="flat_1_jaw_b" pos="0.053 0 -0.006" >
+          <inertial pos="0.054875 0 -0.0143427" mass="0.045" diaginertia="1.75062e-05 5.77815e-05 6.72752e-05"/>
+          <joint name="flat_1_jaw_b" type="hinge" axis="0 1 0" range="-0.0349066 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
+          <geom class="arm" type="box" size="0.005 0.03 0.004" pos="0 0 -0.008" euler="0 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.0246221 0.03 0.00075" pos="0.0225 0 -0.02" euler="0 0.418224 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.034471 0.03 0.00075" pos="0.0765 0 -0.016" euler="0 -0.418224 0" rgba=".75 .77 .8 1"/>
+          <geom class="pad" type="box" size="0.004 0.03 0.001" pos="0.109 0 -0.0015" euler="0 0 0" rgba=".9 .35 .1 1"/>
+          <geom class="pad" type="box" size="0.00125 0.03 0.002" pos="0.1135 0 0" euler="0 0 0" rgba=".9 .35 .1 1"/>
+        </body>
+      </body>
+    </body>
+
+  </worldbody>
+  <contact>
+    <exclude body1="fl_upper" body2="fl_turret"/>
+    <exclude body1="fl_fore" body2="fl_turret"/>
+    <exclude body1="fl_fore" body2="fl_upper"/>
+    <exclude body1="fl_wrist" body2="fl_upper"/>
+    <exclude body1="fl_wrist" body2="fl_fore"/>
+    <exclude body1="fl_roll" body2="fl_fore"/>
+    <exclude body1="fl_roll" body2="fl_wrist"/>
+    <exclude body1="fl_turret" body2="base_link"/>
+    <exclude body1="fl_upper" body2="base_link"/>
+    <exclude body1="fr_upper" body2="fr_turret"/>
+    <exclude body1="fr_fore" body2="fr_turret"/>
+    <exclude body1="fr_fore" body2="fr_upper"/>
+    <exclude body1="fr_wrist" body2="fr_upper"/>
+    <exclude body1="fr_wrist" body2="fr_fore"/>
+    <exclude body1="fr_roll" body2="fr_fore"/>
+    <exclude body1="fr_roll" body2="fr_wrist"/>
+    <exclude body1="fr_turret" body2="base_link"/>
+    <exclude body1="fr_upper" body2="base_link"/>
+    <exclude body1="rl_upper" body2="rl_turret"/>
+    <exclude body1="rl_fore" body2="rl_turret"/>
+    <exclude body1="rl_fore" body2="rl_upper"/>
+    <exclude body1="rl_wrist" body2="rl_upper"/>
+    <exclude body1="rl_wrist" body2="rl_fore"/>
+    <exclude body1="rl_roll" body2="rl_fore"/>
+    <exclude body1="rl_roll" body2="rl_wrist"/>
+    <exclude body1="rl_turret" body2="base_link"/>
+    <exclude body1="rl_upper" body2="base_link"/>
+    <exclude body1="rr_upper" body2="rr_turret"/>
+    <exclude body1="rr_fore" body2="rr_turret"/>
+    <exclude body1="rr_fore" body2="rr_upper"/>
+    <exclude body1="rr_wrist" body2="rr_upper"/>
+    <exclude body1="rr_wrist" body2="rr_fore"/>
+    <exclude body1="rr_roll" body2="rr_fore"/>
+    <exclude body1="rr_roll" body2="rr_wrist"/>
+    <exclude body1="rr_turret" body2="base_link"/>
+    <exclude body1="rr_upper" body2="base_link"/>
+    <exclude body1="tweezer_fl_float" body2="tweezer_fl_base"/>
+    <exclude body1="tweezer_fl_jaw_a" body2="tweezer_fl_base"/>
+    <exclude body1="tweezer_fl_jaw_b" body2="tweezer_fl_base"/>
+    <exclude body1="tweezer_fl_jaw_a" body2="tweezer_fl_float"/>
+    <exclude body1="tweezer_fl_jaw_b" body2="tweezer_fl_float"/>
+    <exclude body1="tweezer_fl_jaw_b" body2="tweezer_fl_jaw_a"/>
+    <exclude body1="tweezer_fl_base" body2="fl_roll"/>
+    <exclude body1="tweezer_fl_base" body2="fl_wrist"/>
+    <exclude body1="tweezer_fl_float" body2="fl_roll"/>
+    <exclude body1="tweezer_fl_float" body2="fl_wrist"/>
+    <exclude body1="tweezer_fl_jaw_a" body2="fl_roll"/>
+    <exclude body1="tweezer_fl_jaw_a" body2="fl_wrist"/>
+    <exclude body1="tweezer_fl_jaw_b" body2="fl_roll"/>
+    <exclude body1="tweezer_fl_jaw_b" body2="fl_wrist"/>
+    <exclude body1="tweezer_fl_base" body2="fr_roll"/>
+    <exclude body1="tweezer_fl_base" body2="fr_wrist"/>
+    <exclude body1="tweezer_fl_float" body2="fr_roll"/>
+    <exclude body1="tweezer_fl_float" body2="fr_wrist"/>
+    <exclude body1="tweezer_fl_jaw_a" body2="fr_roll"/>
+    <exclude body1="tweezer_fl_jaw_a" body2="fr_wrist"/>
+    <exclude body1="tweezer_fl_jaw_b" body2="fr_roll"/>
+    <exclude body1="tweezer_fl_jaw_b" body2="fr_wrist"/>
+    <exclude body1="tweezer_fr_float" body2="tweezer_fr_base"/>
+    <exclude body1="tweezer_fr_jaw_a" body2="tweezer_fr_base"/>
+    <exclude body1="tweezer_fr_jaw_b" body2="tweezer_fr_base"/>
+    <exclude body1="tweezer_fr_jaw_a" body2="tweezer_fr_float"/>
+    <exclude body1="tweezer_fr_jaw_b" body2="tweezer_fr_float"/>
+    <exclude body1="tweezer_fr_jaw_b" body2="tweezer_fr_jaw_a"/>
+    <exclude body1="tweezer_fr_base" body2="fl_roll"/>
+    <exclude body1="tweezer_fr_base" body2="fl_wrist"/>
+    <exclude body1="tweezer_fr_float" body2="fl_roll"/>
+    <exclude body1="tweezer_fr_float" body2="fl_wrist"/>
+    <exclude body1="tweezer_fr_jaw_a" body2="fl_roll"/>
+    <exclude body1="tweezer_fr_jaw_a" body2="fl_wrist"/>
+    <exclude body1="tweezer_fr_jaw_b" body2="fl_roll"/>
+    <exclude body1="tweezer_fr_jaw_b" body2="fl_wrist"/>
+    <exclude body1="tweezer_fr_base" body2="fr_roll"/>
+    <exclude body1="tweezer_fr_base" body2="fr_wrist"/>
+    <exclude body1="tweezer_fr_float" body2="fr_roll"/>
+    <exclude body1="tweezer_fr_float" body2="fr_wrist"/>
+    <exclude body1="tweezer_fr_jaw_a" body2="fr_roll"/>
+    <exclude body1="tweezer_fr_jaw_a" body2="fr_wrist"/>
+    <exclude body1="tweezer_fr_jaw_b" body2="fr_roll"/>
+    <exclude body1="tweezer_fr_jaw_b" body2="fr_wrist"/>
+    <exclude body1="tweezer_rl_float" body2="tweezer_rl_base"/>
+    <exclude body1="tweezer_rl_jaw_a" body2="tweezer_rl_base"/>
+    <exclude body1="tweezer_rl_jaw_b" body2="tweezer_rl_base"/>
+    <exclude body1="tweezer_rl_jaw_a" body2="tweezer_rl_float"/>
+    <exclude body1="tweezer_rl_jaw_b" body2="tweezer_rl_float"/>
+    <exclude body1="tweezer_rl_jaw_b" body2="tweezer_rl_jaw_a"/>
+    <exclude body1="tweezer_rl_base" body2="fl_roll"/>
+    <exclude body1="tweezer_rl_base" body2="fl_wrist"/>
+    <exclude body1="tweezer_rl_float" body2="fl_roll"/>
+    <exclude body1="tweezer_rl_float" body2="fl_wrist"/>
+    <exclude body1="tweezer_rl_jaw_a" body2="fl_roll"/>
+    <exclude body1="tweezer_rl_jaw_a" body2="fl_wrist"/>
+    <exclude body1="tweezer_rl_jaw_b" body2="fl_roll"/>
+    <exclude body1="tweezer_rl_jaw_b" body2="fl_wrist"/>
+    <exclude body1="tweezer_rl_base" body2="fr_roll"/>
+    <exclude body1="tweezer_rl_base" body2="fr_wrist"/>
+    <exclude body1="tweezer_rl_float" body2="fr_roll"/>
+    <exclude body1="tweezer_rl_float" body2="fr_wrist"/>
+    <exclude body1="tweezer_rl_jaw_a" body2="fr_roll"/>
+    <exclude body1="tweezer_rl_jaw_a" body2="fr_wrist"/>
+    <exclude body1="tweezer_rl_jaw_b" body2="fr_roll"/>
+    <exclude body1="tweezer_rl_jaw_b" body2="fr_wrist"/>
+    <exclude body1="tweezer_rl_base" body2="rl_roll"/>
+    <exclude body1="tweezer_rl_base" body2="rl_wrist"/>
+    <exclude body1="tweezer_rl_float" body2="rl_roll"/>
+    <exclude body1="tweezer_rl_float" body2="rl_wrist"/>
+    <exclude body1="tweezer_rl_jaw_a" body2="rl_roll"/>
+    <exclude body1="tweezer_rl_jaw_a" body2="rl_wrist"/>
+    <exclude body1="tweezer_rl_jaw_b" body2="rl_roll"/>
+    <exclude body1="tweezer_rl_jaw_b" body2="rl_wrist"/>
+    <exclude body1="tweezer_rr_float" body2="tweezer_rr_base"/>
+    <exclude body1="tweezer_rr_jaw_a" body2="tweezer_rr_base"/>
+    <exclude body1="tweezer_rr_jaw_b" body2="tweezer_rr_base"/>
+    <exclude body1="tweezer_rr_jaw_a" body2="tweezer_rr_float"/>
+    <exclude body1="tweezer_rr_jaw_b" body2="tweezer_rr_float"/>
+    <exclude body1="tweezer_rr_jaw_b" body2="tweezer_rr_jaw_a"/>
+    <exclude body1="tweezer_rr_base" body2="fl_roll"/>
+    <exclude body1="tweezer_rr_base" body2="fl_wrist"/>
+    <exclude body1="tweezer_rr_float" body2="fl_roll"/>
+    <exclude body1="tweezer_rr_float" body2="fl_wrist"/>
+    <exclude body1="tweezer_rr_jaw_a" body2="fl_roll"/>
+    <exclude body1="tweezer_rr_jaw_a" body2="fl_wrist"/>
+    <exclude body1="tweezer_rr_jaw_b" body2="fl_roll"/>
+    <exclude body1="tweezer_rr_jaw_b" body2="fl_wrist"/>
+    <exclude body1="tweezer_rr_base" body2="fr_roll"/>
+    <exclude body1="tweezer_rr_base" body2="fr_wrist"/>
+    <exclude body1="tweezer_rr_float" body2="fr_roll"/>
+    <exclude body1="tweezer_rr_float" body2="fr_wrist"/>
+    <exclude body1="tweezer_rr_jaw_a" body2="fr_roll"/>
+    <exclude body1="tweezer_rr_jaw_a" body2="fr_wrist"/>
+    <exclude body1="tweezer_rr_jaw_b" body2="fr_roll"/>
+    <exclude body1="tweezer_rr_jaw_b" body2="fr_wrist"/>
+    <exclude body1="tweezer_rr_base" body2="rr_roll"/>
+    <exclude body1="tweezer_rr_base" body2="rr_wrist"/>
+    <exclude body1="tweezer_rr_float" body2="rr_roll"/>
+    <exclude body1="tweezer_rr_float" body2="rr_wrist"/>
+    <exclude body1="tweezer_rr_jaw_a" body2="rr_roll"/>
+    <exclude body1="tweezer_rr_jaw_a" body2="rr_wrist"/>
+    <exclude body1="tweezer_rr_jaw_b" body2="rr_roll"/>
+    <exclude body1="tweezer_rr_jaw_b" body2="rr_wrist"/>
+    <exclude body1="tines_1_jaw_a" body2="tines_1_base"/>
+    <exclude body1="tines_1_jaw_b" body2="tines_1_base"/>
+    <exclude body1="tines_1_jaw_b" body2="tines_1_jaw_a"/>
+    <exclude body1="tines_1_base" body2="fl_roll"/>
+    <exclude body1="tines_1_base" body2="fl_wrist"/>
+    <exclude body1="tines_1_jaw_a" body2="fl_roll"/>
+    <exclude body1="tines_1_jaw_a" body2="fl_wrist"/>
+    <exclude body1="tines_1_jaw_b" body2="fl_roll"/>
+    <exclude body1="tines_1_jaw_b" body2="fl_wrist"/>
+    <exclude body1="tines_1_base" body2="fr_roll"/>
+    <exclude body1="tines_1_base" body2="fr_wrist"/>
+    <exclude body1="tines_1_jaw_a" body2="fr_roll"/>
+    <exclude body1="tines_1_jaw_a" body2="fr_wrist"/>
+    <exclude body1="tines_1_jaw_b" body2="fr_roll"/>
+    <exclude body1="tines_1_jaw_b" body2="fr_wrist"/>
+    <exclude body1="flat_1_float" body2="flat_1_base"/>
+    <exclude body1="flat_1_jaw_a" body2="flat_1_base"/>
+    <exclude body1="flat_1_jaw_b" body2="flat_1_base"/>
+    <exclude body1="flat_1_jaw_a" body2="flat_1_float"/>
+    <exclude body1="flat_1_jaw_b" body2="flat_1_float"/>
+    <exclude body1="flat_1_jaw_b" body2="flat_1_jaw_a"/>
+    <exclude body1="flat_1_base" body2="fl_roll"/>
+    <exclude body1="flat_1_base" body2="fl_wrist"/>
+    <exclude body1="flat_1_float" body2="fl_roll"/>
+    <exclude body1="flat_1_float" body2="fl_wrist"/>
+    <exclude body1="flat_1_jaw_a" body2="fl_roll"/>
+    <exclude body1="flat_1_jaw_a" body2="fl_wrist"/>
+    <exclude body1="flat_1_jaw_b" body2="fl_roll"/>
+    <exclude body1="flat_1_jaw_b" body2="fl_wrist"/>
+    <exclude body1="flat_1_base" body2="fr_roll"/>
+    <exclude body1="flat_1_base" body2="fr_wrist"/>
+    <exclude body1="flat_1_float" body2="fr_roll"/>
+    <exclude body1="flat_1_float" body2="fr_wrist"/>
+    <exclude body1="flat_1_jaw_a" body2="fr_roll"/>
+    <exclude body1="flat_1_jaw_a" body2="fr_wrist"/>
+    <exclude body1="flat_1_jaw_b" body2="fr_roll"/>
+    <exclude body1="flat_1_jaw_b" body2="fr_wrist"/>
+  </contact>
+  <equality>
+    <joint joint1="tweezer_fl_jaw_b" joint2="tweezer_fl_jaw_a" polycoef="0 1.0 0 0 0"/>
+    <joint joint1="tweezer_fr_jaw_b" joint2="tweezer_fr_jaw_a" polycoef="0 1.0 0 0 0"/>
+    <joint joint1="tweezer_rl_jaw_b" joint2="tweezer_rl_jaw_a" polycoef="0 1.0 0 0 0"/>
+    <joint joint1="tweezer_rr_jaw_b" joint2="tweezer_rr_jaw_a" polycoef="0 1.0 0 0 0"/>
+    <joint joint1="tines_1_jaw_b" joint2="tines_1_jaw_a" polycoef="0 1.0 0 0 0"/>
+    <joint joint1="flat_1_jaw_b" joint2="flat_1_jaw_a" polycoef="0 1.0 0 0 0"/>
+    <weld name="weld_tweezer_fl__fl" body1="fl_roll" body2="tweezer_fl_base" relpose="0.03 0 0 1 0 0 0" active="true" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_fl__fr" body1="fr_roll" body2="tweezer_fl_base" relpose="0.03 0 0 1 0 0 0" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_fl__slot_1" body1="base_link" body2="tweezer_fl_base" relpose="0.035 0.134 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_fl__slot_2" body1="base_link" body2="tweezer_fl_base" relpose="-0.025 0.042 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_fl__slot_3" body1="base_link" body2="tweezer_fl_base" relpose="-0.025 -0.042 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_fl__slot_4" body1="base_link" body2="tweezer_fl_base" relpose="0.035 -0.134 0.287 0.5 0.5 0.5 -0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_fr__fl" body1="fl_roll" body2="tweezer_fr_base" relpose="0.03 0 0 1 0 0 0" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_fr__fr" body1="fr_roll" body2="tweezer_fr_base" relpose="0.03 0 0 1 0 0 0" active="true" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_fr__slot_1" body1="base_link" body2="tweezer_fr_base" relpose="0.035 0.134 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_fr__slot_2" body1="base_link" body2="tweezer_fr_base" relpose="-0.025 0.042 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_fr__slot_3" body1="base_link" body2="tweezer_fr_base" relpose="-0.025 -0.042 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_fr__slot_4" body1="base_link" body2="tweezer_fr_base" relpose="0.035 -0.134 0.287 0.5 0.5 0.5 -0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rl__fl" body1="fl_roll" body2="tweezer_rl_base" relpose="0.03 0 0 1 0 0 0" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rl__fr" body1="fr_roll" body2="tweezer_rl_base" relpose="0.03 0 0 1 0 0 0" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rl__rl" body1="rl_roll" body2="tweezer_rl_base" relpose="0.03 0 0 1 0 0 0" active="true" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rl__slot_1" body1="base_link" body2="tweezer_rl_base" relpose="0.035 0.134 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rl__slot_2" body1="base_link" body2="tweezer_rl_base" relpose="-0.025 0.042 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rl__slot_3" body1="base_link" body2="tweezer_rl_base" relpose="-0.025 -0.042 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rl__slot_4" body1="base_link" body2="tweezer_rl_base" relpose="0.035 -0.134 0.287 0.5 0.5 0.5 -0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rr__fl" body1="fl_roll" body2="tweezer_rr_base" relpose="0.03 0 0 1 0 0 0" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rr__fr" body1="fr_roll" body2="tweezer_rr_base" relpose="0.03 0 0 1 0 0 0" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rr__rr" body1="rr_roll" body2="tweezer_rr_base" relpose="0.03 0 0 1 0 0 0" active="true" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rr__slot_1" body1="base_link" body2="tweezer_rr_base" relpose="0.035 0.134 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rr__slot_2" body1="base_link" body2="tweezer_rr_base" relpose="-0.025 0.042 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rr__slot_3" body1="base_link" body2="tweezer_rr_base" relpose="-0.025 -0.042 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tweezer_rr__slot_4" body1="base_link" body2="tweezer_rr_base" relpose="0.035 -0.134 0.287 0.5 0.5 0.5 -0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tines_1__fl" body1="fl_roll" body2="tines_1_base" relpose="0.03 0 0 1 0 0 0" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tines_1__fr" body1="fr_roll" body2="tines_1_base" relpose="0.03 0 0 1 0 0 0" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tines_1__slot_1" body1="base_link" body2="tines_1_base" relpose="0.035 0.134 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tines_1__slot_2" body1="base_link" body2="tines_1_base" relpose="-0.025 0.042 0.287 0.5 -0.5 0.5 0.5" active="true" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tines_1__slot_3" body1="base_link" body2="tines_1_base" relpose="-0.025 -0.042 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_tines_1__slot_4" body1="base_link" body2="tines_1_base" relpose="0.035 -0.134 0.287 0.5 0.5 0.5 -0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_flat_1__fl" body1="fl_roll" body2="flat_1_base" relpose="0.03 0 0 1 0 0 0" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_flat_1__fr" body1="fr_roll" body2="flat_1_base" relpose="0.03 0 0 1 0 0 0" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_flat_1__slot_1" body1="base_link" body2="flat_1_base" relpose="0.035 0.134 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_flat_1__slot_2" body1="base_link" body2="flat_1_base" relpose="-0.025 0.042 0.287 0.5 -0.5 0.5 0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_flat_1__slot_3" body1="base_link" body2="flat_1_base" relpose="-0.025 -0.042 0.287 0.5 -0.5 0.5 0.5" active="true" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+    <weld name="weld_flat_1__slot_4" body1="base_link" body2="flat_1_base" relpose="0.035 -0.134 0.287 0.5 0.5 0.5 -0.5" active="false" solref="0.004 1" solimp="0.98 0.999 0.0005"/>
+  </equality>
+  <tendon>
+    <spatial name="fl_spring" stiffness="800" springlength="0" width="0.003"><site site="fl_spring_a"/><site site="fl_spring_b"/></spatial>
+    <spatial name="fr_spring" stiffness="800" springlength="0" width="0.003"><site site="fr_spring_a"/><site site="fr_spring_b"/></spatial>
+    <spatial name="rl_spring" stiffness="200" springlength="0" width="0.003"><site site="rl_spring_a"/><site site="rl_spring_b"/></spatial>
+    <spatial name="rr_spring" stiffness="200" springlength="0" width="0.003"><site site="rr_spring_a"/><site site="rr_spring_b"/></spatial>
+  </tendon>
+  <actuator>
+    <position name="fl_turret" joint="fl_turret" kp="300" kv="5" ctrlrange="-1.0472 3.92699" forcerange="-4.903 4.903"/>
+    <position name="fl_upper" joint="fl_upper" kp="600" kv="10" ctrlrange="-3.31613 0.698132" forcerange="-9.807 9.807"/>
+    <position name="fl_fore" joint="fl_fore" kp="300" kv="5" ctrlrange="0 2.70526" forcerange="-4.903 4.903"/>
+    <position name="fl_wrist" joint="fl_wrist" kp="300" kv="5" ctrlrange="-2.18166 2.18166" forcerange="-2.942 2.942"/>
+    <position name="fl_roll" joint="fl_roll" kp="300" kv="5" ctrlrange="-2.61799 2.61799" forcerange="-2.942 2.942"/>
+    <position name="fr_turret" joint="fr_turret" kp="300" kv="5" ctrlrange="-3.92699 1.0472" forcerange="-4.903 4.903"/>
+    <position name="fr_upper" joint="fr_upper" kp="600" kv="10" ctrlrange="-3.31613 0.698132" forcerange="-9.807 9.807"/>
+    <position name="fr_fore" joint="fr_fore" kp="300" kv="5" ctrlrange="0 2.70526" forcerange="-4.903 4.903"/>
+    <position name="fr_wrist" joint="fr_wrist" kp="300" kv="5" ctrlrange="-2.18166 2.18166" forcerange="-2.942 2.942"/>
+    <position name="fr_roll" joint="fr_roll" kp="300" kv="5" ctrlrange="-2.61799 2.61799" forcerange="-2.942 2.942"/>
+    <position name="rl_turret" joint="rl_turret" kp="300" kv="5" ctrlrange="-1.0472 3.57792" forcerange="-2.942 2.942"/>
+    <position name="rl_upper" joint="rl_upper" kp="300" kv="5" ctrlrange="-3.31613 0.698132" forcerange="-4.903 4.903"/>
+    <position name="rl_fore" joint="rl_fore" kp="300" kv="5" ctrlrange="0 2.70526" forcerange="-2.942 2.942"/>
+    <position name="rl_wrist" joint="rl_wrist" kp="300" kv="5" ctrlrange="-2.18166 2.18166" forcerange="-2.942 2.942"/>
+    <position name="rl_roll" joint="rl_roll" kp="300" kv="5" ctrlrange="-2.61799 2.61799" forcerange="-2.942 2.942"/>
+    <position name="rr_turret" joint="rr_turret" kp="300" kv="5" ctrlrange="-3.57792 1.0472" forcerange="-2.942 2.942"/>
+    <position name="rr_upper" joint="rr_upper" kp="300" kv="5" ctrlrange="-3.31613 0.698132" forcerange="-4.903 4.903"/>
+    <position name="rr_fore" joint="rr_fore" kp="300" kv="5" ctrlrange="0 2.70526" forcerange="-2.942 2.942"/>
+    <position name="rr_wrist" joint="rr_wrist" kp="300" kv="5" ctrlrange="-2.18166 2.18166" forcerange="-2.942 2.942"/>
+    <position name="rr_roll" joint="rr_roll" kp="300" kv="5" ctrlrange="-2.61799 2.61799" forcerange="-2.942 2.942"/>
+    <position name="tweezer_fl_jaw_a" joint="tweezer_fl_jaw_a" kp="2332.8" kv="30" ctrlrange="0.0008 0.02" forcerange="-10 10"/>
+    <position name="tweezer_fr_jaw_a" joint="tweezer_fr_jaw_a" kp="2332.8" kv="30" ctrlrange="0.0008 0.02" forcerange="-10 10"/>
+    <position name="tweezer_rl_jaw_a" joint="tweezer_rl_jaw_a" kp="2332.8" kv="30" ctrlrange="0.0008 0.02" forcerange="-10 10"/>
+    <position name="tweezer_rr_jaw_a" joint="tweezer_rr_jaw_a" kp="2332.8" kv="30" ctrlrange="0.0008 0.02" forcerange="-10 10"/>
+    <position name="tines_1_jaw_a" joint="tines_1_jaw_a" kp="20" kv="0.5" ctrlrange="-0.0698132 0.959931" forcerange="-1.5 1.5"/>
+    <position name="flat_1_jaw_a" joint="flat_1_jaw_a" kp="20" kv="0.5" ctrlrange="-0.0349066 0.698132" forcerange="-1.5 1.5"/>
+  </actuator>
+  <keyframe><key name="ready" qpos="0 0 0 0 0 0 2.0944 -0.785398 2.61799 -1.0472 0 -2.0944 -0.785398 2.61799 -1.0472 0 2.0944 -0.785398 2.61799 -1.0472 0 -2.0944 -0.785398 2.61799 -1.0472 0 0.0291693 0.264644 0.314208 0.46194 -0.331414 0.191342 0.800103 0 0.0008 0.0008 0.0291693 -0.264644 0.314208 0.46194 0.331414 0.191342 -0.800103 0 0.0008 0.0008 -0.215311 0.229103 0.305595 0.46194 -0.331414 0.191342 0.800103 0 0.0008 0.0008 -0.215311 -0.229103 0.305595 0.46194 0.331414 0.191342 -0.800103 0 0.0008 0.0008 -0.025 0.042 0.560745 0.5 -0.5 0.5 0.5 -0.0698132 -0.0698132 -0.025 -0.042 0.560745 0.5 -0.5 0.5 0.5 0 -0.0349066 -0.0349066" ctrl="2.0944 -0.785398 2.61799 -1.0472 0 -2.0944 -0.785398 2.61799 -1.0472 0 2.0944 -0.785398 2.61799 -1.0472 0 -2.0944 -0.785398 2.61799 -1.0472 0 0.0008 0.0008 0.0008 0.0008 -0.0698132 -0.0349066"/></keyframe>
+</mujoco>

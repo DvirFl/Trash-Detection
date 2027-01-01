@@ -1,97 +1,129 @@
-# Rover arms (v0.4)
+# Rover arms (v1.0 draft)
 
-Two arms for the JPL Open Source Rover (OSR). Butts on sidewalks come first. `rover_arms/design.py` holds every dimension; the models are generated from it.
+Four arms with swappable grippers for the JPL Open Source Rover (OSR). Every dimension is in `rover_arms/design.py` and `rover_arms/grippers.py`; the models are generated from them.
 
-| | `picker` (left) | `grabber` (right) |
+![Front left and front right views](preview.png)
+
+## Arms
+
+| | `fl`, `fr` (front) | `rl`, `rr` (rear) |
 |---|---|---|
-| For | butts, caps, foil, cracks | cans, bottles, wrappers, in and under shrubs |
-| Links (upper, fore, tool) | 240, 240, 155 mm | 320, 300, 205 mm |
-| Hand | two 0.9 x 4 mm spring-steel blades with a 0.8 mm lip, up to 38 mm opening, 15 mm sprung float | interleaved tines, 3 over 2, so grass and twigs pass through |
-| Reach past the front wheels | 0.14 m | 0.32 m tool down, 0.47 m with the tool low |
-| Design payload | 50 g | 0.5 kg close in, about 50 g at full reach |
-| Modelled mass | 0.76 kg with camera | 0.98 kg |
+| Links (upper, fore) | 320, 300 mm | 240, 240 mm |
+| Modelled mass, no gripper | 0.87 kg | 0.68 kg |
+| Swaps grippers | yes | no, tweezer only |
+| Picks from, x and \|y\| in `base_link` | 0.40 to 0.60, 0.06 to 0.40 m | -0.30 to -0.10, 0.32 to 0.45 m |
+
+One front arm at a time can also work the centre strip (\|y\| < 0.06).
+
+**Build the front pair first.** The rear pair adds little (see Collection rate).
+
+## Grippers
+
+| Kind | For | Checked in simulation |
+|---|---|---|
+| `tweezer` | butts, caps, foil, sticks, items up to 30 mm wide | butt from flat ground |
+| `tines` | cans, bottles, cups, bulky items | can, full 0.5 L bottle |
+| `flat` | trays, cardboard, paper | 10 mm thick tray. **A 2 mm card fails** |
+| `needle` | dry butts in cracks | geometry only, not piercing |
+
+`grippers.choose(label, width, height)` picks the kind from the vision label. It never picks `needle` yet.
+
+**Coupling:** push in, then twist 45 deg with the arm's own roll joint, so the swap needs no extra motor. Spring pins carry 12 V and the servo bus. Each gripper has its own servo, whose bus ID tells the rover what is fitted. A swap takes 11 to 12 s, of which 1.8 s is an assumed latch time, so collect one type of garbage before swapping.
+
+**Rack:** two grippers on the deck, plus one empty slot per front arm for the tweezer it puts down.
+
+## Needles against tweezers for dry butts
+
+Two 0.8 mm needles cross inside the filter, 35 deg from the tool axis and 5.5 mm deep.
+
+| One try, 20 mm deep crack, after a close look | 8 mm | 10 mm | 12 mm | 15 mm | 20 mm |
+|---|---|---|---|---|---|
+| Needles, bent butt: both tips land in the filter | 91% | 98% | 99% | 99% | 99% |
+| Tweezers, bent butt: picked up | 0% | 12% | 18% | 15% | 30% |
+| Needles, round butt: both tips land in the filter | 92% | 98% | 99% | 99% | 100% |
+| Tweezers, round butt: picked up | 68% | 92% | 98% | | |
+
+The two measures differ. The needle numbers are an upper limit: they assume that the needles pierce and hold, and that the camera finds the filter. With only the mast camera's aim, needles drop to 39% (bent, 8 mm crack).
+
+| Question | Answer |
+|---|---|
+| Release | The needles retract through the foot, which pushes the butt off |
+| Concrete | The foot rests on the butt and sets the depth; the needles and the gripper are sprung |
+| Where it holds | The filter only. Ash and loose tobacco should crumble |
+| Safety | A spring keeps the needles inside the foot, also without power. They should extend only when the foot is pressed |
+| Precedent | [Schmalz needle grippers](https://www.schmalz.com/en/vacuum-technology-for-automation/vacuum-components/special-grippers/needle-grippers/needle-grippers-sng-v) use 0.8 to 1.5 mm needles at 30 deg for filter material, fleece and foam |
+
+**Bench test, with real dry butts (round, crushed, bent):**
+1. Push-in force per needle, and pull-out force against diameter, angle and depth.
+2. Hold rate in the filter, tobacco and burnt end.
+3. Release rate and tar build-up over a few hundred cycles.
+4. Tip wear after hitting concrete.
+5. The same for slightly damp butts.
+
+## Collection rate
+
+`scripts/collection_rate.py` is a timing model with no missed grasps and no swaps: 0.2 m per stop, 3.7 s to drive and look, 7.2 to 8.0 s per butt.
+
+| Butts per m2 | 1 arm | 2 front arms | 4 arms |
+|---|---|---|---|
+| 1 | 1.3 per min | 2.0 | 2.2 |
+| 5 | 3.7 | 5.3 | 5.9 |
+| 20 | 6.0 | 9.3 | 10.9 |
+| 60 | 6.9 | 12.1 | 15.1 |
+
+The rear arms add 10 to 25%, because they reach only the outer strips and share the bins with the front arms.
+
+## Why four is the limit
+
+- **Deck:** four turrets, the mast and the rack fill the 356 x 254 mm deck. The bins already hang behind it.
+- **Collisions:** two arms on one side hit each other in 19% of random poses where both turn or drop. The controller must let one arm per side use the bins at a time.
+- **Power:** one moving arm draws 5 to 6 A on average and up to 17 A at 12 V, with the rest holding. This is a torque-based estimate without idle draw. Give the arms their own 12 V supply, sized by measurement before several move together.
+- **Payload:** the OSR gives no rated payload. The model weighs 17.1 kg in total, and its rover mass is an estimate. Weigh the rover and test it loaded.
+
+More arms need a longer body or a trailer. A second rover adds rate without sharing bins or deck.
 
 ## Use
 
 ```bash
 pip install mujoco numpy pytest
-python scripts/build_models.py   # regenerate models/
-python scripts/check_design.py   # reach, torque, tipping, path to the bins
-python scripts/run_trials.py     # scripted pickups in MuJoCo
+python scripts/build_models.py      # regenerate models/
+python scripts/check_design.py      # reach, load, hits, swap paths, tipping
+python scripts/run_trials.py        # pickups and swaps in MuJoCo
+python scripts/needle_geometry.py
+python scripts/collection_rate.py
 pytest tests
 ```
 
 | Module | Purpose |
 |---|---|
-| `design.py`, `servos.py` | geometry, limits, masses, bins, poses, servo data |
-| `mjcf.py`, `urdf.py` | model writers; `mjcf.build(extra=, assets=)` adds terrain and litter |
-| `ik.py` | `solve(arm, target, pitch, roll)`, closed form |
-| `analysis.py`, `trials.py` | static checks, pickup trials |
+| `design.py`, `grippers.py`, `parts.py`, `servos.py` | dimensions, limits, masses, rack, bins, poses |
+| `mjcf.py`, `urdf.py` | model writers. In `rover_arms_swappable.xml`, toggle `weld_<gripper>__<place>` in `data.eq_active` to swap |
+| `ik.py` | `solve(arm, target, pitch, roll, tool)`, `at_slot(...)` |
+| `analysis.py`, `trials.py`, `throughput.py` | static checks, physics trials, timing model |
 
-## Conventions
+Frame: OSR `base_link`, 0.273745 m above ground, x forward, y left. SI units, radians. Joints are `<arm>_turret, _upper, _fore, _wrist, _roll`.
 
-- Frame: OSR `base_link`, 0.273745 m above ground, x forward, y left. SI units, radians. q = 0 is straight ahead.
-- Joints per arm: `_turret, _upper, _fore, _wrist, _roll`, then jaws. Actuators use the same names.
-- Jaw command: `picker_jaw_l` 0.0008 to 0.020 m per side; `grabber_jaw_u` -4 to 55 deg. The second jaw follows.
-- `<arm>_grasp` sites mark the grasp point. `design.CARRY` is the carry pose (keyframe `ready`), folded clear of `mast_cam`. Turn to the bins only in `TRANSIT`.
-- Move one arm at a time. Give the picker targets with y >= 0.
-- The URDF has the arms only, without the shoulder springs. Add 4.0 and 1.0 N*m x cos(shoulder) there.
+## Checks
 
-## Design choices
-
-- **Grip force comes from bending the blades.** They bend about 1.2 N/mm, so closing 1 mm past the butt gives about 1.2 N. The servo cannot resolve 1 N directly.
-- **In cracks, grip the butt by its ends.** The blades then enter edge-on, which tolerates more sideways error than gripping across.
-- **Shoulder springs** carry most of the arm's weight. Without one, a full 0.5 L bottle loads the grabber shoulder to 176% of rated torque.
-- **The wrist camera turns with the picker jaws.** It is on `picker_roll`, 45 mm to the side, tilted 19 deg, 13 cm from the tips. On the wrist, the hand hid the tips when the jaws were turned 90 deg.
-- **Butts go in a separate lidded steel tin**, since some may still be lit.
-
-## Results (MuJoCo)
-
-Single-item checks in `scripts/run_trials.py`: nine pickups per item, with the aim off by 0 or the stated error in x and y.
-
-| Item | Aim error | Picked |
-|---|---|---|
-| Butt on flat sidewalk, across or by its ends | 3 mm | 9/9, 6/9 |
-| Butt in 15 mm crack, by its ends | 3 mm | 6/9 |
-| Butt in 15 mm crack, across | 1 mm across, 3 mm along | 6/9 |
-| Butt in 10 mm crack, by its ends | 1.5 mm across, 3 mm along | 6/9 |
-| Empty can, full 0.5 L bottle, can with the arm low | 10 mm | 9/9 each |
-
-- Tipping: needs a slope of at least 45 deg in the worst checked pose, at low speed.
-- Paths to the bins clear the mast, bins, other arm and wheels in 26 of 27 checked cases. At (0.55, -0.2) with the tool low, the wrist meets the front wheel.
-
-Random scenes in `garbage_sim`, run by the simulation thread on arms v0.4 (100 each, up to 3 tries). The second look from `picker_cam` is modelled as aim noise of 1 mm, 1.5 mm in z and 3 deg (sd).
-
-| Scene | With second look | Without |
-|---|---|---|
-| Flat sidewalk | 100% | |
-| Curb | 100% | |
-| Crack, 10-30 mm wide | 97% | 85% |
-| Crack with grit and a raised slab | 94% | 81% |
-| Mixed garbage | 100% | |
-| Under a shrub | 67% | |
-
-At the closer aim, one-try success on round butts rose from 25% to 72% in 8 mm cracks and from 82% to 100% in 10 mm cracks against the v0.2 blade (60 trials each, 20 mm deep). At the coarser aim, the two blades are not distinguishable. So cracks need a second, closer look more than another blade.
-The lip makes end grips on flat ground weaker (6/9, was 9/9), so grip across there.
+- Each pickup case ran once, with perfect aim: butt (front and rear arm), can, full bottle and tray reached the bin.
+- Checked servo loads stay at or below 93% of rated torque (flat gripper, 150 g). A full 0.5 L bottle must be at x = 0.50 m or nearer.
+- Clear paths, except six of 210 checks with the tines near the front wheels (wheel contact).
+- Both front arms out: tips over at a 48 deg slope, standing still.
 
 ## Not proven yet
 
-- The simulation covers flattened and wet butts and bending branches, but not grass, paper stuck to the ground, blade bending or servo backlash.
-- Bent butts in cracks under 15 mm wide mostly fail on one try (25% at 12 mm).
-- The picker camera seems to catch on branches: under shrubs the picker got 22 of 46 items, against 30 of 46 with the camera box made non-colliding. Sidewalks are not affected.
-- The grabber cannot lift flat items such as sticks, so those go to the picker.
-- Gravity sag is cancelled in the trials, as wrist-camera correction would do. Servo backlash (up to 0.5 deg, about 4 mm at the picker tip) is not modelled. Cracks need that correction.
-- Link masses, rover mass (about 15 kg), STS3215 mass, and STS3250 rated torque and stall current are estimates. The OSR repository gives no measured mass, so weigh the rover.
+- Thin flat items. A suction cup is the next thing to try, since rigid jaws slide over them.
+- Random scenes with v1.0. The simulation thread's success rates are for the two-arm v0.4.
+- Four arms moving together in physics, latch wear, dirt on the contacts, and servo backlash.
+- Link masses, STS3215 mass, and STS3250 rated torque and stall current are estimates.
 - No printable or machinable parts exist yet.
 
 ## Main parts
 
-| Part | Qty | Listed price | Where |
+| Part | Front pair | All four arms | Listed price |
 |---|---|---|---|
-| Feetech/Waveshare ST3215, 12 V, 30 kg.cm | 8 | $16.99-21.99 | picker turret, elbow, wrist, roll, jaw; grabber wrist, roll, jaw |
-| Feetech STS3250, 12 V, 50 kg.cm | 5 | EUR 67.18 ex VAT | picker shoulder; grabber turret, shoulder x2, elbow |
-| RealSense D405 (60 g per the vision design) | 1 | not priced | picker wrist camera |
-| Serial bus servo driver, separate 12 V 15 A supply | 1 each | not priced | keeps arm current off the OSR's 12 V rail |
-| 22-25 mm aluminium tube, 0.9 mm spring steel, silicone sheet, extension springs | | not priced | links, blades, pads, shoulders |
+| Feetech STS3250, 12 V, 50 kg.cm | 8 | 10 | [EUR 67.18 ex VAT](https://www.welectron.com/Feetech-STS3250-Serial-Bus-Servo-12-V-50-kgcm) |
+| Waveshare ST3215, 12 V, 30 kg.cm (one per gripper included) | 8 | 18 | [$16.99 to 21.99](https://www.waveshare.com/st3215-servo.htm) |
+| RealSense D405 wrist camera | 2 | 4 | not priced |
 
-Sources: [OSR](https://github.com/nasa-jpl/open-source-rover), [OSR URDF](https://github.com/nasa-jpl/osr-rover-code), [ST3215](https://docs.waveshare.com/ST3215_Servo), [ST3215 price](https://www.waveshare.com/st3215-servo.htm), [STS3250](https://www.welectron.com/Feetech-STS3250-Serial-Bus-Servo-12-V-50-kgcm).
+The needle gripper adds one ST3215.

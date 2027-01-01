@@ -1,7 +1,10 @@
-"""Write MJCF: arms on a fixed body, or on a simplified rolling rover."""
+"""Write MJCF: arms, grippers, rack and bins on a fixed body or a simplified rolling rover."""
 from math import cos, pi, sin
 
-from .design import ARMS, BASE_Z, BINS, BLADE_K, DECK_Z, MAST, WRIST_CAM, WRIST_CAM_TILT, Arm, Geom, Link
+from .design import (ARMS, BASE_Z, BINS, BY_NAME, CAM, CAM_TILT, DECK_Z, FACE_X, GRIPPERS, MAST, RACK_Z, SLOTS,
+                     START, Arm)
+from .grippers import Gripper
+from .parts import Geom, Link
 
 RGBA = {"alu": ".75 .77 .8 1", "servo": ".15 .16 .18 1", "steel": ".55 .57 .6 1",
         "rubber": ".9 .35 .1 1", "body": ".55 .35 .2 1", "bin": ".2 .5 .35 .5", "tire": ".1 .1 .1 1"}
@@ -11,9 +14,9 @@ def _v(t):
     return " ".join(f"{x:.6g}" for x in t)
 
 
-def geom_xml(g: Geom, mass_cls="") -> str:
+def geom_xml(g: Geom) -> str:
     cls = "pad" if g.pad else "arm"
-    shape = (f'size="{_v(s / 2 for s in g.size)}" pos="{_v(g.pos)}"' if g.kind == "box"
+    shape = (f'size="{_v(s / 2 for s in g.size)}" pos="{_v(g.pos)}" euler="0 {g.pitch:.6g} 0"' if g.kind == "box"
              else f'size="{g.size[0]}" fromto="{_v(g.ends)}"')
     return f'<geom class="{cls}" type="{g.kind}" {shape} rgba="{RGBA[g.color]}"/>'
 
@@ -21,9 +24,13 @@ def geom_xml(g: Geom, mass_cls="") -> str:
 def _bbox(l: Link):
     lo, hi = [1e9] * 3, [-1e9] * 3
     for g in l.geoms:
-        pts = ([tuple(p + s * d / 2 for p, d in zip(g.pos, g.size)) for s in (-1, 1)]
-               if g.kind == "box" else [g.ends[:3], g.ends[3:]])
-        pad = 0 if g.kind == "box" else g.size[0]
+        if g.kind == "box":
+            c, s = abs(cos(g.pitch)), abs(sin(g.pitch))
+            dx, dy, dz = g.size
+            ext = ((dx * c + dz * s) / 2, dy / 2, (dx * s + dz * c) / 2)
+            pts, pad = [tuple(p + k * e for p, e in zip(g.pos, ext)) for k in (-1, 1)], 0
+        else:
+            pts, pad = [g.ends[:3], g.ends[3:]], g.size[0]
         for p in pts:
             for i in range(3):
                 lo[i], hi[i] = min(lo[i], p[i] - pad), max(hi[i], p[i] + pad)
@@ -39,61 +46,85 @@ def inertial(l: Link):
     return c, (m * (d[1]**2 + d[2]**2), m * (d[0]**2 + d[2]**2), m * (d[0]**2 + d[1]**2))
 
 
-def link_xml(arm: Arm, l: Link, pos, ind: str) -> str:
-    c, i = inertial(l)
+def _joint(l: Link) -> str:
     j = f'name="{l.name}" type="{l.joint}" axis="{_v(l.axis)}" range="{_v(l.range)}"'
     if l.spring:
         k, d, f0 = l.spring
-        j += f' stiffness="{k}" damping="{d}" springref="{-f0 / k:.6g}"'
-    elif l.joint == "slide":
-        j += ' damping="2" armature="0.05"'
-    else:
-        j += ' damping="0.15" armature="0.01" frictionloss="0.05"'
-    out = [f'{ind}<body name="{l.name}" pos="{_v(pos)}">',
-           f'{ind}  <inertial pos="{_v(c)}" mass="{l.mass}" diaginertia="{_v(i)}"/>',
-           f'{ind}  <joint {j}/>']
+        return f'<joint {j} stiffness="{k}" damping="{d}" springref="{-f0 / k:.6g}"/>'
+    if l.joint == "slide":
+        return f'<joint {j} damping="2" armature="0.05"/>'
+    return f'<joint {j} damping="0.15" armature="0.01" frictionloss="0.05"/>'
+
+
+def body(l: Link, kids: tuple, pos, ind: str, inner=(), attr="", free=False) -> str:
+    """One link and everything below it. inner: extra XML lines placed by link name."""
+    c, i = inertial(l)
+    out = [f'{ind}<body name="{l.name}" pos="{_v(pos)}" {attr}>',
+           f'{ind}  <inertial pos="{_v(c)}" mass="{l.mass:.6g}" diaginertia="{_v(i)}"/>']
+    if free:
+        out.append(f'{ind}  <freejoint name="{l.name}_free"/>')
+    elif l.joint != "fixed":
+        out.append(f"{ind}  {_joint(l)}")
     out += [f"{ind}  {geom_xml(g)}" for g in l.geoms]
-    if l.name in ("picker_roll", "grabber_wrist"):
-        cam = WRIST_CAM if arm.name == "picker" else (0.03, 0, 0.045)
-        out.append(f'{ind}  <camera name="{arm.name}_cam" pos="{_v(cam)}" '
-                   f'xyaxes="0 -1 0 {sin(WRIST_CAM_TILT):.6g} 0 {cos(WRIST_CAM_TILT):.6g}" fovy="58"/>')
-    post, grip, _ = arm.balance
-    if l.name.endswith("_turret"):
-        out.append(f'{ind}  <site name="{arm.name}_spring_a" pos="0 0 {arm.h_shoulder + post:.6g}" size="0.004"/>')
-    if l.name.endswith("_upper"):
-        out.append(f'{ind}  <site name="{arm.name}_spring_b" pos="{grip} 0 0" size="0.004"/>')
-    if l.name in ("picker_float", "grabber_roll"):
-        tip = arm.tool - sum(x.pos[0] for x in arm.links
-                             if x.name in (f"{arm.name}_roll", "picker_float") and x.name.startswith(arm.name))
-        out.append(f'{ind}  <site name="{arm.name}_grasp" pos="{tip:.6g} 0 0" size="0.003"/>')
-    out += [link_xml(arm, k, k.pos, ind + "  ") for k in arm.links if k.parent == l.name]
+    out += [f"{ind}  {x}" for n, x in inner if n == l.name]
+    out += [body(k, kids, k.pos, ind + "  ", inner) for k in kids if k.parent == l.name]
     return "\n".join(out + [f"{ind}</body>"])
 
 
-def deck_xml(ind="      ") -> str:
+def gripper_xml(g: Gripper, pos, ind: str, attr="", free=False) -> str:
+    holder = f"{g.name}_float" if g.kind != "tines" else f"{g.name}_base"
+    off = 0.010 if g.kind != "tines" else 0.0
+    site = f'<site name="{g.name}_grasp" pos="{g.reach - off:.6g} 0 0" size="0.003"/>'
+    return body(g.links[0], g.links[1:], pos, ind, ((holder, site),), attr, free)
+
+
+def arm_xml(a: Arm, tool: Gripper | None) -> str:
+    post, grip, _ = a.balance
+    n = a.name
+    inner = [(f"{n}_turret", f'<site name="{n}_spring_a" pos="0 0 {a.h_shoulder + post:.6g}" size="0.004"/>'),
+             (f"{n}_upper", f'<site name="{n}_spring_b" pos="{grip} 0 0" size="0.004"/>'),
+             (f"{n}_roll", f'<camera name="{n}_cam" pos="{_v(CAM)}" '
+                           f'xyaxes="0 -1 0 {sin(CAM_TILT):.6g} 0 {cos(CAM_TILT):.6g}" fovy="58"/>'),
+             (f"{n}_roll", f'<site name="{n}_face" pos="{FACE_X} 0 0" size="0.003"/>')]
+    if tool:
+        inner.append((f"{n}_roll", gripper_xml(tool, (FACE_X, 0, 0), "").strip()))
+    return body(a.links[0], a.links[1:], a.mount, "      ", inner)
+
+
+def slot_quat(heading: float) -> tuple:
+    """Gripper +x straight down, +z along heading: a turn about z, then pi/2 about y."""
+    h, k = cos(heading / 2), sin(heading / 2)
+    r = 2 ** -0.5
+    return r * h, -r * k, r * h, r * k
+
+
+def deck_xml() -> str:
     out, t = [], 0.002
     for name, (x, y, z), (a, b, c), mass in BINS:
-        walls = [((0, 0, -c / 2), (a, b, t))]
+        walls = [((0, 0, -c / 2 - 0.004), (a, b, 0.010))]
         walls += [((s * a / 2, 0, 0), (t, b, c)) for s in (-1, 1)]
         walls += [((0, s * b / 2, 0), (a, t, c)) for s in (-1, 1)]
-        out += [f'<geom class="arm" name="{name}_{k}" type="box" pos="{_v((x+p[0], y+p[1], z+p[2]))}" '
-                f'size="{_v(d / 2 for d in s)}" mass="{mass / 5}" rgba="{RGBA["bin"]}"/>'
+        out += [f'<geom class="arm" name="{name}_{k}" type="box" pos="{_v((x + p[0], y + p[1], z + p[2]))}" '
+                f'size="{_v(d / 2 for d in s)}" mass="{mass / 5}" rgba="{RGBA["bin"]}" solref="0.005 1" priority="1"/>'
                 for k, (p, s) in enumerate(walls)]
     x, y, z = MAST
     out += [f'<geom class="arm" name="mast" type="capsule" size=".013" fromto="{x} {y} {DECK_Z} {x} {y} {z}" mass=".15"/>',
             f'<geom class="arm" name="mast_head" type="box" size=".02 .05 .02" pos="{x - .022} {y} {z}" mass=".15"/>',
             f'<camera name="mast_cam" pos="{x} {y} {z}" xyaxes="0 -1 0 .766 0 .643" fovy="51.9"/>']
-    return "\n".join(ind + o for o in out)
+    for s in (-1, 1):            # rack side plates; the pockets themselves are not modelled
+        out.append(f'<geom class="arm" name="rack_{"lr"[s < 0]}" type="box" size=".035 .0015 .05" '
+                   f'pos="-.025 {s * .084:.4g} {DECK_Z + .05}" mass=".06" rgba="{RGBA["alu"]}"/>')
+    return "\n".join("      " + o for o in out)
 
 
 def rover_xml(free: bool) -> str:
     """Body box plus six wheels at the positions in osr.urdf.xacro. Suspension is rigid."""
-    out = ['    <body name="base_link" pos="0 0 %g">' % BASE_Z]
+    out = [f'    <body name="base_link" pos="0 0 {BASE_Z}">']
     if free:
         out.append('      <freejoint name="rover"/>')
     out.append(f'      <geom class="arm" name="chassis" type="box" size=".178 .127 .0705" pos="0 0 .0115" '
                f'mass="6.5" rgba="{RGBA["body"]}"/>')
-    for name, x, y in (("front", .292, .20), ("middle", -.0036 + .019, .2817), ("rear", -.296, .189)):
+    for name, x, y in (("front", .292, .20), ("middle", .0154, .2817), ("rear", -.296, .189)):
         for s, side in ((1, "left"), (-1, "right")):
             out.append(f'''      <body name="{name}_wheel_{side}" pos="{x} {s * y:.4g} {.082 - BASE_Z:.6g}">
         <joint name="{name}_wheel_{side}" axis="0 1 0" damping=".05" armature=".01"/>
@@ -102,59 +133,62 @@ def rover_xml(free: bool) -> str:
     return "\n".join(out)
 
 
-def actuators() -> str:
-    out = []
-    for arm in ARMS:
-        for l in arm.links:
-            if not l.servo:
-                continue
-            force = l.servo.stall * l.ratio
-            if l.joint == "slide":          # blade springs in series with the servo
-                kp, kv, force = 2 * BLADE_K, 30, 10.0
-            elif "jaw" in l.name:
-                kp, kv, force = 20, 0.5, 1.5
-            else:
-                kp, kv = 300 * l.servo.count, 5 * l.servo.count
-            out.append(f'    <position name="{l.name}" joint="{l.name}" kp="{kp}" kv="{kv}" '
-                       f'ctrlrange="{_v(l.range)}" forcerange="{-force:.4g} {force:.4g}"/>')
-    return "\n".join(out)
+def _actuator(l: Link) -> str:
+    kp, kv, force = l.gains or (300 * l.servo.count, 5 * l.servo.count, l.servo.stall)
+    return (f'    <position name="{l.name}" joint="{l.name}" kp="{kp:.6g}" kv="{kv}" '
+            f'ctrlrange="{_v(l.range)}" forcerange="{-force:.4g} {force:.4g}"/>')
 
 
-def springs() -> str:
-    """Shoulder counterbalance. Zero free length gives a torque of peak * cos(shoulder)."""
-    return "\n".join(
+def _excludes(a: Arm | None, g: Gripper | None) -> list[tuple]:
+    """Neighbouring links overlap at their joints."""
+    chain = list(a.links) if a else []
+    pairs = [(y.name, x.name) for i, x in enumerate(chain) for y in chain[i + 1:i + 3]]
+    if a:
+        pairs += [(a.links[0].name, "base_link"), (a.links[1].name, "base_link")]
+    if g:
+        names = [l.name for l in g.links]
+        pairs += [(y, x) for i, x in enumerate(names) for y in names[i + 1:]]
+        pairs += [(n, a.links[k].name) for n in names for k in (-1, -2)] if a else []
+    return pairs
+
+
+def build(base: str = "fixed", loadout: dict | None = None, swappable: bool = False,
+          extra: str = "", assets: str = "", keys: str = "") -> str:
+    """base: 'fixed' or 'free'. loadout: gripper name -> arm name or slot (default design.START).
+
+    swappable=False attaches each gripper rigidly. swappable=True makes every gripper a free body
+    held by a weld; switch `weld_<gripper>__<arm or slot>` in data.eq_active to change grippers.
+    extra: XML added to the worldbody (terrain, litter).
+    """
+    place = dict(START if loadout is None else loadout)
+    used = list(place.values())
+    if len(set(used)) != len(used):
+        raise ValueError("two grippers share one place")
+    on = {w: GRIPPERS[g] for g, w in place.items()}
+    arms = "\n".join(arm_xml(a, None if swappable else on.get(a.name)) for a in ARMS)
+    racked, loose, welds = [], [], []
+    for g, w in place.items():
+        if not swappable and w in SLOTS:
+            pos, h = SLOTS[w]
+            racked.append(gripper_xml(GRIPPERS[g], pos, "      ", f'quat="{_v(slot_quat(h))}"'))
+        if swappable:
+            loose.append(gripper_xml(GRIPPERS[g], (0, 0, 1), "    ", free=True))
+            for p in [*(a.name for a in ARMS if a.swaps or a.name == w), *SLOTS]:
+                b2, rel = ((f"{p}_roll", (FACE_X, 0, 0, 1, 0, 0, 0)) if p in BY_NAME
+                           else ("base_link", (*SLOTS[p][0], *slot_quat(SLOTS[p][1]))))
+                welds.append(f'    <weld name="weld_{g}__{p}" body1="{b2}" body2="{g}_base" relpose="{_v(rel)}" '
+                             f'active="{str(p == w).lower()}" solref="0.004 1" solimp="0.98 0.999 0.0005"/>')
+    pairs = [x for a in ARMS for x in _excludes(a, None)]
+    for g in place:
+        hosts = [a for a in ARMS if a.name == place[g] or (swappable and a.swaps)]
+        pairs += _excludes(None, GRIPPERS[g]) + [x for a in hosts for x in _excludes(a, GRIPPERS[g])]
+    pairs = list(dict.fromkeys(pairs))
+    links = [l for a in ARMS for l in a.links] + [l for g in place for l in GRIPPERS[g].links]
+    nl = "\n"
+    springs = nl.join(
         f'    <spatial name="{a.name}_spring" stiffness="{a.balance[2] / (a.balance[0] * a.balance[1]):.6g}" '
         f'springlength="0" width="0.003"><site site="{a.name}_spring_a"/><site site="{a.name}_spring_b"/></spatial>'
         for a in ARMS)
-
-
-def equalities() -> str:
-    return "\n".join(f'    <joint joint1="{l.name}" joint2="{l.mimic[0]}" polycoef="0 {l.mimic[1]} 0 0 0"/>'
-                     for a in ARMS for l in a.links if l.mimic)
-
-
-def excludes() -> str:
-    """Neighbouring links overlap at their joints."""
-    out = []
-    for a in ARMS:
-        by = {l.name: l for l in a.links}
-        for l in a.links:
-            p = l.parent
-            for _ in range(2):
-                out.append(f'    <exclude body1="{l.name}" body2="{p}"/>')
-                if p not in by:
-                    break
-                p = by[p].parent
-        jaws = [l.name for l in a.links if "jaw" in l.name]
-        if a.name == "grabber":             # tines interleave
-            out.append(f'    <exclude body1="{jaws[0]}" body2="{jaws[1]}"/>')
-    return "\n".join(out)
-
-
-def build(base: str = "fixed", extra: str = "", assets: str = "", keys: str = "") -> str:
-    """base: 'fixed' or 'free'. extra: XML added to the worldbody (terrain, litter)."""
-    arms = "\n".join(link_xml(a, l, tuple(m + p for m, p in zip(a.mount, l.pos)), "      ")
-                     for a in ARMS for l in a.links if l.parent == "base_link")
     return f'''<mujoco model="osr_litter_rover">
   <compiler angle="radian" autolimits="true"/>
   <option timestep="0.002" integrator="implicitfast" cone="elliptic" impratio="10"/>
@@ -170,20 +204,23 @@ def build(base: str = "fixed", extra: str = "", assets: str = "", keys: str = ""
 {rover_xml(base == "free")}
 {deck_xml()}
 {arms}
+{nl.join(racked)}
     </body>
+{nl.join(loose)}
 {extra}
   </worldbody>
   <contact>
-{excludes()}
+{nl.join(f'    <exclude body1="{x}" body2="{y}"/>' for x, y in pairs)}
   </contact>
   <equality>
-{equalities()}
+{nl.join(f'    <joint joint1="{l.name}" joint2="{l.mimic[0]}" polycoef="0 {l.mimic[1]} 0 0 0"/>' for l in links if l.mimic)}
+{nl.join(welds)}
   </equality>
   <tendon>
-{springs()}
+{springs}
   </tendon>
   <actuator>
-{actuators()}
+{nl.join(_actuator(l) for l in links if l.servo)}
   </actuator>
 {keys}
 </mujoco>

@@ -1,23 +1,29 @@
-"""Pick each test item 9 times, with the target off by 0 or +/- item.error in x and y."""
+"""Pickups with each gripper, gripper swaps, cycle time and servo current."""
 import sys
 from concurrent.futures import ProcessPoolExecutor
-from itertools import product
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rover_arms.trials import ITEMS, run  # noqa: E402
+from rover_arms.trials import CASES, swap  # noqa: E402
+
+SWAPS = (("fl", "tweezer_fl", "slot_1", "tines_1"), ("fl", "tweezer_fl", "slot_1", "flat_1"),
+         ("fr", "tweezer_fr", "slot_4", "tines_1"), ("fr", "tweezer_fr", "slot_4", "flat_1"))
 
 
-def one(job):
-    i, off = job
-    return i, run(ITEMS[i], off)
+def case(name):
+    ok, rig, t = CASES[name]()
+    a = np.array(rig.amps)
+    return f"{name:28s} {'in bin' if ok else 'FAILED'}  {t:.1f} s  current of all arms: mean {a.mean():.1f} A, peak {a.max():.1f} A"
+
+
+def change(s):
+    t, err, gap = swap(*s)
+    return f"{s[0]}: {s[1]} -> {s[3]:10s} {t:.1f} s, {err * 1000:.1f} mm off at the latch, {gap * 1000:.2f} mm gap after"
 
 
 if __name__ == "__main__":
-    jobs = [(i, (sx * it.error[0], sy * it.error[1])) for i, it in enumerate(ITEMS) for sx, sy in product((-1, 0, 1), repeat=2)]
-    res = {}
     with ProcessPoolExecutor() as ex:
-        for i, ok in ex.map(one, jobs):
-            res.setdefault(i, []).append(ok)
-    for i, r in res.items():
-        print(f"{ITEMS[i].name:34s} {sum(r)}/{len(r)}  {''.join('.x'[not k] for k in r)}")
+        a, b = ex.map(case, CASES), ex.map(change, SWAPS)
+        print(*a, *b, sep="\n")

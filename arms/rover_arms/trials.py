@@ -1,112 +1,164 @@
-"""Scripted single-item pickups in MuJoCo, used to sanity check the gripper geometry."""
-from dataclasses import dataclass
+"""Scripted pickups and gripper swaps in MuJoCo, as a sanity check of the geometry."""
 from math import pi, radians
 
 import mujoco
 import numpy as np
 
 from . import ik, mjcf
-from .design import ARMS, BASE_Z, CARRY
-
-PICKER, GRABBER = ARMS
-
-
-@dataclass(frozen=True)
-class Item:
-    name: str
-    arm: object
-    radius: float
-    length: float
-    mass: float
-    pos: tuple                 # resting centre, world frame
-    grasp_z: float             # grasp point height, world frame
-    open: float
-    close: float
-    crack: float = 0.0         # crack width, 0 for flat ground
-    pitch: float = pi / 2
-    friction: float = 0.6
-    squash: float = 0.0        # contact softness time constant
-    roll: float = 0.0          # pi/2 turns the jaw stroke by a quarter turn
-    axis: str = "y"            # direction the item lies along
-    error: tuple = (0.003, 0.003)   # aiming error tested in x and y
+from .analysis import named, swap_path
+from .design import ARMS, BASE_Z, BY_NAME, CARRY, GRIPPERS, SLOTS, START, TRANSIT, drop
+from .mjcf import slot_quat
 
 
-def scene(it: Item, offset) -> str:
-    x, y, z = it.pos
-    x, y = x + offset[0], y + offset[1]
-    solref = f'solref="{it.squash} 1"' if it.squash else ""
-    rot = f"{pi / 2} 0 0" if it.axis == "y" else f"0 {pi / 2} 0"
-    extra = (f'<body name="item" pos="{x} {y} {z}"><freejoint/>'
-             f'<geom type="cylinder" size="{it.radius} {it.length / 2}" euler="{rot}" mass="{it.mass}" '
-             f'friction="{it.friction} .005 .0005" condim="6" rgba=".95 .75 .4 1" {solref}/></body>')
-    xml = mjcf.build("fixed")
-    if it.crack:                # raise two slabs so that the crack is 25 mm deep
-        cx = x
-        slabs = "".join(f'<geom type="box" pos="{cx + s * (it.crack / 2 + .15)} 0 -.0125" size=".15 .5 .0125" '
-                        f'friction=".8 .005 .0001" rgba=".7 .7 .68 1"/>' for s in (-1, 1))
-        xml = xml.replace('name="ground" type="plane"', 'name="ground" pos="0 0 -.025" type="plane"')
-        extra += slabs
-    return xml.replace("  </worldbody>", extra + "\n  </worldbody>")
+class Rig:
+    """Drives arms along joint paths, with gravity sag cancelled."""
+
+    def __init__(self, loadout=None, item="", swappable=False):
+        self.loadout = dict(START if loadout is None else loadout)
+        self.m = mujoco.MjModel.from_xml_string(mjcf.build("fixed", self.loadout, swappable, extra=item))
+        self.d = mujoco.MjData(self.m)
+        self.q = {f"{a.name}_{k}": v for a in ARMS for k, v in CARRY[a.name].items()}
+        for k, v in self.q.items():
+            self.d.joint(k).qpos[0] = v
+        self.amps = []                              # summed servo current per step
+        self.servos = {l.name: l.servo for a in ARMS for l in a.links}
+        self.ids = {k: (self.m.actuator(k).id, self.m.joint(k).dofadr[0]) for k in self.q}
+        if swappable:
+            mujoco.mj_kinematics(self.m, self.d)
+            for g, w in self.loadout.items():
+                self.snap(g, w)
+        mujoco.mj_forward(self.m, self.d)
+
+    def snap(self, g, w):
+        """Put a free gripper exactly where it is held."""
+        b = self.d.body("base_link" if w in SLOTS else f"{w}_roll")
+        rel = (np.array(SLOTS[w][0]), np.array(slot_quat(SLOTS[w][1]))) if w in SLOTS else \
+            (np.array([mjcf.FACE_X, 0, 0.]), np.array([1., 0, 0, 0]))
+        p, r = np.zeros(3), np.zeros(4)
+        mujoco.mju_mulPose(p, r, b.xpos, b.xquat, *rel)
+        self.d.joint(f"{g}_base_free").qpos[:] = [*p, *r]
+
+    def step(self):
+        d = self.d
+        total = 0.0
+        for k, (i, v) in self.ids.items():
+            d.ctrl[i] = self.q[k] + (d.qfrc_bias[v] - d.qfrc_passive[v]) / self.m.actuator_gainprm[i, 0]
+            s = self.servos[k]
+            total += s.stall_amps * min(abs(d.actuator_force[i]) / s.stall, 1.0)
+        if d.time > 0.3:                            # skip the start-up jolt
+            self.amps.append(total)
+        mujoco.mj_step(self.m, d)
+
+    def hold(self, secs):
+        for _ in range(int(secs / self.m.opt.timestep)):
+            self.step()
+
+    def move(self, goal: dict, speed=1.8):
+        """speed: mean of the fastest joint, rad/s."""
+        q0 = {k: self.q[k] for k in goal}
+        n = max(int(max(abs(goal[k] - q0[k]) for k in goal) / speed / self.m.opt.timestep), 25)
+        for s in np.linspace(0, 1, n):
+            e = s * s * (3 - 2 * s)
+            self.q.update({k: q0[k] + e * (goal[k] - q0[k]) for k in goal})
+            self.step()
+
+    def jaw(self, g, cmd, secs=0.6):
+        i = self.m.actuator(GRIPPERS[g].jaw).id
+        for c in np.linspace(self.d.ctrl[i], cmd, int(secs / self.m.opt.timestep)):
+            self.d.ctrl[i] = c
+            self.step()
 
 
-def run(it: Item, offset=(0.0, 0.0), record=None, yaw=0.0, dz=0.0) -> bool:
-    """Approach, close, lift 150 mm, hold 1 s. True when the item is still held.
-
-    offset, yaw and dz are aiming errors."""
-    m = mujoco.MjModel.from_xml_string(scene(it, offset))
-    d = mujoco.MjData(m)
-    jaw = "picker_jaw_l" if it.arm is PICKER else "grabber_jaw_u"
-    for a in ARMS:
-        for k, v in CARRY[a.name].items():
-            d.joint(f"{a.name}_{k}").qpos[0] = d.actuator(f"{a.name}_{k}").ctrl[0] = v
-
-    def at(h, back=0.0):
-        t = (it.pos[0] - back, it.pos[1], it.grasp_z + dz + h - BASE_Z)
-        return ik.solve(it.arm, t, it.pitch, it.roll + yaw)
-
-    low = it.pitch < 1
-    above = at(0.0, 0.14) if low else at(0.08)
-    for k, v in above.items():
-        d.joint(k).qpos[0] = v
-    d.joint(jaw).qpos[0] = it.open
-    near = at(0.0, 0.03) if low else at(0.032)          # settle just outside, then go in
-    plan = [(above, it.open, 0.3), (near, it.open, 0.8), (near, it.open, 0.3), (at(0.0), it.open, 0.7), (at(0.0), it.close, 0.8),
-            (at(0.15), it.close, 1.5), (at(0.15), it.close, 1.0)]
-    prev, grip0 = above, it.open
-    for goal, grip, secs in plan:
-        n = int(secs / m.opt.timestep)
-        for i in range(n):
-            f = min(1.0, i / (0.8 * n))
-            for k in goal:
-                # Cancel gravity sag, as wrist-camera servoing would. it.error is what remains.
-                v = m.joint(k).dofadr[0]
-                sag = (d.qfrc_bias[v] - d.qfrc_passive[v]) / m.actuator(k).gainprm[0]
-                d.actuator(k).ctrl[0] = prev[k] + f * (goal[k] - prev[k]) + sag
-            d.actuator(jaw).ctrl[0] = grip0 + f * (grip - grip0)
-            mujoco.mj_step(m, d)
-            if record is not None and i % 20 == 0:
-                record(m, d)
-        prev, grip0 = goal, grip
-    return bool(d.body("item").xpos[2] > it.pos[2] + 0.10)
+def item_xml(size, pos, mass, kind="cylinder", mu=0.6, euler=(pi / 2, 0, 0)):
+    soft = 'solref="0.005 1" priority="1"' if mass < 0.001 else ""
+    return (f'<body name="item" pos="{pos[0]} {pos[1]} {pos[2]}"><freejoint/><geom type="{kind}" '
+            f'size="{" ".join(map(str, size))}" euler="{euler[0]} {euler[1]} {euler[2]}" mass="{mass}" '
+            f'friction="{mu} .005 .0005" condim="6" rgba=".95 .75 .4 1" {soft}/></body>')
 
 
-BUTT = dict(arm=PICKER, radius=0.0039, length=0.027, mass=0.0003, squash=0.01)
-SHUT = radians(-4)
-BIG = (0.010, 0.010)
-ACROSS = dict(open=0.0065, close=0.0027, roll=pi / 2)    # closes 1.2 mm past the butt: 1.5 N
-ENDS = dict(open=0.019, close=0.0125)                    # closes 1 mm past each end: 1.2 N
-ITEMS = (
-    Item("butt on flat sidewalk, across", pos=(0.44, 0.05, 0.004), grasp_z=0.001, **{**ACROSS, "open": 0.012}, **BUTT),
-    Item("butt on flat sidewalk, by its ends", pos=(0.44, 0.05, 0.004), grasp_z=0.001, **ENDS, **BUTT),
-    Item("butt in 15 mm crack, across", pos=(0.44, 0.05, -0.0208), grasp_z=-0.021, crack=0.015, **ACROSS, **BUTT,
-         error=(0.0010, 0.003)),
-    # In a narrow crack the blades go in edge-on and take the butt by its ends.
-    Item("butt in 15 mm crack, by its ends", pos=(0.44, 0.05, -0.0208), grasp_z=-0.021, crack=0.015, **ENDS, **BUTT),
-    Item("butt in 10 mm crack, by its ends", pos=(0.44, 0.05, -0.0208), grasp_z=-0.021, crack=0.010, **ENDS,
-         **BUTT, error=(0.0015, 0.003)),
-    Item("empty 330 ml can", GRABBER, 0.033, 0.115, 0.014, (0.55, -0.1, 0.034), 0.030, radians(45), SHUT, error=BIG),
-    Item("full 0.5 L bottle", GRABBER, 0.0325, 0.20, 0.52, (0.42, -0.1, 0.034), 0.030, radians(45), SHUT, error=BIG),
-    # Under a shrub the jaws open sideways so that they stay clear of ground and branches.
-    Item("can under shrub, arm low", GRABBER, 0.033, 0.115, 0.014, (0.70, -0.1, 0.034), 0.045, radians(45), SHUT,
-         pitch=radians(15), roll=pi / 2, axis="x", error=BIG),
-)
+def pickup(arm: str, gripper: str, item: dict, xyz, close: float, pitch=pi / 2, roll=0.0, open_cmd=None,
+           lift=0.15) -> tuple[bool, Rig, float]:
+    """Pick, carry and drop one item."""
+    a, g = BY_NAME[arm], GRIPPERS[gripper]
+    load = {k: w for k, w in START.items() if w != arm and k != gripper} | {gripper: arm}
+    rig = Rig(load, item_xml(**item))
+    at = lambda dz=0.0: ik.solve(a, (xyz[0], xyz[1], xyz[2] + dz - BASE_Z), pitch, roll, g)  # noqa: E731
+    yaw, up = f"{arm}_turret", named(a, TRANSIT[arm])
+    i = rig.m.actuator(g.jaw).id
+    rig.d.ctrl[i] = rig.d.joint(g.jaw).qpos[0] = g.open_cmd if open_cmd is None else open_cmd
+    t0 = rig.d.time
+    rig.move(up | {yaw: at()[yaw]})
+    rig.move(at(0.08))
+    rig.move(at(), speed=0.5)
+    rig.hold(0.2)
+    rig.jaw(gripper, close)
+    rig.hold(0.2)
+    rig.move(at(lift))
+    held = bool(rig.d.body("item").xpos[2] > 0.10)
+    name = "butt_tin" if g.kind == "tweezer" else "main_bin"
+    q = ik.solve(a, drop(a, name), tool=g)
+    rig.move(up | {yaw: at()[yaw]})
+    rig.move(up | {yaw: q[yaw]})
+    rig.move(q)
+    rig.jaw(gripper, g.open_cmd, 0.3)
+    rig.hold(0.4)
+    c, size = next((c, s) for n, c, s, _ in mjcf.BINS if n == name)
+    p = rig.d.body("item").xpos - [0, 0, BASE_Z] - c
+    return held and bool(np.all(np.abs(p) < np.array(size) / 2 + .01)), rig, rig.d.time - t0
+
+
+def swap(arm: str, old: str, empty: str, new: str) -> tuple[float, float, float]:
+    """Return `old` to the slot `empty` and fetch `new`. Returns (time, latch error m, droop m)."""
+    a = BY_NAME[arm]
+    rig = Rig(swappable=True)
+    m, d = rig.m, rig.d
+    weld = lambda g, w, on: d.eq_active.__setitem__(m.equality(f"weld_{g}__{w}").id, int(on))  # noqa: E731
+    src, t0 = rig.loadout[new], d.time
+
+    def follow(path, last_speed=0.8):
+        rig.move(path[0])
+        for q in path[1:]:
+            rig.move(q, last_speed)
+    back = swap_path(a, empty, True)
+    follow(back[:-1])
+    rig.hold(0.2)
+    weld(old, arm, False), weld(old, empty, True)
+    rig.move(back[-1], 0.9)                          # untwist
+    follow(swap_path(a, empty, False)[:-1][::-1])
+    get = swap_path(a, src, False)
+    follow(get[:-1])
+    rig.move(get[-1], 0.9)                           # twist to lock
+    rig.hold(0.2)
+    err = float(np.linalg.norm(d.site(f"{arm}_face").xpos - d.body(f"{new}_base").xpos))
+    weld(new, src, False), weld(new, arm, True)
+    follow(swap_path(a, src, True)[:-1][::-1])
+    rig.hold(0.3)
+    gap = float(np.linalg.norm(d.site(f"{arm}_face").xpos - d.body(f"{new}_base").xpos))
+    return d.time - t0, err, gap
+
+
+BUTT = dict(size=(.0039, .0135), mass=.0004)
+CASES = {
+    "butt, front arm": lambda: pickup("fl", "tweezer_fl", BUTT | dict(pos=(.5, .2, .004)), (.5, .2, .001), .0027,
+                                      roll=pi / 2 + _yaw("fl", .5, .2)),
+    "butt, rear arm": lambda: pickup("rl", "tweezer_rl", BUTT | dict(pos=(-.2, .38, .004)), (-.2, .38, .001), .0027,
+                                     roll=pi / 2 + _yaw("rl", -.2, .38)),
+    "can": lambda: pickup("fl", "tines_1", dict(size=(.033, .0575), mass=.014, pos=(.52, .2, .033)), (.52, .2, .030),
+                          radians(-4), roll=_yaw("fl", .52, .2), open_cmd=radians(45)),
+    "full 0.5 L bottle": lambda: pickup("fl", "tines_1", dict(size=(.0325, .1), mass=.52, pos=(.47, .1, .033)),
+                                        (.47, .1, .030), radians(-4), roll=_yaw("fl", .47, .1), open_cmd=radians(45)),
+    "tray 80 x 60 x 10 mm": lambda: _flat(.010),
+    "card 80 x 60 x 2 mm": lambda: _flat(.002),         # expected to fail: see the README
+}
+
+
+def _flat(height):
+    return pickup("fl", "flat_1", dict(size=(.04, .03, height / 2), mass=.01, kind="box", euler=(0, 0, 0),
+                                       pos=(.55, .2, height / 2)),
+                  (.55, .2, -.002), radians(4), roll=_yaw("fl", .55, .2) + pi / 2, open_cmd=radians(21))
+
+
+def _yaw(arm, x, y):
+    """Turret heading at a target: adding it to roll keeps the jaws square to the rover."""
+    mx, my, _ = BY_NAME[arm].mount
+    return float(np.arctan2(y - my, x - mx))
