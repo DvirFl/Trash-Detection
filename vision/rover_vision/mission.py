@@ -41,12 +41,14 @@ class Mission:
     def __init__(self, camera: Camera, detector: Detector, area, name="rover1", fleet_port=None,
                  log: SampleLog | None = None, reach: Reach = REACH, looks=5, detour=1.6, speed=0.25,
                  crew: dict | None = None, kind_of=None, trust: Trust | None = None, scan_first=False, lane_spacing=0.75,
-                 fleet=None):
+                 fleet=None, sight=1.5):
         """crew: arguments of `crew.crew_for`, to share stops between all arms; `reach` is then unused.
         kind_of(label, width, height): the gripper kind an item needs, from the arm package.
         trust: when to grab, look closer or leave; without it every confirmed item is grabbed.
-        scan_first: drive all lanes once before the first pick. fleet: a function that makes a Fleet from the map."""
+        scan_first: drive all lanes once before the first pick. fleet: a function that makes a Fleet from the map.
+        sight: m ahead of base_link up to which detections count. About 1.7 at the camera's full resolution (`detect.FarNear`)."""
         self.cam, self.detect, self.reach, self.n_looks = camera, detector, reach, looks
+        self.sight = sight
         self.detour, self.speed, self.log = detour, speed, log
         area = np.asarray(area, float)
         self.terrain = TerrainMap((*(area.min(0) - 1.0), *(area.max(0) + 1.0)))
@@ -68,7 +70,7 @@ class Mission:
 
     def visible(self, xy_base) -> np.ndarray:
         p = np.column_stack([xy_base, np.full(len(xy_base), -BASE_Z)])
-        return self.cam.sees(p) & (np.linalg.norm(p - self.cam.t, axis=1) < 1.4)
+        return self.cam.sees(p) & (np.linalg.norm(p - self.cam.t, axis=1) < self.sight - 0.1)
 
     def _set(self, mode, now):
         self.mode, self.started = mode, now
@@ -294,7 +296,7 @@ class Mission:
             return Step()
         dets = [d for d in self.detect(image) if not on_rover(self.cam, depth, d)]
         targets = [find_filter(self.cam, image, d, localize(self.cam, d, depth, now)) for d in dets]
-        targets = [t for t in targets if plausible(t) and np.hypot(*t.position[:2]) < 1.5]
+        targets = [t for t in targets if plausible(t) and np.hypot(*t.position[:2]) < self.sight]
         self.last = image, dets
         if self.log:
             self.log.frame(image, dets, now)

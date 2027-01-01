@@ -2,9 +2,9 @@
 because shrinking a frame to 640 px would leave a butt only a few pixels wide."""
 from __future__ import annotations
 
-from typing import Protocol
-
 import ast
+from dataclasses import replace
+from typing import Protocol
 
 import cv2
 import numpy as np
@@ -79,3 +79,28 @@ class OnnxObbDetector:
                     dets.append(Detection(np.array([c - u - v, c + u - v, c + u + v, c - u + v]),
                                           float(conf), self.labels[int(cls)]))
         return nms(dets)
+
+
+class FarNear:
+    """Full-resolution pictures at two thirds of the work: full detail above `row`, where things are far, half detail below.
+
+    row: first pixel row that is near enough for half detail, see `near_row`.
+    """
+
+    def __init__(self, detector: Detector, row: int, overlap=200):
+        self.detect, self.row, self.overlap = detector, row, overlap
+
+    def __call__(self, image: np.ndarray) -> list[Detection]:
+        top = max(0, self.row - self.overlap)
+        near = image[top:]
+        half = cv2.resize(near, (near.shape[1] // 2, near.shape[0] // 2), interpolation=cv2.INTER_AREA)
+        scale = np.array(near.shape[1::-1]) / half.shape[1::-1]
+        found = [d for d in self.detect(image[:self.row + self.overlap])]
+        found += [replace(d, corners=(d.corners * scale + [0, top]).astype(d.corners.dtype)) for d in self.detect(half)]
+        return nms(found)
+
+
+def near_row(cam, ahead=0.95) -> int:
+    """The picture row of flat ground `ahead` m in front of base_link."""
+    from .camera import BASE_Z
+    return int(cam.project([[ahead, 0.0, -BASE_Z]])[0][0, 1])

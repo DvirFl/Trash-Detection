@@ -20,6 +20,8 @@ camera -> detect -> localize -> garbage_map -> mission -> drive command
 | `plan.py` | arm reach areas, best place to stop, coverage lanes, A*, docking, 0.45 m turning radius, wheel-footprint safety check |
 | `mission.py` | search, approach, look (5 stopped frames), grasp |
 | `trust.py` | is it trash? Grab, look closer with the arm camera, or leave |
+| `calibrate.py` | body camera to any tool that can touch a mark ([CALIBRATION.md](CALIBRATION.md)) |
+| `servo.py` | last correction with a camera at the tip ([AIM.md](AIM.md)) |
 | `fleet.py` | shares locations and claims between rovers; accepts drone reports in GPS coordinates |
 | `learn.py` | saves unsure and failed cases for labelling |
 | `ros_node.py` | ROS 2 adapter for `osr-rover-code`. **Never run yet** |
@@ -54,6 +56,14 @@ Typical mistakes: torn dry leaves and bark taken for butts, shells and round sto
 
 **Distance:** butts are found as well at 45 px as at 55 px long. At 35 px (about 1 m ahead) 49 % instead of 54 % are found, at 28 px
 (1.3 m ahead) 35 %. So search lanes should be at most 1.3 m apart.
+
+**Full resolution:** the OAK-D Pro's colour sensor has [4056 x 3040 pixels](https://docs.luxonis.com/hardware/products/OAK-D%20Pro.md), 2.1 times
+our 1920 x 1440 in each direction. A butt then covers as many pixels at 1.65 m ahead as now at 0.95 m, if the lens is sharp enough, which
+the 4K phone clips will show. `detect.FarNear` uses full detail only for the far part: 32 tiles instead of 48 (now 12), about 0.23 s per picture
+on the Jetson going by published speed.
+
+**Strong sun** (made by editing 105 test photos, 38 butts, so differences under about 15 points mean little): butts found 45 % as taken, 34 % when
+overexposed, 47 % overexposed with hard shadows. Shadows do no visible harm; keep the exposure low enough that pale paving isn't white.
 
 Type detector (`models/litter.onnx`) on 349 real photos it never saw, at confidence 0.2. **Not usable for choosing
 grippers yet.** It had 5 passes on a CPU; `train_colab.ipynb` trains a larger model for up to 4 hours on a GPU, with all TACO photos
