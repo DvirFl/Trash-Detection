@@ -43,7 +43,7 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 
 | Part | Now | State |
 |---|---|---|
-| Base | flat frame with two front drive wheels and one rear caster, built first as a hand cart; motors **open** | compared on paper; the simulation still uses the JPL body |
+| Base | hand cart first, 700 x 722 mm, deck at 356 mm, about $220. Later two hoverboard motors with added encoders in front and one rear caster | on paper; not bought before the arm works |
 | Arms | our own printed arm with a tweezer, one first, then two; grippers stay swappable | drawn in CAD, nothing printed; about $660 and 30 hours (estimates) |
 | Grippers | tweezer, tines, flat; needles on trial | chosen by item size, not by label |
 | Container | bag-lined rear bin, 30 L inside, up to 6 kg (arms v1.3 draft); tins of 0.9 and 1.2 L | clears the wheels at full steering and suspension travel |
@@ -60,7 +60,7 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | D2 | Four arms would need a net rate at least **1.4 times** that of two arms | a second arm pair costs about 40% of a two-arm rover (estimate below) |
 | D14 | Plan for two arms and stop the two-arm and four-arm physics runs | the timing model gives a net gain of 1.24 with one camera, below D2, and arms blocking each other could only lower it. The body it was run on may change. Provisional: look again if sight improves or a drone supplies the map |
 | D15 | The arm is proven on a table, then on a cart pushed by hand, before a base is bought | separates arm problems from driving problems |
-| D16 | Own flat frame instead of the JPL rover | about $840 with servo hub motors, without battery and stop, against about $1,890 with VAT for JPL; a weekend instead of 100 hours. No curbs, no wet or steep grass |
+| D16 | Own flat frame with hoverboard motors instead of the JPL rover | about $490 to $670 for motors, battery, converter and wireless stop, on top of the cart; servo hub motors would be $1,240 and JPL about $1,890 for the base alone. Estimates. No curbs, no wet or steep grass |
 | D17 | Build our own printed arm (Dvir), not a sliding rail or a ready-made arm | the rail was the lead's recommendation because of aim. The printed arm's tip is calculated to be 3 to 5 mm off after tuning, so a camera at the tip must bring it to 3 mm or less |
 | D3 | Reach comes from the arm model through `reach(arm, kind, xy)`, never from `design.AREAS` | the small hand-set areas caused D1 |
 | D4 | Both crews use the same v1.1 model; the two-arm crew just has no rear arms. Each uses its own best lanes, stops and grippers, tuned on other layouts than the ones scored | otherwise arm count and arm design are mixed up |
@@ -112,7 +112,7 @@ So a faster crew is largely wasted until the container grows. Volume is the limi
 
 ## Repository layout
 
-`arms/`, `sim/`, `vision/`, `comms/` and `design/` sit side by side, and each holds only its current version; git keeps the older ones.
+`arms/`, `base/`, `sim/`, `vision/`, `comms/` and `design/` sit side by side, and each holds only its current version; git keeps the older ones.
 
 - Code finds a neighbour through `$ROVER_ARMS_DIR` or `$ROVER_VISION_DIR`, otherwise next to its own folder (`../arms`). Nothing refers to `/mnt/project-files`.
 - No generated frames, datasets, radio keys, or files over 10 MB. `python design/checks/layout.py` checks this.
