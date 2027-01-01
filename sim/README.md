@@ -12,6 +12,8 @@ Headless MuJoCo simulation of the arms in `../arms` picking up litter, on a fixe
 pip install -r requirements.txt                       # rendering needs EGL: apt install libegl1
 python -m garbage_sim trials -n 100 -o results/trials.csv
 python -m garbage_sim real-arm -n 100                 # one arm with play, bending, sag and calibration errors
+python -m garbage_sim needles arm -n 50 -o new.jsonl   # needles against tweezers, field arm. Or: needles off
+python -m rover_control.bench info --port fake        # one real servo, or a fake one
 python -m garbage_sim sweep crack                     # or: sweep aim --scene crack
 python -m garbage_sim frames out_dir -n 20            # labelled mast-camera images
 python -m garbage_sim video crack 3 out.mp4
@@ -30,11 +32,14 @@ Needs arms v1.1 or later, read from `../arms` or `$ROVER_ARMS_DIR`. The `*_roam`
 | `tools.py`, `planner.py` | gripper geometry; collision-checked choice of grasp |
 | `control.py` | one arm's behaviour as generators: pickup with retries and aim error, gripper change |
 | `real_arm.py` | play, bending, servo sag, reading, calibration and ground-height errors |
+| `needle.py`, `needle_hand.py` | stabbing with two needles, and the hand that does it |
+| `tools_study.py` | needles against tweezers |
 | `guard.py`, `reach.py` | keeps arms apart; where each arm can work |
 | `field.py`, `collect.py`, `dispatch.py`, `roam.py` | areas of litter; crews that drive and share the work, in lanes or with the vision thread's stop planner |
 | `quick.py`, `throughput.py` | fast timing model; rate comparison in physics |
 | `trials.py` | parallel batches, sweeps, confidence intervals |
 | `render.py`, `dataset.py`, `video.py` | cameras, labelled frames, MP4 |
+| `../rover_control/` | the real arm: servo bus, limits, bench tests. Tried only on a fake servo so far |
 
 ## Single pickups with an ideal arm (arms v1.1)
 
@@ -49,7 +54,30 @@ Needs arms v1.1 or later, read from `../arms` or `$ROVER_ARMS_DIR`. The `*_roam`
 | Same, under a shrub | 59% (49%-68%) | 41% |
 | Crack with grit and a slab raised up to 8 mm | 96% (90%-98%) | 82% |
 
-These figures are for an arm without play, bending or sag, so a real arm will do worse. `real_arm.py` adds those effects. Its study is in progress, and no result is quoted here yet.
+These figures are for an arm without play, bending or sag, so a real arm will do worse. `real_arm.py` adds those effects, and the next section uses them.
+
+## Needles or tweezer, on bricks
+
+Field arm (270 + 250 mm, all ST3215), one butt at a time, 50 per cell (35 in a joint). Same butts and same errors for each tool. Bricks are 10 x 20 cm, with sandy joints 2 to 8 mm wide, and one in five stands up by up to 5 mm. The arm has sag, bending, 4 mm of calibration error and a wrong ground height of 4 mm. It corrects its aim once with the tip camera at 25 mm, then goes down until it feels the ground. Play is closed on all joints but the roll.
+
+| Butt | Tweezer: first try / within 3 | Two needles with V guide | Two needles, no guide |
+|---|---|---|---|
+| Flat concrete | 48 / 50 | 40 / 48 | 29 / 43 |
+| On a brick | 49 / 50 | 42 / 47 | 28 / 40 |
+| Across a joint | 48 / 49 | 40 / 47 | 22 / 36 |
+| In a joint (of 35) | 29 / 34 | 20 / 27 | 12 / 23 |
+| In a crack 10-30 mm wide | 0 / 1 | 10 / 17 | 20 / 30 |
+
+- **On pavement the tweezer wins.** Over the 185 butts outside cracks, 32 were picked at the first try by the tweezer alone and none by the needles with guide alone.
+- **Cracks need a better plan, not a better tool.** This arm believes that the ground is flat and stops at the crack's edge. The perfect arm, which knows the ground, gets 44 of 50 within 3 tries with either the tweezer or the needles without guide, and 15 with the guide, which doesn't fit into the crack.
+- **Aim error that each tool survives** (perfect arm, one try, on a brick, 20 butts): the tweezer 95% at 10 mm. Needles with guide 85% at 4 mm across the butt, 50% at 6 mm. Needles alone 100% at 2 mm, 30% at 4 mm.
+- **The needles touched brick** in 61% of tries without the guide, and in none of 675 with it. The guide stood more than 1 mm down in a joint in 8 of 675.
+- **A V twice as wide is worse:** 25 of 40 at 4 mm and 2 of 40 at 6 mm, against 35 and 19. Its flanks are flatter, so the butt doesn't slide to the middle. Steeper flanks need a higher foot.
+- **Correcting all the way down** with the vision thread's `Glide` did worse than one look: 133 first-try picks of 185 with the tweezer, against 174. Probably the arm's sag and dead band respond too late to each correction. With the last 10 mm hidden it was 165.
+
+**Assumed, not simulated:** the needles go into the filter without pushing the butt away. A butt is held if both needles are 3 mm or more inside the filter, up to a pull of 0.2 N. Butts are dry, and the camera can tell the filter from the tobacco end. Only a test with real needles can confirm this. Structure stiffness and the reading, calibration and ground-height errors are guesses.
+
+15 of 50 butts meant for a joint are not counted: they rolled out before the pick. Data: `results/needles.jsonl`, `results/needles_aim_error.jsonl`. Video: `results/needles_on_bricks.mp4`.
 
 ## Two or four arms: no result
 

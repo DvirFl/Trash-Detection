@@ -7,7 +7,7 @@ from typing import Callable
 import mujoco
 import numpy as np
 
-from .guard import Stuck, rest
+from .guard import Stuck, aside, rest
 from .planner import ARMS, COLLISION_COST, STANDOFF, Grasp, Planner, camera_sees, joints
 from .rover import analysis, design, ik
 from .scenes import Scene
@@ -15,7 +15,7 @@ from .tools import BINS, TOOLS
 
 # A front arm turned further inwards than this, with its forearm up, would hit the camera mast.
 INWARD = np.radians(35)
-HOVER = .02               # height of the last stop before the grasp
+HOVER = .025              # height of the last stop before the grasp
 SQUEEZE = .0015           # tweezer: 1.2 N/mm blades, so about 1.8 N
 
 
@@ -112,7 +112,8 @@ class Arm:
             self.guard.place(self)
 
     def aside(self) -> dict[str, float]:
-        return self._transit(design.ASIDE[self.arm])
+        return {f"{self.arm}_{k}": v for k, v in aside(self.arm).items()} if isinstance(design.ASIDE[self.arm], dict) \
+            else self._transit(design.ASIDE[self.arm])
 
     def settle(self):
         """Go up, turn aside and give the reserved space back. _pick_path has reserved the way."""
@@ -292,8 +293,7 @@ class Arm:
         yield from self.hold(.1)
         yield from self.slide(g, STANDOFF, HOVER, .15)
         g = yield from self.refine(g, pos_b, yaw_b)
-        yield from self.slide(g, HOVER, 0.0, .04)
-        yield from self.hold(.15)
+        g = yield from self.land(g, pos_b, yaw_b)
         yield from self.close(g)
         jaw = self.d.joint(self.tool.gripper.jaw).qpos[0] if self.tool.kind == "tines" else g.jaw
         g = replace(g, jaw=float(jaw))
@@ -308,6 +308,11 @@ class Arm:
         """Correct the aim just above the item. Nothing here; see real_arm.py."""
         return g
         yield
+
+    def land(self, g: Grasp, pos_b, yaw_b: float):
+        yield from self.slide(g, HOVER, 0.0, .04)
+        yield from self.hold(.15)
+        return g
 
     def _lift(self, g: Grasp):
         """Back out along the approach, as far as the wrist allows with the jaws as they now are."""

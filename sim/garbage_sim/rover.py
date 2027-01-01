@@ -17,8 +17,19 @@ import numpy as np
 ARMS_DIR = Path(os.environ.get("ROVER_ARMS_DIR") or Path(__file__).resolve().parents[2] / "arms")
 sys.path.insert(0, str(ARMS_DIR))
 
-from rover_arms import analysis, design, grippers, ik, mjcf  # noqa: E402  (arm thread's package)
+from rover_arms import design, servos  # noqa: E402  (arm thread's package)
 
+if os.environ.get("ROVER_ARM") == "field":       # the printed arm's link lengths and servos, until the package has it as a model
+    _s, _one = design.SIZES["long"], servos.STS3215
+    design.SIZES["long"] = (_s[0], .27, .25, _s[3], (_one, _one.paired(), _one.paired(), _one), *_s[5:])
+    design.ARMS = tuple(design.arm(a.name, "long", a.mount[:2], a.swaps) for a in design.ARMS)
+    design.BY_NAME = {a.name: a for a in design.ARMS}
+
+from rover_arms import analysis, grippers, ik, mjcf  # noqa: E402
+
+from . import needle_hand  # noqa: E402
+
+design.GRIPPERS.setdefault("needle_v", needle_hand.needle_v("needle_v", design, grippers))
 BASE_Z = design.BASE_Z
 WHEEL_R, WHEEL_HALF_W = 0.082, 0.0505
 ROCKER = (0.0163, 0.18, -0.0037)      # pivot in base_link (y mirrored)
