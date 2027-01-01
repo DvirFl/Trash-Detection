@@ -73,6 +73,7 @@ class Result:
     airtime: float                       # share of time the busiest rover transmits
     channel: float                       # share of time the channel is busy
     arrived: float                       # share of frames that reach a receiver
+    worst_hour: float                    # the same over its busiest 60 min
     agreed: bool                         # all living rovers ended with the same facts
 
 
@@ -91,7 +92,7 @@ def run(s: Setup, seed: int = 0) -> Result:
     area = np.array(s.size)
     ids = tuple(range(1, s.rovers + 1))
     m = Mission((31.25, 34.79), s.size, ids, s.block, ((0.0, -area[1] / 2 - 2), (0.0, area[1] / 2 + 2))[:s.drops], profile=PROFILES[s.profile])
-    keys, ch = new_keys(), Channel(seed, s.trouble)
+    keys, ch = new_keys(), Channel(seed, s.trouble, PROFILES[s.profile].sf, PROFILES[s.profile].bandwidth)
     items = rng.uniform(-area / 2, area / 2, (rng.poisson(s.density * area.prod()), 2))
     if s.patchy:
         half = rng.random(len(items)) < 1 / 3
@@ -210,5 +211,5 @@ def run(s: Setup, seed: int = 0) -> Result:
         ch.step(t)
     facts = [frozenset(r.node.store.done()) for r in rovers if r.alive]
     return Result(covered, now, 1 - left.mean(), swept, len(m.centres), clash, longest, drop_clash, wait,
-                  max(ch.airtime.values()) / t, sum(ch.airtime.values()) / t, ch.delivered / max(ch.offered, 1),
+                  max(ch.airtime.values()) / t, sum(ch.airtime.values()) / t, ch.delivered / max(ch.offered, 1), ch.worst_hour(),
                   len(set(facts)) <= 1)

@@ -22,20 +22,45 @@ python scripts/study.py results/study.csv
 
 | Choice | Why |
 |---|---|
-| **LoRa (SX1262, SF7, 250 kHz) as the main link** | The traffic is tiny: the busiest rover was on air 1.2 % of the time. Needs no router or phone network. Sub-GHz should suffer less from crowds and festival Wi-Fi than 2.4 GHz; not measured |
+| **LoRa (SX1262, SF7) as the main link** | The traffic is tiny: below 1 % of the time on air in the Israeli profile. Needs no router or phone network. Sub-GHz should suffer less from crowds and festival Wi-Fi than 2.4 GHz; not measured |
 | Wi-Fi as an extra, same frames over UDP | for pictures, logs and RTK corrections when rovers are close. Both links can run at once |
 | Not Wi-Fi HaLow for now | [One park test](https://community.morsemicro.com/t/eu-etsi-real-world-throughput-vs-distance-park-test-wi-fi-halow-mm8108-ekh-01-ekh-19/1154) got 4-6 Mbit/s to 100 m but unreliable links at 300 m. We don't need the speed |
 | ROS 2 stays inside each rover | Discovery traffic doesn't fit LoRa. If ROS must cross Wi-Fi, use Zenoh: [best delay and reach](https://arxiv.org/pdf/2407.03091) of three in a mesh test |
 | Blocks, not items | with GPS errors of metres, two rovers can't agree on one butt |
 | No leader | any rover may vanish |
 
-**Radio rules depend on the country.** EU: 869.4-869.65 MHz allows [10 % airtime](https://meshtastic.org/docs/overview/radio-settings). Israel: LoRaWAN lists [917-920 MHz, 16 dBm](https://lora-alliance.org/wp-content/uploads/2021/05/RP002-1.0.3-FINAL-1.pdf), apparently with 1 % airtime and 400 ms per frame; confirm with the ministry's rules. The `duty1` profile stays below 1 %.
+## Radio in Israel
 
-**Range is unproven.** Estimate at 300 m: about 125 dB path loss (exponent 3.75), against a [143 dB budget](https://meshtastic.org/docs/overview/radio-settings) at 22 dBm, or 137 dB at 16 dBm. Crowds eat into that. Test with two boards ([about $26 each](https://www.waveshare.com/sx1262-868m-lora-hat.htm?sku=16807)) before buying more.
+Source: Wireless Telegraph (Conformity Approvals) Regulations, 2021, [official gazette 9301](https://www.car-importers.org.il/assets/files/86251659938598.pdf), schedule rows 40, 45 and 47, as amended in [gazette 10247](https://www.chamber.org.il/media/166545/%D7%A7%D7%95%D7%91%D7%A5-%D7%94%D7%AA%D7%A7%D7%A0%D7%95%D7%AA-10247.pdf) (July 2022). Read from trade-chamber copies through a text extraction that was partly garbled. A [further draft](https://haifachamber.org.il/communication0826/) from August 2026 changes some bands; its text was not readable here. Check both before building more than test units.
+
+| Band | Limits | For us |
+|---|---|---|
+| **915-917 MHz** | 25 mW e.r.p., 1 % airtime, at most 200 kHz wide, 10 ppm stability; telemetry, alarms, smart home | **use this, at 125 kHz** |
+| 917-920 MHz | 25 mW, 1 %; only for LoRaWAN | no: our protocol isn't LoRaWAN |
+| 433.05-434.79 MHz | 10 mW, 10 % airtime, or listen before talk with frequency hopping | fallback |
+
+The European 868 MHz band is not in the list. The first plan, 250 kHz, is too wide for Israel. The `israel` profile uses SF7 at 125 kHz with a heartbeat every 25 s, and claims lapse after 225 s. The node limits itself to less than 1 % in any hour.
+
+Same park, 6 per row (`scripts/israel.py`):
+
+| Case | Park covered, min | Airtime in the busiest hour |
+|---|---|---|
+| 4 rovers | 91 | 0.48 % |
+| 4 rovers, 30 % lost | 91 | 0.49 % |
+| 4 rovers, one disappears | 110 | 0.47 % |
+| 8 rovers, 5 m blocks, 30 % lost | 46 | 0.74 % |
+
+**Test boards:** two [Waveshare USB-TO-LoRa-HF](https://www.waveshare.com/usb-to-lora.htm) ($16-18 each, 850-930 MHz). Take `-HF`, not `-HF-B`: it has the more stable oscillator. [Settings](https://www.waveshare.com/wiki/USB-TO-LoRa-xF): `AT+SF=7`, `AT+BW=0` (125 kHz), `AT+TXCH=66` and `AT+RXCH=66` (916 MHz), `AT+LBT=1`, `AT+PWR=10`. With the supplied 6 dBi antenna that is about 24 mW e.r.p.; **the default of 22 dBm is far above the limit.** Alternative with full control of the radio chip: [Waveshare RP2040-LoRa-HF](https://www.waveshare.com/rp2040-lora.htm?sku=26543).
+
+Importing even one to five units for own use needs a conformity approval, so a seller in Israel is simpler.
+
+**Range is unproven.** Estimate at 300 m: about 125 dB path loss (exponent 3.75), against roughly 140 dB available at 25 mW. Crowds eat into that.
+
+In the EU, 869.4-869.65 MHz allows [10 % airtime](https://meshtastic.org/docs/overview/radio-settings): profile `duty10`.
 
 ## Simulated results
 
-60 x 40 m park, 0.3 items/m2, half of them in one quarter of the area; 0.25 m/s, 7.5 s per item, 3 min per emptying, 95 items per container. 8 random parks per row. Real protocol code, simulated radio with collisions.
+60 x 40 m park, 0.3 items/m2, half of them in one quarter of the area; 0.25 m/s, 7.5 s per item, 3 min per emptying, 95 items per container. 8 random parks per row. Real protocol code, simulated radio with collisions, at 250 kHz (EU profile) unless stated.
 
 | Case | Park covered, min | Collected | Two rovers in one block |
 |---|---|---|---|

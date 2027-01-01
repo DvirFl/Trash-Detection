@@ -19,9 +19,12 @@ class Profile:
     duty: float = 0.10                   # share of time one machine may transmit
     heartbeat: float = 5.0               # s
     lease: float = 45.0                  # s without a heartbeat until a rover's claims lapse: 9 heartbeats
+    sf: int = 7                          # LoRa spreading factor
+    bandwidth: float = 250e3             # Hz
 
 
-PROFILES = {"duty10": Profile(), "duty1": Profile(0.01, 12.0, 108.0)}
+PROFILES = {"duty10": Profile(), "duty1": Profile(0.01, 12.0, 108.0),
+            "israel": Profile(0.01, 25.0, 225.0, 7, 125e3)}        # 915-917 MHz: 25 mW e.r.p., 1 %, at most 200 kHz wide
 
 
 @dataclass(frozen=True)

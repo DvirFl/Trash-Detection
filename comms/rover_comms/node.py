@@ -33,11 +33,13 @@ class Peer:
 
 class Node:
     def __init__(self, me: int, boot: int, mission: Mission, keys: dict[str, bytes], rng: random.Random | None = None,
-                 airtime: Callable[[int], float] = lora_airtime, on_record: Callable[[Record, Origin], None] | None = None):
+                 airtime: Callable[[int], float] | None = None, on_record: Callable[[Record, Origin], None] | None = None):
         self.me, self.mission, self.profile = me, mission, mission.profile
         self.sealer = Sealer(me, boot, mission.tag, keys)
         self.origin: Origin = (me, boot & 0xFF)
         self.rng, self.airtime, self.on_record = rng or random.Random(), airtime, on_record
+        if airtime is None:
+            self.airtime = lambda n: lora_airtime(n, self.profile.sf, self.profile.bandwidth)
         self.status, self.store = Status(), Store()
         self.peers: dict[int, Peer] = {}
         self.mine: dict[int, int] = {}           # area -> claim number
@@ -133,7 +135,7 @@ class Node:
     def tick(self, now: float) -> list[bytes]:
         """Call at about 10 Hz, always, also while the arms work."""
         if self.last is not None:
-            self.tokens = min(self.tokens + (now - self.last) * self.profile.duty, self.profile.duty * 600)
+            self.tokens = min(self.tokens + (now - self.last) * .9 * self.profile.duty, self.profile.duty * 300)   # within the limit in any hour
         self.last = now
         if self.beats[0] <= now:
             self.beats.pop(0)
@@ -168,7 +170,7 @@ class Node:
 
     def _send(self, type_, body, reserve=0.0) -> list[bytes]:
         cost = self.airtime(len(body) + OVERHEAD)
-        if self.tokens < cost + reserve * min(1.0, self.profile.duty * 600):
+        if self.tokens < cost + reserve * min(1.0, self.profile.duty * 300):
             return []
         self.tokens -= cost
         return [self.sealer.seal(type_, body)]

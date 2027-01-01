@@ -21,7 +21,9 @@ class Trouble:
 
 
 class Channel:
-    def __init__(self, seed: int = 0, trouble: Trouble = Trouble()):
+    def __init__(self, seed: int = 0, trouble: Trouble = Trouble(), sf: int = 7, bandwidth: float = 250e3):
+        self.sf, self.bandwidth = sf, bandwidth
+        self.sent: dict[int, list[tuple[float, float]]] = {}
         self.rng, self.trouble, self.n = random.Random(seed), trouble, count()
         self.waiting, self.air, self.past, self.inbox = [], [], [], {}
         self.airtime, self.frames, self.collided, self.offered, self.delivered = {}, 0, 0, 0, 0
@@ -29,9 +31,23 @@ class Channel:
     def join(self, name: int):
         self.inbox[name] = []
         self.airtime[name] = 0.0
+        self.sent[name] = []
 
     def send(self, name: int, frame: bytes, now: float):
         heapq.heappush(self.waiting, (now + self.rng.uniform(0, .05), next(self.n), name, frame))
+
+    def worst_hour(self) -> float:
+        """Largest share of any 60 min window that one machine transmits."""
+        worst = 0.0
+        for log in self.sent.values():
+            lo = total = 0
+            for t, d in log:
+                total += d
+                while log[lo][0] < t + d - 3600:
+                    total -= log[lo][1]
+                    lo += 1
+                worst = max(worst, total / 3600)
+        return worst
 
     def poll(self, name: int, now: float) -> list[bytes]:
         box, out = self.inbox[name], []
@@ -48,7 +64,8 @@ class Channel:
             if busy:
                 heapq.heappush(self.waiting, (max(busy) + self.rng.uniform(.005, .15), next(self.n), name, frame))
                 continue
-            d = lora_airtime(len(frame))
+            d = lora_airtime(len(frame), self.sf, self.bandwidth)
+            self.sent[name].append((t, d))
             self.airtime[name] += d
             self.frames += 1
             self.air.append((t, t + d, name, frame))

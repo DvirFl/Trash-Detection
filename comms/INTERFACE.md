@@ -36,7 +36,7 @@ At most 200 bytes, little endian. `version+type 1, mission 2, sender 1, boot 2, 
 
 | Message | Content | When |
 |---|---|---|
-| `HEARTBEAT` | status (13 bytes with clock), up to 4 claims (4 bytes each), newest record number held from each machine (4 bytes each) | every 5 s (12 s in the 1 % profile), and 3 times after a claim changes |
+| `HEARTBEAT` | status (13 bytes with clock), up to 4 claims (4 bytes each), newest record number held from each machine (4 bytes each) | every 5 s (25 s in the `israel` profile), and 3 times after a claim changes |
 | `RECORDS` | up to 12 lasting facts of 14 bytes, from one machine | new facts at once, then again whenever a heartbeat shows that someone lacks them |
 | `STOP` | empty | operator only |
 
@@ -53,7 +53,7 @@ New labels go at the end of `LABELS` in `wire.py`; older rovers show them as `ty
 
 - A claim covers a **ground block** or a **drop point**, never one item.
 - Lowest claim number wins, then lowest rover id. No clocks are compared.
-- Claims lapse 45 s after the last heartbeat (108 s in the 1 % profile). At a drop point, claims form the queue.
+- Claims lapse 45 s after the last heartbeat (225 s in the `israel` profile). At a drop point, claims form the queue.
 
 ## Drone (later)
 
