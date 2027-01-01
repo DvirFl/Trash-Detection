@@ -81,7 +81,7 @@ The vision thread's driving simulation is less kind: 24 butts on 4 x 2 m, 15 s p
 | Butts in groups | 8.8 min | 6.9 | 7.0 |
 
 There the rear pair saves nothing, since fewer than one butt per run ends up in its areas. All four arms can't serve the front: only two turrets fit across it, and a long arm on a rear turret would reach x = 0.42 m at most.
-Front arms also reach `design.FAR` (x up to 0.68 m, \|y\| up to 0.22 m), which adds 19% to their tweezer area.
+Front arms also reach `design.FAR` (x up to 0.67 m, \|y\| up to 0.22 m), which adds 16% to their tweezer area. In the driving simulation that saves 4% on spread-out butts and nothing on grouped ones, over four layouts each.
 
 ## Why four is the limit
 
@@ -116,6 +116,7 @@ Frame: OSR `base_link`, 0.273745 m above ground, x forward, y left. SI units, ra
 ## Checks
 
 - Each pickup case ran once, with perfect aim: butt (front and rear arm), can, full bottle and tray reached the bin.
+- Butts on flat ground, front arm, aim off by up to 3 mm: 81/81 picked in the normal area and 81/81 in `FAR`.
 - Checked servo loads stay at or below 93% of rated torque (flat gripper, 150 g). A full 0.5 L bottle must be at x = 0.50 m or nearer.
 - Clear paths, except six of 240 checks with the tines near the front wheels (wheel contact).
 - Both front arms out: tips over at a 48 deg slope, standing still.
