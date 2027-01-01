@@ -4,6 +4,12 @@ Owner: design lead. Updated 2027-01-01, round 1 running.
 **Main case:** general garbage in parks, curbs and event venues. **First field test:** cigarette butts on sidewalks. **Later:** dog poop, drone scouting.
 Tests take place in Israel. Steps, costs and local conditions: [FIELD_TEST.md](FIELD_TEST.md).
 
+## Priorities (Dvir, 1 January, evening)
+
+1. **The collecting arms.** They are the weak spot: prove one real arm before anything else.
+2. **A much simpler base** than the JPL rover. There are no JPL parts yet.
+3. Arm count, hard scenes and the rest follow.
+
 ## Requirements
 
 Numbers are targets set by the lead, not measurements, unless a source is given.
@@ -37,8 +43,8 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 
 | Part | Now | State |
 |---|---|---|
-| Base | JPL Open Source Rover, 0.25 m/s while working; 99.5:1 wheel gearboxes planned, if they fit the brackets | simulated |
-| Arms | four equal long arms, all change grippers (v1.1), 2.5 kg per pair | frozen for round 1; two or four is **open** |
+| Base | **open**: a simpler base than the JPL Open Source Rover is being sought, see below | the simulation still uses the JPL body |
+| Arms | one long arm first, then two. The mounts must not rule out four later (v1.1 to v1.4) | simulated only; no real arm has been built |
 | Grippers | tweezer, tines, flat; needles on trial | chosen by item size, not by label |
 | Container | bag-lined rear bin, 30 L inside, up to 6 kg (arms v1.3 draft); tins of 0.9 and 1.2 L | clears the wheels at full steering and suspension travel |
 | Battery | two 256 Wh packs under the body for four arms (need: 410 Wh), one for two arms | 20 A continuous each, parallel use allowed (seller) |
@@ -51,7 +57,9 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | # | Decision | Why |
 |---|---|---|
 | D1 | The result "four arms add little" is withdrawn | strips up to 0.8 m wide, straight driving, and rear areas 7 times smaller than true reach |
-| D2 | Four arms win if the net rate is at least **1.4 times** two arms in the deciding case, and the 95% interval stays above 1.2 | a second arm pair costs about 40% of a two-arm rover (estimate below) |
+| D2 | Four arms would need a net rate at least **1.4 times** that of two arms | a second arm pair costs about 40% of a two-arm rover (estimate below) |
+| D14 | Plan for two arms and stop the two-arm and four-arm physics runs | the timing model gives a net gain of 1.24 with one camera, below D2, and arms blocking each other could only lower it. The body it was run on may change. Provisional: look again if sight improves or a drone supplies the map |
+| D15 | The arm is proven on a table, then on a cart pushed by hand, before a base is bought | separates arm problems from driving problems |
 | D3 | Reach comes from the arm model through `reach(arm, kind, xy)`, never from `design.AREAS` | the small hand-set areas caused D1 |
 | D4 | Both crews use the same v1.1 model; the two-arm crew just has no rear arms. Each uses its own best lanes, stops and grippers, tuned on other layouts than the ones scored | otherwise arm count and arm design are mixed up |
 | D5 | The container becomes at least 30 L | see below |
@@ -76,6 +84,20 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 
 So a faster crew is largely wasted until the container grows. Volume is the limit, not weight.
 
+## What a base must do
+
+| | Need |
+|---|---|
+| Payload | 20 kg: two arms 5, container 1.6 with 6 of garbage, battery 3, electronics and frame 3, rounded up |
+| Ground | sidewalk, ramps and slopes up to 10 degrees, short grass. No curbs needed |
+| Speed | creeps at 0.05 to 0.25 m/s and stops within 2 cm; 0.5 m/s for transfers |
+| Stillness | doesn't rock while an arm reaches 0.6 m out with 0.5 kg |
+| Room | open ground in front, about 1.2 m wide, for the arms and the camera at 0.77 m height; a 30 L bin within arm reach |
+| Turning | on the spot, or a radius of 0.5 m or less |
+| Control | speed commands from Python or ROS 2, wheel position feedback, a stop that cuts motor power |
+| Power | 2 h of work; the arms need about 52 W for two |
+| Cost and effort | goal: $800 or less and a weekend of assembly. Must be possible to ship to Israel |
+
 ## Interfaces
 
 | Interface | Owner | Rule |
@@ -97,7 +119,7 @@ Dependencies: `arms` and `design` need nothing, `vision` needs `arms` for its ar
 
 ## Rounds
 
-**Round 1, running: two or four arms, and how large a container?** Physics results pending.
+**Round 1, closed early: two or four arms, and how large a container?** Two arms (D14, provisional) and 30 L on the JPL body (D7). No scored physics runs were made.
 
 Vision's timing model (real sight distance, 2% memory drift, gripper changes included; no arms blocking each other, no missed grasps), general garbage at 5 items/m2, 8 layouts. Net counts 3 min per emptying of 30 L:
 
@@ -108,9 +130,15 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
 | Sight 1.8 times longer | 7.9 | 11.3 | 1.43 | 1.32 |
 | Free map, as from a drone | 8.4 | 12.8 | 1.52 | 1.37 |
 
-**Sight limits four arms, not reach:** they wait for work most of the time. So with one camera, four arms look below the 1.4 limit. Cheaper arm cameras (about $50 instead of $325) would lower that limit to about 1.31. Physics runs are to confirm this.
+**Sight limits four arms, not reach:** they wait for work most of the time. So with one camera, four arms look below the 1.4 limit. Cheaper arm cameras (about $50 instead of $325) would lower that limit to about 1.31. No physics run has confirmed this.
 
-**Round 2, scenes being built during round 1: hard scenes** (Dvir, 1 January). Round 1 scoring goes first on the simulation's computer.
+**Round 2, running: will a real arm do what the simulated one does?**
+
+- Simulate one arm with what is missing so far: play in the gears, bending links, late and wrong joint angles, calibration error, and a planner that doesn't know the exact ground.
+- Why it matters: 0.5 degrees of play in the turret alone moves the tip 5 mm at 0.6 m reach. The aim needed on flat ground is about 4 mm.
+- Compare the arm with ready-made arms, a stiffer picking frame (gantry, SCARA or delta) and suction for butts.
+
+**Round 3, scenes partly built: hard scenes** (Dvir, 1 January).
 
 | Scene | Trash | Not trash |
 |---|---|---|
@@ -123,7 +151,7 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
 - Each scene runs at three levels of clutter, with a perfect detector, then the real one. The gap shows whether the arms or the vision fail.
 - Simulated images test behaviour and geometry. **They can't prove recognition**: that is scored on real photos, including photos with natural objects and no trash.
 - Some object types and textures are kept out of training and used only for scoring.
-- Also in round 2: thin flat items.
+- Also in round 3: thin flat items.
 
 ## Open questions
 
