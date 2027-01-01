@@ -17,7 +17,7 @@ target has a `GraspResult`.
 | `label`, `confidence` | type (below), 0..1 |
 | `position` | centre of the item's **top-down footprint, on the supporting surface** (x, y, z) |
 | `yaw` | long axis in the x-y plane, range [-pi/2, pi/2). Close the jaws **perpendicular** to it |
-| `length`, `width`, `height` | footprint and height above the surface, m |
+| `length`, `width`, `height` | footprint and height above the surface, m. `width` is the shorter side seen from above |
 | `normal` | unit normal of the supporting surface |
 | `cov` | 3x3 position covariance, m^2 |
 | `yaw_std` | rad |
@@ -30,7 +30,7 @@ Types: `cigarette_butt`, `bottle_cap`, `can`, `bottle`, `cup`, `wrapper` (film, 
 `rover_vision/taxonomy.py` maps the TACO names to them. Vision names no grippers.
 
 Sent only when the rover is stopped. Accuracy to design for (95 %): 5 mm in x-y, 7 mm in z, 15 deg in yaw.
-`height` from the mast camera is good to a few mm. For butts, caps, sticks and shards it is a typical value, not a measurement.
+`height` from the mast camera is good to a few mm. For butts, caps, sticks and shards it is a typical value, not a measurement. Near a gripper's height limit (12 mm for the flat gripper), let the arm camera decide.
 
 ## Arms -> vision: `GraspResult`, one per target
 
