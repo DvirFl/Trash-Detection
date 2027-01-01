@@ -45,20 +45,22 @@ def load(photo):
 
 
 def match(dets, labels, boxes):
-    """(confidence, found label, true label or "", centre error / length, angle error), best first."""
+    """(confidence, found label, true label or "", centre error / length, angle error, centre is on some item), best first.
+    The last one tells a box on half a bottle, which is still trash, from a box on a stone."""
     left, rows = list(range(len(boxes))), []
     for d in sorted(dets, key=lambda d: -d.confidence):
         near = [i for i in left if cv2.pointPolygonTest(
             (boxes[i].mean(0) + (boxes[i] - boxes[i].mean(0)) * 1.2).astype(np.float32), tuple(d.centre), False) >= 0
             and 0.25 < cv2.contourArea(d.corners.astype(np.float32)) / max(cv2.contourArea(boxes[i].astype(np.float32)), 1) < 4]
         if not near:
-            rows.append((d.confidence, d.label, "", np.nan, np.nan))
+            on = any(cv2.pointPolygonTest(b.astype(np.float32), tuple(d.centre), False) >= 0 for b in boxes)
+            rows.append((d.confidence, d.label, "", np.nan, np.nan, on))
             continue
         i = min(near, key=lambda i: (labels[i] != d.label, np.linalg.norm(boxes[i].mean(0) - d.centre)))
         left.remove(i)
         b = boxes[i]
         da = (angle(d.corners) - angle(b) + np.pi / 2) % np.pi - np.pi / 2
-        rows.append((d.confidence, d.label, labels[i], np.linalg.norm(d.centre - b.mean(0)) / length(b), abs(np.degrees(da))))
+        rows.append((d.confidence, d.label, labels[i], np.linalg.norm(d.centre - b.mean(0)) / length(b), abs(np.degrees(da)), True))
     return rows
 
 
@@ -103,7 +105,7 @@ def main():
             n = sum(r[1] == t for r in hit)
             print(f"{t:15s}{true[t]:5d}  {len(hit) / true[t]:.2f}  {n / true[t]:.2f}  "
                   f"{n / max(1, sum(r[1] == t for r in k)):.2f}  {wrong}")
-    e = np.array([r[3:] for r in k if r[1] == r[2]], float)
+    e = np.array([r[3:5] for r in k if r[1] == r[2]], float)
     if len(e):
         print("centre error / length, angle error deg: median", np.median(e, 0).round(2), "p95", np.percentile(e, 95, 0).round(2))
 

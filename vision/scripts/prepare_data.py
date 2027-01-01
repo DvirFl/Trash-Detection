@@ -7,7 +7,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from download_data import FILES
+from download_data import FILES, NATURE, nature_path
 
 from rover_vision.taxonomy import type_of
 from rover_vision.types import BUTT, LABELS
@@ -70,11 +70,27 @@ def work(job):
     return photo
 
 
+def nature_tiles(job):
+    """Background tiles without labels: this is how the detector learns what is not trash."""
+    path, stem, out = job
+    img = cv2.imread(str(path))
+    if img is None:
+        return 0
+    rng = np.random.default_rng(zlib.crc32(stem.encode()))
+    s = rng.uniform(0.65, 1.0) if min(img.shape[:2]) > TILE else 1.0
+    img = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    split = "val" if zlib.crc32(stem.encode()) % 100 < 6 else "train"
+    for j, (t, _) in enumerate(tiles(img, [], rng)):
+        write(out, split, f"nature_{stem}_{j}", t, [])
+    return 1
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--taco", type=Path, required=True, help="folder made by download_data.py")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--data", type=Path, default=Path("data"), help="bad labels and fixed test photos")
+    p.add_argument("--nature", type=Path, help="folder of nature photos made by download_data.py")
     a = p.parse_args()
     bad = set((a.data / "bad_labels.txt").read_text().split())
     fixed = set(json.loads((a.data / "butt_test_photos.json").read_text()))
@@ -97,6 +113,11 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor() as pool:
         photos = [x for x in pool.map(work, jobs, chunksize=16) if x]
+    if a.nature:
+        names = [n["id"] for n in json.loads(NATURE.read_text()) if n["split"] == "train"]
+        with ProcessPoolExecutor() as pool:
+            print("nature", sum(pool.map(nature_tiles, [(nature_path(a.nature, n), n.replace("/", "_"), a.out) for n in names],
+                                         chunksize=16)), "background photos")
     (a.out / "photos.json").write_text(json.dumps(photos))
     (a.out / "data.yaml").write_text(f"path: {a.out.resolve()}\ntrain: images/train\nval: images/val\nnames: {list(LABELS)}\n")
     for split in ("train", "val", "test"):

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from download_data import NATURE, nature_path
 from evaluate import load, match
 from prepare_data import TILE, crop, write
 
@@ -38,10 +39,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", required=True)
     p.add_argument("--data", type=Path, required=True, help="dataset folder to extend")
+    p.add_argument("--nature", type=Path, help="folder of nature photos: every detection there is a false alarm")
     p.add_argument("--conf", type=float, default=0.15)
     p.add_argument("--jobs", type=int, default=4)
     a = p.parse_args()
     photos = [p for p in json.loads((a.data / "photos.json").read_text()) if p["split"] == "train"]
+    if a.nature:
+        photos += [{"stem": i["id"].replace("/", "_"), "path": str(nature_path(a.nature, i["id"])), "labels": [], "boxes": []}
+                   for i in json.loads(NATURE.read_text())
+                   if i["split"] == "train" and nature_path(a.nature, i["id"]).exists()]
     n = 0
     with ProcessPoolExecutor(a.jobs, initializer=start, initargs=(a.model, a.conf)) as pool:
         for stem, found in pool.map(mine, photos):
