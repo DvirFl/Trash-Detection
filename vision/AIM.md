@@ -1,21 +1,36 @@
 # Correcting the aim with a small camera at the tip
 
-For the printed arm with the tweezer: bring the jaws within 3 mm of the butt's middle. 
+Two tools are planned: **two angled needles with a V guide** (the main one, tolerates about 6 mm across if the V works as hoped, which is still being
+checked), and the tweezer (3 mm). All errors here are 95 % values. Nothing has been measured on a real arm.
 
 **Finding the butt up close** (`outline.py`): its place is already known within 15 mm, so its outline is found by colour against the pavement,
-backed up by the detector. After that it is only followed from picture to picture. On 93 butts in real photos, scaled to this camera's view
-(`scripts/close_up.py`; the finder's settings were adjusted on these same photos, so expect a little less):
+backed up by the detector. After that it is only followed from picture to picture. On butts in real photos, scaled to this camera's view (`scripts/close_up.py`),
+right places:
 
-| | As photographed | Hard sun and the jaws' shadow, drawn in |
-|---|---|---|
-| Detector alone, right place | 58 % | 60 % |
-| Outline alone | 76 % | 57 % |
-| Both together | 83 % | 68 % |
-| Both, for butts that the detector also finds at the body camera's distance (53) | 94 % | 81 % |
-| Followed down without losing it, once found | 100 % | 94 % |
+| | Photos | As photographed | Hard sun and the jaws' shadow, drawn in |
+|---|---|---|---|
+| Outline alone, photos it was **not** tuned on | 117 butts | 73 % | 59 % |
+| Outline alone, photos it was tuned on | 93 | 76 % | 57 % |
+| Detector alone, photos it never saw | 93 | 58 % | 60 % |
+| Both together, outline tuned on these | 93 | 83 % | 68 % |
+| Followed down without losing it, once found | 117 | 100 % | 92 % |
 
-Right means within 3 mm across and 7 mm along. With both together, 6 to 13 % of the tries gave a wrong place, which the check after landing may not catch.
+The detector was trained on the 117, so "both together" has no clean figure yet; the close-up clips will give one.
+Right means within 3 mm across and 7 mm along. In 9 to 24 % of the tries the outline gave a wrong place (6 to 13 % with both together), which the check after landing may not catch.
 The way down is made from one photo, moved, turned and enlarged, so real clips are needed to confirm the last row.
+
+**Hitting the filter** (`outline.filter_part`, `scripts/filter_end.py`): looks for cork colour against white paper, or for the end away from the ash. Scored on 63
+butts it was not tuned on, filter spans labelled by eye by Claude. Another 11 or so were all white or unclear and are left out; there it aims at the middle.
+
+| | Result |
+|---|---|
+| Needles land on the filter, 2 mm or more from its end, arm error included | 98 % (95 % if they simply aim at the butt's middle) |
+| The same with 5 mm to spare | 89 % (83 %) |
+| Distance from the filter's middle, picture only | 0.9 mm median, 4.8 mm at 95 % |
+| Which end is the filter (39 butts with a visible other end) | right 56 to 58 %, wrong 8 to 9 %, not told about 35 % |
+
+**Most butts in these photos are burnt down almost to the filter, so their middle is on it.** The wrong end is therefore mostly harmless, but don't use the
+direction alone. Longer stubs, common in some places, would make this harder.
 
 **Coming down** (`servo.py`): the camera is fixed to the hand, so the point where the jaws close stays on one line in its picture.
 
@@ -33,8 +48,11 @@ The way down is made from one photo, moved, turned and enlarged, so real clips a
 | The same, and servos ignore moves under 0.9 deg (ST3215) and 0.45 deg (STS3250) | 9.5 mm | **3.2 mm** | 2.4 s | 12 % |
 | 0.9 deg play and 0.9 deg dead band in every joint | 8.0 mm | **3.2 mm** | 2.5 s | 15 % |
 
+- With a cord on the turret and a controller that adds up small moves (0.2 deg of dead band left): 3.3 mm, 2.1 s, gave up 6 %.
 - `guide` reaches 2.9 mm in 4 to 5 s. Accepting only 1.5 mm after landing brings `Glide` to 2.8 to 3.0 mm, but it gives up more often (5 to 20 %).
 - In hard sun, with the detector's larger error there: 3.7 mm.
+- **For needles** (6 mm across), landing may accept 4 mm: 3.9 mm across, 4.7 mm along, 1.5 s, gave up under 0.5 % with the cord and that controller; 4.6 mm, 1.8 s and
+  0.5 % without them. If servos ignore moves up to 0.9 deg to either side: 4.7 mm across but 14 mm along, and 6 % gave up, so the controller is needed.
 - "Gave up" means a new approach, not a wrong grip.
 
 **Springs or another steady pull against the play.** How far the full play of one joint moves the tips at 0.5 m reach: elbow 7.1 mm, shoulder 3.2 mm sideways and 2.9 mm up or down,

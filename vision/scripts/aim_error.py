@@ -117,7 +117,7 @@ def trial(rng, a, play, dead, camera):
 def glide(rng, a, arm, item, yaw, want, heading, real, cam, bias):
     """The same, correcting on the way down. Time runs in steps of 1 / a.fps; the arm follows with a lag, the pictures arrive late."""
     dt, now, tries = 1 / a.fps, 0.0, 0
-    g = Glide(want, heading, 0.03, speed=a.speed)
+    g = Glide(want, heading, 0.03, speed=a.speed, gate=a.land / 1000)
     told = solve(*want, 0.03, heading)
     smooth, late, down = told, [], 0
     while now < 8:
@@ -151,6 +151,8 @@ CASES = {  # play and dead band per joint, degrees
     "play as published": (PLAY, 0 * PLAY),
     "and servos ignore 0.9": (PLAY, np.array([0.45, 0.45, 0.9, 0.9, 0.9])),
     "all joints 0.9 and 0.9": (np.full(5, 0.9), np.full(5, 0.9)),
+    "servos ignore +-0.9": (PLAY, np.full(5, 1.8)),
+    "cord, small moves added": (PLAY * [0, 1, 1, 1, 1], np.full(5, 0.2)),      # turret cord; a controller that adds up what the servo ignored
 }
 
 
@@ -170,9 +172,10 @@ def main():
     p.add_argument("--lag", type=float, default=0.10, help="s, time constant with which the servos follow (estimate)")
     p.add_argument("--speed", type=float, default=0.03, help="m/s on the way down")
     p.add_argument("--land", type=float, default=2.0, help="mm across, accepted after landing; otherwise lift and land again")
+    p.add_argument("--goal", type=float, default=3.0, help="mm across that the tool tolerates: 3 for jaws, 6 for needles with a V guide")
     p.add_argument("--follow", type=float, default=0.3, help="mm, error of the tracker from picture to picture")
     a = p.parse_args()
-    print(f"{'joints':24}{'camera':8}{'median':>7}{'95%':>7}{'across 95%':>12}{'along 95%':>11}{'within 3 mm':>13}{'looks':>7}{'seconds':>9}{'gave up':>9}")
+    print(f"{'joints':25}{'camera':8}{'median':>7}{'95%':>7}{'across 95%':>12}{'along 95%':>11}{f'within {a.goal:g} mm':>13}{'looks':>7}{'seconds':>9}{'gave up':>9}")
     for name, (play, dead) in CASES.items():
         for camera in ("body", "once", "down", "glide"):
             rng = np.random.default_rng(0)
@@ -180,8 +183,8 @@ def main():
             e = np.array([x for x in r if x])
             d, y, x = 1000 * e[:, :3].T
             n = e[:, 3]
-            print(f"{name:24}{camera:8}{np.median(d):7.1f}{np.percentile(d, 95):7.1f}{np.percentile(y, 95):12.1f}{np.percentile(x, 95):11.1f}"
-                  f"{np.mean(y < 3):13.0%}{n.mean():7.1f}{a.step * n.mean():9.1f}{1 - len(e) / len(r):9.1%}")
+            print(f"{name:25}{camera:8}{np.median(d):7.1f}{np.percentile(d, 95):7.1f}{np.percentile(y, 95):12.1f}{np.percentile(x, 95):11.1f}"
+                  f"{np.mean(y < a.goal):13.0%}{n.mean():7.1f}{a.step * n.mean():9.1f}{1 - len(e) / len(r):9.1%}")
 
 
 if __name__ == "__main__":

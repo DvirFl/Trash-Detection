@@ -119,3 +119,50 @@ def judge(c, away, half, work, size, reach) -> Outline | None:
     score = (1 - np.exp(-out / 3)) * fill * np.exp(-0.5 * (np.log(L / size[0]) / 0.35) ** 2 - 0.5 * (np.log(W / size[1]) / 0.4) ** 2
                                                    - 0.5 * (off / (0.8 * reach)) ** 2)
     return Outline(np.array([x, y]), float(np.radians(a)), w, h, float(score))
+
+
+@dataclass
+class Filter:
+    at: float                        # where to put the needles, along the butt: 0 = first short side of the box, 1 = the other
+    end: int                         # -1 the filter is at 0, +1 at 1, 0 not known or filter all along
+    sure: bool                       # False: no sign of a filter, `at` is the middle
+
+
+def strip_of(image, corners, n=60, across=7):
+    """The box's middle band as an upright strip [across, n], and the ends of its long axis in px."""
+    e = np.asarray(corners, float)
+    long_first = np.linalg.norm(e[1] - e[0]) > np.linalg.norm(e[2] - e[1])
+    a, b = ((e[0] + e[3]) / 2, (e[1] + e[2]) / 2) if long_first else ((e[0] + e[1]) / 2, (e[2] + e[3]) / 2)
+    side = (e[3] - e[0] if long_first else e[1] - e[0]) * 0.25
+    s, w = np.meshgrid((np.arange(n) + 0.5) / n, np.linspace(-1, 1, across))
+    px = (a + s[..., None] * (b - a) + w[..., None] * side).astype(np.float32)
+    k = np.linalg.norm(b - a) / n
+    img = image if k <= 1.5 else cv2.GaussianBlur(image, (0, 0), 0.4 * k)
+    return cv2.remap(img, px[..., 0], px[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), a, b
+
+
+def filter_part(image, corners) -> Filter:
+    """Which part of a butt is the filter: cork colour against white paper, or the end away from ash."""
+    strip, *_ = strip_of(image, corners)
+    hsv = cv2.cvtColor(strip, cv2.COLOR_BGR2HSV).astype(float)
+    hue, sat, val = (np.median(hsv[..., k], 0) for k in range(3))
+    n = len(val)
+    bright = max(np.percentile(val, 80), 1.0)
+    cork = (hue > 4) & (hue < 32) & (sat > 60) & (val > 0.45 * bright)
+    dark = val < 0.5 * bright
+    cork = cv2.morphologyEx(cork.astype(np.uint8)[None], cv2.MORPH_CLOSE, np.ones((1, 9), np.uint8))[0] > 0
+    edges = np.flatnonzero(np.diff(np.r_[0, cork.astype(int), 0]))
+    runs = sorted(zip(edges[::2], edges[1::2]), key=lambda r: r[0] - r[1])
+    if runs and runs[0][1] - runs[0][0] >= 0.3 * n:
+        lo, hi = runs[0]
+        before, after = lo / n, 1 - hi / n
+        end = 0 if abs(before - after) < 0.08 else 1 if before > after else -1
+        if end == 0:
+            burnt = dark[:n // 8].mean() - dark[-n // 8:].mean()
+            end = int(np.sign(burnt)) if abs(burnt) > 0.4 else 0
+        return Filter((lo + hi) / 2 / n, end, True)
+    first, last = dark[:n // 5].mean(), dark[-n // 5:].mean()
+    if abs(first - last) > 0.35:                             # white filter with an ash end
+        end = 1 if first > last else -1
+        return Filter(0.5 + 0.15 * end, end, True)
+    return Filter(0.5, 0, False)

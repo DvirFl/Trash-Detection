@@ -1,7 +1,7 @@
 import cv2
 import numpy as np
 
-from rover_vision.outline import Follow, find
+from rover_vision.outline import Follow, filter_part, find
 from rover_vision.servo import Glide, Look
 
 
@@ -42,3 +42,15 @@ def test_glide_lands_on_the_item_with_late_pictures():
         if ground:
             break
     assert ground and abs((hand + [0.003, 0.002] - item)[1]) < 0.002 and k * dt < 3
+
+
+def test_needles_go_to_the_filter():
+    at, u = np.array([300.0, 300.0]), np.array([np.cos(0.5), np.sin(0.5)])
+    img = scene(at, 0.5)                                   # cork from -13.5 to -3 mm, paper up to 7.5 mm
+    box = cv2.boxPoints((tuple(map(float, at + u * -3 * 5)), (21 * 5, 8 * 5), np.degrees(0.5)))
+    e = box if np.linalg.norm(box[1] - box[0]) > np.linalg.norm(box[2] - box[1]) else np.roll(box, -1, 0)
+    a, b = (e[0] + e[3]) / 2, (e[1] + e[2]) / 2
+    f = filter_part(img, e)
+    along = ((a + f.at * (b - a)) - at) @ u / 5
+    assert f.sure and f.end != 0 and abs(along + 8.25) < 1.5
+    assert (f.end < 0) == ((a - b) @ u < 0)
