@@ -21,6 +21,5 @@ class Servo:
 
 # Waveshare docs: 30 kg.cm stall, 10 kg.cm rated, 45 rpm, 2.7 A. Mass is from memory.
 STS3215 = Servo("STS3215", 30 * KGCM, 10 * KGCM, 4.71, 0.055, 2.7)
-# Welectron: 50 kg.cm stall, 0.133 s/60deg, 74.5 g. Rated torque is not published there;
-# assumed to be 1/3 of stall like the STS3215. Stall current is assumed.
-STS3250 = Servo("STS3250", 50 * KGCM, 50 / 3 * KGCM, 7.87, 0.0745, 4.5)
+# Seller's sheet (aifitlab.com): 50 kg.cm stall, 16 kg.cm rated, 4.2 A stall, 74.5 g. Speed from Welectron: 0.133 s/60deg.
+STS3250 = Servo("STS3250", 50 * KGCM, 16 * KGCM, 7.87, 0.0745, 4.2)

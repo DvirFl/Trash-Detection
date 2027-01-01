@@ -1,4 +1,4 @@
-# Rover arms (v1.1)
+# Rover arms (v1.3, candidate for round 2)
 
 Four equal arms with swappable grippers for the JPL Open Source Rover (OSR), for general garbage. Every dimension is in `rover_arms/design.py` and `rover_arms/grippers.py`; the models are generated from them.
 
@@ -17,15 +17,16 @@ Default work areas are `design.AREAS`: front arms take the inner lanes (\|y\| 0.
 
 **Two or four arms is open.** The simulation thread is comparing them with the rover positioned to share the work. The v1.0 result, that the rear pair adds little, came from short rear arms, narrow strips and no such positioning.
 
-**Load limits** (rated torque, flat ground, picking and lifting 15 cm):
+**Worst holding load from pick to release**, in the default areas, as a share of rated torque:
 
-| Load | Limit |
-|---|---|
-| 0.1 and 0.25 kg | full reach at every tool angle checked (15 to 90 deg below horizontal) |
-| 0.5 kg, tines | tool at least 60 deg below horizontal, and within 0.68 m of the turret |
-| 0.5 kg, tweezer | tool at least 30 deg below horizontal |
+| Load in the tines | Shoulder | Elbow | Wrist |
+|---|---|---|---|
+| 0.3 kg | 52% | 56% | 41% |
+| 0.5 kg | 79% | 78% | 57% |
 
-The trip to the bin is included in `analysis.check_loads`. At 0.5 kg it reaches 100% of the elbow's rating.
+The post of the shoulder spring leans back 13 deg, which cut the shoulder by about a quarter.
+
+Ratings: 16 kg.cm for the STS3250 from [one seller's sheet](https://aifitlab.com/products/feetech-sts3250-servo-motor), 10 kg.cm for the ST3215 from Waveshare. A [data sheet for the 7.4 V STS3215](https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf) suggests only a quarter of stall. Then a full 0.5 L bottle takes the shoulder and elbow to about 100%, so do [the bench test](BENCH_TEST.md) before ordering.
 
 ## Grippers
 
@@ -40,7 +41,7 @@ The trip to the bin is included in `analysis.check_loads`. At 0.5 kg it reaches 
 
 **Coupling:** push in, then twist 45 deg with the arm's own roll joint, so the swap needs no extra motor. Spring pins carry 12 V and the servo bus. Each gripper has its own servo, whose bus ID tells the rover what is fitted. A swap takes about 13 s, of which 1.8 s is an assumed latch time, so collect one type of garbage before swapping.
 
-**Rack:** three slots per side: spare tines for the front arm, a spare tweezer for the rear arm, and one empty slot. The rear arms use the two outer slots only, because the mast is in the way of the inner one. While one arm swaps, the other arm on that side waits at its `ASIDE` turret angle.
+**Rack:** three slots per side: spare tines for the front arm, a spare tweezer for the rear arm, and one empty slot. The rear arms use the two outer slots only, because the mast is in the way of the inner one. While one arm swaps, the other arm on that side waits in its `ASIDE` pose.
 
 ## Needles against tweezers for dry butts
 
@@ -74,34 +75,79 @@ The two measures differ. The needle numbers are an upper limit: they assume that
 
 | Bin | Where | Used by |
 |---|---|---|
-| `front_tin`, 2.8 L | between the front wheels | front arms, small items |
-| `butt_tin`, 2.2 L | behind the body | rear arms, small items |
-| `main_bin`, 8.6 L | behind the butt tin | everything else |
+| `front_tin`, 0.9 L | between the front wheels | front arms, small items |
+| `butt_tin`, 1.2 L | behind the body | rear arms, small items |
+| `main_bin`, 30 L inside | behind the body, 560 mm wide, front wall sloping 32 deg over the rear wheels | everything else |
 
-The front tin keeps front arms with a tweezer clear of the rear arms. `main_bin` is too small for general garbage and will be replaced in v1.2.
+All three clear JPL's wheel, bracket and rocker meshes by 10 mm over +-66 deg of steering and +-28.6 deg of suspension travel, in theory; the v1.1 and v1.2 bins and tins did not. The main bin has no pockets, so a bag slides out at the top.
 
-**Dog poop, reserved only:** `design.WASTE_BIN` keeps room for a sealed 3.2 L bin at the very back, and `WASTE_GRIPPER` sets the limits for a scoop or bagging gripper. It uses the same coupling, docks on its own bin instead of the clean rack, and is for the rear arms only.
+- The release point is 60 mm higher than in v1.2. That adds nothing to the worst shoulder load.
+- **Load limit 6 kg of garbage.** Then the rover tips at 30 deg with arms working, and at 32 deg with arms folded. At 8 kg it is 26 and 28 deg.
+- The bin floor is 174 mm above the ground.
+
+**Dog poop, reserved only:** `design.WASTE_BIN` keeps room for a sealed 3.2 L bin behind the main bin. That space adds 105 mm behind the rover and its effect on tipping is not checked. `WASTE_GRIPPER` sets the limits for a scoop or bagging gripper. It uses the same coupling, docks on its own bin instead of the clean rack, and is for the rear arms only.
 
 ## Other limits
 
 - **Deck:** four turrets, the mast and the rack fill the 356 x 254 mm deck, so a fifth arm needs a longer body or a trailer.
-- **Known clash, fixed in the next version:** the front tin and the butt tin reach into the space that JPL's wheels and brackets sweep when they steer and the suspension moves. The wheels themselves stay below the tins on flat ground.
-- **Collisions:** the only frequent clash is a front arm with tines turning to the main bin while the rear arm on that side also turns (23% of random poses). Let one of them pass at a time.
-- **Power:** with one arm moving, all arms together draw 6 to 9 A on average and up to 23 A at 12 V, from torque, without idle draw. Give the arms their own 12 V supply, sized by measurement.
-- **Payload:** the OSR gives no rated payload. The model weighs 18.5 kg, and its rover mass is an estimate.
+- **Collisions:** the only frequent clash is a front arm with tines turning to the main bin while the rear arm on that side also turns (27% of random poses). Let one of them pass at a time.
+- **Payload:** the OSR gives no rated payload. The model weighs 19.3 kg without battery upgrade or garbage, and 29 kg with both. Its rover mass is an estimate.
+
+## Power
+
+| | Two arms | Four arms |
+|---|---|---|
+| Holding still | 0.5 A | 1.1 A |
+| Moving, each arm busy 70% of the time | 4.4 A | 8.7 A |
+| Arms, at 12 V | 52 W | 104 W |
+| With 25 W for computer, cameras and driving (assumed) | 77 W | 129 W |
+| Battery for 2 h, 80% depth, 90% conversion | 215 Wh | 360 Wh |
+
+- **Battery:** 12.8 V 20 Ah LiFePO4 packs, 256 Wh, [20 A continuous, 182 x 77 x 168 mm, up to four in parallel, may lie on their side](https://canbat.com/product/12v-20ah-lithium-battery/). One serves two arms, two serve four (512 Wh, 80% used at 410 Wh). The data sheet says 2.5 kg each, the product page 3.2 kg; the tipping figures use 2.5. They lie flat under the body, which leaves 138 mm to the ground. Two packs fill x -0.182 to 0.182; the steered front wheels leave no room further forward. A single pack goes at x 0 to 0.182.
+- Current comes from torque, plus 0.15 A for each of six moving servos per arm, taken from the 7.4 V data sheet. The stall current of the large servo is assumed. Measure it on one arm first.
+- The table predates the leaning shoulder spring. That spring adds about 1.5 A with four arms present, so expect roughly 410 Wh for four arms. In the trials, with one arm moving, all arms together drew 4.3 to 5.8 A on average, with peaks of 18 A.
+
+## Curbs
+
+`scripts/curb_climb.py` drives the OSR suspension at a curb in MuJoCo, without obstacle clearance, and a separate hand-written force balance agrees with it. I found no published step height for this rover, so neither is checked against a real climb.
+
+| Wheel gearbox, goBILDA 5203 | Stall torque | Top speed, no load | Mass | 10 cm step with 5 kg of garbage |
+|---|---|---|---|---|
+| 26.9:1 (JPL's choice) | 38 kg.cm | 1.9 m/s | 437 g | never |
+| 71.2:1 | 94 kg.cm | 0.72 m/s | 486 g | dry, at 30 or 45 deg |
+| **99.5:1 (recommended)** | 133 kg.cm | 0.52 m/s | 486 g | dry, at 30 or 45 deg |
+
+- Prices: [99.5:1](https://www.servocity.com/5203-series-yellow-jacket-planetary-gear-motor-99-5-1-ratio-24mm-length-8mm-rex-shaft-60-rpm-3-3-5v-encoder), $55 each, the same as the other ratios. It has the same shaft. It is longer, by an unpublished amount, so measure the room in the wheel bracket. No gearbox torque limit is published.
+- **What limits the climb at 29 kg is weight on the rear wheels, not torque.** Straight on, both rear wheels must climb at once and the lighter front wheels can't push hard enough. At 30 to 45 deg they climb one at a time.
+- On a wet curb (grip 0.6) it fails with a load, and works at 30 or 45 deg with an empty bin.
+- A 15 cm curb is safe only with an empty bin, at 30 or 45 deg. With 5 kg the rover climbed it only at 45 deg, and tipped over at 30 deg and straight on. At 6 kg it tipped over once in three runs at 45 deg, even at 10 cm.
+- Rule for now: no curbs with garbage aboard. Empty, up to 10 cm, at 30 to 45 deg, after a real test.
 
 ## Moving the arms
 
 - Turn only in `TRANSIT`, and no further than 35 deg inwards, or the forearm hits the mast head.
-- After using the bins, turn back to the `CARRY` pose before waiting. Rear arms park low so that front arms can carry bottles over them.
+- After using the bins, turn back to the `CARRY` pose before waiting. The folded pose leaves room for front arms to carry bottles past the rear ones.
 
 ## Checks
 
-- Each pickup case ran once, with perfect aim. Butt, can and full 0.5 L bottle, each by a front and a rear arm, and a 10 mm tray reached the bin in 7.4 to 7.9 s. Swaps took 12.4 to 13.7 s.
+- Each pickup case ran once, with perfect aim. Butt, can and full 0.5 L bottle, each by a front and a rear arm, and a 10 mm tray reached the bin in 6.8 to 7.4 s. Swaps took 11.8 to 13.1 s.
 - No hits over 30 points per area for front and rear arms with the tweezer, tines and flat gripper.
-- Tipping: 39 deg slope in the worst of the far poses checked, with 0.5 kg in each raised hand, standing still.
+- Tipping, with 5.0 kg of batteries under the body and 5 kg of garbage: 34 deg with arms folded, 32 deg with arms in their work areas and 0.5 kg in each hand.
+- Braking on a 10 deg slope, same load: the worst case tips at 4.8 m/s2. Stopping from 0.25 m/s within 0.1 s is 2.5 m/s2.
 
-**Changed from v1.0:** the elbow has two servos. In v1.0 a full 0.5 L bottle loaded it to 177% of its rating above the main bin, which I had missed because I checked only the pick pose. The modelled mass is 1.4 kg higher, the tipping slope is lower (39 deg, over a wider set of poses than before), and the arms draw more current at rest because the rear arms park low.
+## Changes since v1.1
+
+| | v1.1 | v1.3 |
+|---|---|---|
+| `main_bin` | 8.6 L | 30 L inside, 6 kg limit, sloping front wall (`MAIN_STEP`); the `BINS` box is only its bounding box |
+| Release point, main bin | x -0.345, z 0.175 | x -0.345, z 0.245 |
+| `front_tin`, `butt_tin` | 2.8 L, 2.2 L, in the way of the steered wheels | 0.9 L, 1.2 L, clear of them; front arms release 64 mm apart |
+| Springs | shoulder | shoulder, leaning back 13 deg, and elbow |
+| Worst load, 0.5 kg | 100% (elbow) | 79% (shoulder) |
+| Parked arms | low | folded, new `CARRY`, `TRANSIT` and `ASIDE` poses; `ASIDE` is a full pose |
+| Battery | not placed | one or two 256 Wh packs under the body |
+| Wheel gearbox | 26.9:1 | 99.5:1 recommended |
+
 
 ## Not proven yet
 
