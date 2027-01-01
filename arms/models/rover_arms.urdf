@@ -19,7 +19,7 @@
     <parent link="base_link"/><child link="fl_turret"/>
     <origin xyz="0.13 0.09 0.082" rpy="0 0 0"/>
     <axis xyz="0 0 1"/>
-    <limit lower="-1.0472" upper="3.92699" effort="4.903" velocity="7.87"/>
+    <limit lower="-0.610865" upper="3.92699" effort="4.903" velocity="7.87"/>
   </joint>
   <link name="fl_upper">
     <inertial><origin xyz="0.17625 0 0"/><mass value="0.28"/><inertia ixx="8.692e-05" iyy="0.002381" izz="0.00241" ixy="0" ixz="0" iyz="0"/></inertial>
@@ -82,7 +82,7 @@
     <parent link="base_link"/><child link="fr_turret"/>
     <origin xyz="0.13 -0.09 0.082" rpy="0 0 0"/>
     <axis xyz="0 0 1"/>
-    <limit lower="-3.92699" upper="1.0472" effort="4.903" velocity="7.87"/>
+    <limit lower="-3.92699" upper="0.610865" effort="4.903" velocity="7.87"/>
   </joint>
   <link name="fr_upper">
     <inertial><origin xyz="0.17625 0 0"/><mass value="0.28"/><inertia ixx="8.692e-05" iyy="0.002381" izz="0.00241" ixy="0" ixz="0" iyz="0"/></inertial>

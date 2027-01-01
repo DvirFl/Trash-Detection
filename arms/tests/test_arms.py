@@ -56,7 +56,8 @@ def test_swap_latches(arm, empty, new):
 
 
 @pytest.mark.parametrize("label,w,h,kind", [("cigarette_butt", .008, .008, "tweezer"), ("can", .066, .066, "tines"),
-                                            ("paper", .1, .002, "flat"), ("foil", .02, .01, "tweezer")])
+                                            ("paper", .1, .002, "flat"), ("foil", .02, .01, "tweezer"),
+                                            ("wrapper", .06, .055, "tines"), ("wrapper", .008, .008, "tweezer")])
 def test_choose(label, w, h, kind):
     assert choose(label, w, h) == kind
 

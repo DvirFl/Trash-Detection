@@ -21,14 +21,14 @@ One front arm at a time can also work the centre strip (\|y\| < 0.06).
 
 | Kind | For | Checked in simulation |
 |---|---|---|
-| `tweezer` | butts, caps, foil, sticks, items up to 30 mm wide | butt from flat ground |
+| `tweezer` | butts, caps, foil, sticks, items up to 34 mm wide | butt from flat ground |
 | `tines` | cans, bottles, cups, bulky items | can, full 0.5 L bottle |
 | `flat` | trays, cardboard, paper | 10 mm thick tray. **A 2 mm card fails** |
 | `needle` | dry butts in cracks | geometry only, not piercing |
 
-`grippers.choose(label, width, height)` picks the kind from the vision label. It never picks `needle` yet.
+`grippers.choose(label, width, height)` picks the kind from size, since the detector's labels are not reliable yet: up to 34 mm wide goes to `tweezer`, otherwise up to 12 mm high to `flat`, and the rest to `tines`. It never picks `needle` yet.
 
-**Coupling:** push in, then twist 45 deg with the arm's own roll joint, so the swap needs no extra motor. Spring pins carry 12 V and the servo bus. Each gripper has its own servo, whose bus ID tells the rover what is fitted. A swap takes 11 to 12 s, of which 1.8 s is an assumed latch time, so collect one type of garbage before swapping.
+**Coupling:** push in, then twist 45 deg with the arm's own roll joint, so the swap needs no extra motor. Spring pins carry 12 V and the servo bus. Each gripper has its own servo, whose bus ID tells the rover what is fitted. A swap takes about 13 s, of which 1.8 s is an assumed latch time, so collect one type of garbage before swapping.
 
 **Rack:** two grippers on the deck, plus one empty slot per front arm for the tweezer it puts down.
 
@@ -62,32 +62,28 @@ The two measures differ. The needle numbers are an upper limit: they assume that
 
 ## Collection rate
 
-`scripts/collection_rate.py` is a timing model with no missed grasps and no swaps: 0.2 m per stop, 3.7 s to drive and look, 7.2 to 8.0 s per butt.
+Physics runs by the simulation thread (`../sim/README.md`): about 9 items per m2 on a 0.8 m strip, 8 strips per row. Speed is against two front arms taking turns.
 
-| Butts per m2 | 1 arm | 2 front arms | 4 arms |
+| Litter | Crew | Items per min | Speed |
 |---|---|---|---|
-| 1 | 1.3 per min | 2.0 | 2.2 |
-| 5 | 3.7 | 5.3 | 5.9 |
-| 20 | 6.0 | 9.3 | 10.9 |
-| 60 | 6.9 | 12.1 | 15.1 |
+| Butts | two arms in turn | 5.0 | 1 |
+| | **two at once** | 8.4 | **1.68** |
+| | four at once | 8.1 | 1.62 |
+| 70% butts | two at once | 5.7 | 1.20 |
+| | four at once | 6.2 | 1.30 |
 
-In this model the rear arms add 10 to 25%, because they reach only the outer strips and share the bins with the front arms.
+- **The rear pair adds nothing on butts and about 10% at best on mixed litter.** The vision thread's driving simulation agrees: 24 spread-out butts on 4 x 2 m took 8.1 min with two arms and 8.4 min with four.
+- **A gripper change costs 14 s on average**, including waiting for space. It buys completeness, not speed, so fit the grippers for the litter in the area.
+- All four arms can't serve the front: only two turrets fit across it, and a long arm on a rear turret would reach x = 0.42 m at most.
+- Front arms also reach `design.FAR` (x up to 0.67 m, \|y\| up to 0.22 m), which adds 16% to their tweezer area. The driving simulation puts the gain at 4% on spread-out butts and nothing on grouped ones, over four layouts each.
 
-The vision thread's driving simulation is less kind: 24 butts on 4 x 2 m, 15 s per pick, four random layouts each, no gripper changes counted.
-
-| Layout | 1 arm | 2 front arms | 4 arms |
-|---|---|---|---|
-| Spread-out butts | 9.6 min | 8.1 | 8.4 |
-| Butts in groups | 8.8 min | 6.9 | 7.0 |
-
-There the rear pair saves nothing, since fewer than one butt per run ends up in its areas. All four arms can't serve the front: only two turrets fit across it, and a long arm on a rear turret would reach x = 0.42 m at most.
-Front arms also reach `design.FAR` (x up to 0.67 m, \|y\| up to 0.22 m), which adds 16% to their tweezer area. In the driving simulation that saves 4% on spread-out butts and nothing on grouped ones, over four layouts each.
+`scripts/collection_rate.py` is an earlier timing model without missed grasps. It overstates the rear pair (10 to 25%).
 
 ## Why four is the limit
 
 - **Deck:** four turrets, the mast and the rack fill the 356 x 254 mm deck. The bins already hang behind it.
 - **Collisions:** two arms on one side hit each other in 19% of random poses where both turn or drop. The controller must let one arm per side use the bins at a time.
-- **Power:** one moving arm draws 5 to 6 A on average and up to 17 A at 12 V, with the rest holding. This is a torque-based estimate without idle draw. Give the arms their own 12 V supply, sized by measurement before several move together.
+- **Power:** with one arm moving, the arms draw 4 to 6 A on average and up to 17 A at 12 V in total. This is a torque-based estimate without idle draw. Give the arms their own 12 V supply, sized by measurement before several move together.
 - **Payload:** the OSR gives no rated payload. The model weighs 17.1 kg in total, and its rover mass is an estimate. Weigh the rover and test it loaded.
 
 More arms need a longer body or a trailer. A second rover adds rate without sharing bins or deck.
@@ -113,6 +109,11 @@ pytest tests
 
 Frame: OSR `base_link`, 0.273745 m above ground, x forward, y left. SI units, radians. Joints are `<arm>_turret, _upper, _fore, _wrist, _roll`.
 
+## Moving the arms
+
+- Turn only in `TRANSIT`, and no further than 35 deg inwards, or the forearm hits the mast head.
+- After using the bins, turn back to the `CARRY` turret angle (120 deg) before waiting, or front and rear arms block each other.
+
 ## Checks
 
 - Each pickup case ran once, with perfect aim: butt (front and rear arm), can, full bottle and tray reached the bin.
@@ -124,7 +125,7 @@ Frame: OSR `base_link`, 0.273745 m above ground, x forward, y left. SI units, ra
 ## Not proven yet
 
 - Thin flat items. A suction cup is the next thing to try, since rigid jaws slide over them.
-- Random scenes with v1.0. The simulation thread's success rates are for the two-arm v0.4.
+- `flat` and `needle` in random scenes. The simulation thread ran only tweezers and tines: 92 to 100% picked in up to 3 tries on pavement, curbs and cracks, and 65% under a shrub.
 - Four arms moving together in physics, latch wear, dirt on the contacts, and servo backlash.
 - Link masses, STS3215 mass, and STS3250 rated torque and stall current are estimates.
 - No printable or machinable parts exist yet.

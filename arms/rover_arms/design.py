@@ -55,7 +55,7 @@ def arm(n: str, size: str, xy: tuple, swaps: bool) -> Arm:
         Link(f"{n}_turret", "base_link", (0, 0, 0), kg[0], (
             Geom("cylinder", (0.032,), ends=(0, 0, 0.002, 0, 0, 0.03)),
             Geom("box", (0.045, 0.07, h - 0.01), (0, 0, 0.03 + (h - 0.03) / 2), color="servo")),
-            axis=(0, 0, 1), range=tuple(sorted((-side * rad(60), side * rad(225 if swaps else 205)))), servo=sv[0]),
+            axis=(0, 0, 1), range=tuple(sorted((-side * rad(35 if swaps else 60), side * rad(225 if swaps else 205)))), servo=sv[0]),
         Link(f"{n}_upper", f"{n}_turret", (0, 0, h), kg[1], (
             Geom("capsule", (r,), ends=(0.03, 0, 0, up - 0.03, 0, 0)),
             Geom("box", (0.05, w, 0.035), (up - 0.01, 0, 0), color="servo")),
@@ -116,9 +116,12 @@ def drop(a: Arm, bin_name: str) -> tuple:
 MAST = (0.165, 0.0, 0.50)
 
 # Carry pose per arm, and the raised pose for turning between the ground, rack and bins.
-CARRY = {a.name: {"turret": a.side * rad(120), "upper": rad(-45), "fore": rad(150), "wrist": rad(-60), "roll": 0.0}
+CARRY = {a.name: {"turret": a.side * rad(120),
+                  "upper": rad(-60 if a.swaps else -45), "fore": rad(150), "wrist": rad(-60), "roll": 0.0}
          for a in ARMS}
-TRANSIT = {a.name: {"upper": rad(-85), "fore": rad(60), "wrist": rad(95), "roll": 0.0} for a in ARMS}
+TRANSIT = {a.name: {"upper": rad(-85), "fore": rad(45 if a.swaps else 60),
+                    "wrist": rad(110 if a.swaps else 95), "roll": 0.0} for a in ARMS}
+# After using the bins, turn back to the CARRY turret angle before waiting, or front and rear arms block each other.
 
 # Ground areas each arm serves with each gripper kind, in base_link: ((x0, x1), (y0, y1)).
 # Right-hand arms mirror these in y. No two areas overlap, so all four arms can pick at once.

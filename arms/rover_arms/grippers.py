@@ -148,12 +148,13 @@ def needle(n: str) -> Gripper:
 MAKERS = {"needle": needle, "tweezer": tweezer, "tines": tines, "flat": flat}
 
 
+NARROW, FLAT = 0.034, 0.012      # m: widest item for the tweezer (it opens 38 mm), tallest for the flat gripper
+SMALL = ("cigarette_butt", "bottle_cap", "stick")
+
+
 def choose(label: str, width: float, height: float) -> str:
-    """Gripper kind for a vision label and size (m)."""
-    if label in ("cigarette_butt", "bottle_cap", "stick"):
+    """Gripper kind from size (m); width is the shorter side seen from above. The label only settles near ties."""
+    limit = NARROW + (0.002 if label in SMALL else 0.0)
+    if width <= limit:
         return "tweezer"
-    if label in ("can", "bottle", "cup"):
-        return "tines"
-    if height <= 0.008:
-        return "tweezer" if width <= 0.030 else "flat"
-    return "tweezer" if width <= 0.030 else "tines"
+    return "flat" if height <= FLAT else "tines"
