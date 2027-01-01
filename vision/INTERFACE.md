@@ -44,6 +44,12 @@ Answer `not_trash` after a close look that says so, and also when the item does 
 `not_trash` removes the item for good. An item missed from memory is seen by the mast camera again before the next try.
 Vision uses results to clear the map, retry after a new look, and label training images.
 
+## Tip camera -> pick sequence: `Picker` (`rover_vision/pick.py`)
+
+`READY` means "aimed", **not** "the needles may come out". The needles may come out only when `READY` is reported **and** the foot sensor reads pressed;
+the pick sequence checks that. This matters most when the foot hides the butt (last 12 mm): `READY` then rests on the last good picture.
+Inputs: picture, joint readings, both with their time, and `pressed` from the foot sensor. Once pressed, Picker makes no sideways move.
+
 ## Camera for the simulation
 
 Mast camera `mast_cam`, on `base_link` at (0.165, 0, 0.50), pitched 50 deg down, no roll or yaw.

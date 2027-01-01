@@ -140,29 +140,55 @@ class Glide:
 
     A picture is old when its result arrives. So the item is placed relative to where the hand was *told* to be when the picture was taken,
     and the next command goes there. What the arm does not follow, because of play or a dead band, shows up again and adds to the command.
+    A controller that makes the joints reach their commands would then correct the same error twice. If one runs, pass `pose`, where the
+    joint readings say the hand was: the item is placed relative to that, and only what the readings cannot see (play, calibration) is left.
+
+    Once the foot touches the ground it makes no sideways move, or the tool would drag the item along. `lift` goes straight up first,
+    and corrections start again when the foot is clear of the ground.
     """
 
-    def __init__(self, xy, yaw, height, speed=0.03, gain=0.5, gate=0.002, hold=0.003, rest=0.0007):
+    def __init__(self, xy, yaw, height, speed=0.03, gain=0.5, gate=0.002, hold=0.003, rest=0.0007, low=0.0):
         """xy, yaw, height: the command at the start, in the arm's ground frame. gate: error across the jaws allowed for going below `hold`.
-        rest: error small enough to leave alone."""
+        rest: error small enough to leave alone. low: lowest command; below 0 with a foot sensor, which then ends the way down."""
         self.xy, self.yaw, self.h = np.array(xy, float), float(yaw), float(height)
-        self.speed, self.gain, self.gate, self.hold, self.rest = speed, gain, gate, hold, rest
+        self.speed, self.gain, self.gate, self.hold, self.rest, self.low = speed, gain, gate, hold, rest, low
         self.sent: list[tuple] = []
         self.off: list[float] = []                       # last errors across the jaws
+        self.blank = 0.0                                 # s without a usable picture
+        self.mode, self.free = "down", -np.inf           # down, foot (on the ground) or lift; time since when sideways moves are allowed
 
-    def step(self, now: float, dt: float, seen: Look | None, taken: float):
-        """seen: result of the picture taken at time `taken`. Returns the command (xy, yaw, height) and True once on the ground."""
-        if seen is not None and self.sent:
-            _, xy, yaw = min(self.sent, key=lambda s: abs(s[0] - taken))
+    def lift(self):
+        self.mode, self.off = "lift", []
+
+    def step(self, now: float, dt: float, seen: Look | None, taken: float, pressed: bool | None = None, height: float | None = None,
+             pose: tuple | None = None):
+        """seen: result of the picture taken at time `taken`. pressed: the foot sensor now, None without one. height: as measured.
+        pose: ((x, y), yaw) by the joint readings at `taken`, only with a controller below.
+        Returns the command (xy, yaw, height) and True while on the ground."""
+        height = self.h if height is None else height
+        if self.mode == "down" and (self.h <= self.low if pressed is None else pressed):
+            self.mode = "foot"
+        elif self.mode == "lift":
+            self.h += self.speed * dt
+            if height >= self.hold and not pressed:
+                self.mode, self.free = "down", now
+        if seen is not None and self.sent and self.mode != "lift" and taken >= self.free:
+            xy, yaw = pose or min(self.sent, key=lambda s: abs(s[0] - taken))[1:]
             c, s = np.cos(yaw), np.sin(yaw)
             goal = xy + [c * seen.xy[0] - s * seen.xy[1], s * seen.xy[0] + c * seen.xy[1]]
             turn = (yaw + seen.yaw - self.yaw + np.pi / 2) % np.pi - np.pi / 2
-            if self.h > 0 and np.hypot(seen.xy[0] / 2, seen.xy[1]) > self.rest:     # no corrections for noise, and none on the ground
+            if self.mode == "down" and np.hypot(seen.xy[0] / 2, seen.xy[1]) > self.rest:        # no corrections for noise
                 self.xy = self.xy + self.gain * (goal - self.xy)
                 self.yaw += 0.3 * turn
             self.off = [*self.off[-2:], float(seen.xy[1])]
-        good = len(self.off) == 3 and max(map(abs, self.off)) < self.gate
-        if self.h > self.hold or good:
-            self.h = max(0.0 if good else self.hold, self.h - self.speed * dt)
+        self.blank = 0.0 if seen is not None else self.blank + dt
+        if self.mode == "down":
+            good = len(self.off) == 3 and max(map(abs, self.off)) < self.gate
+            if self.blank > 0.3 and not good and self.h < self.hold + 0.010:       # waiting too low to see it: up until it shows again
+                self.h += self.speed * dt
+            elif self.h > self.hold or good:
+                self.h = max(self.low if good else self.hold, self.h - self.speed * dt)
+        elif self.mode == "foot" and pressed is False:                                          # it lost the ground: straight down only
+            self.h = max(self.low, self.h - self.speed * dt)
         self.sent = [s for s in self.sent if s[0] > now - 1.0] + [(now, self.xy.copy(), self.yaw)]
-        return self.xy, self.yaw, self.h, self.h <= 0.0
+        return self.xy, self.yaw, self.h, self.mode == "foot"
