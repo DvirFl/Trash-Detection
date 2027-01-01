@@ -44,7 +44,7 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | Part | Now | State |
 |---|---|---|
 | Base | hand cart first, 700 x 722 mm, deck at 356 mm, about $220. Later two hoverboard motors with added encoders in front and one rear caster | on paper; not bought before the arm works |
-| Arms | our own printed arm with a colour camera at the tip, one first, then two | drawn in CAD, nothing printed; about $660 and 30 hours (estimates) |
+| Arms | our own printed arm, all ST3215 servos, colour camera at the tip, one first, then two. Covers a strip of about 0.3 m | drawn in CAD, nothing printed; about $450 and 25 hours (estimates). Full bottles need stronger servos |
 | Grippers | two angled needles for dry butts (Dvir), a hand for cans, tweezer for damp butts | swapped by hand on the first arm; whether needles hold is untested |
 | Container | bag-lined rear bin, 30 L inside, up to 6 kg (arms v1.3 draft); tins of 0.9 and 1.2 L | clears the wheels at full steering and suspension travel |
 | Battery | two 256 Wh packs under the body for four arms (need: 410 Wh), one for two arms | 20 A continuous each, parallel use allowed (seller) |
@@ -140,7 +140,7 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
 - Simulate one arm with what is missing so far: play in the gears, bending links, late and wrong joint angles, calibration error, and a planner that doesn't know the exact ground.
 - Why it matters: 0.5 degrees of play in the turret alone moves the tip 5 mm at 0.6 m reach. The aim needed on flat ground is about 4 mm.
 - Goal: 95% of tips within 6 mm across the butt if the V guide centres it, otherwise 3 mm. All aim errors are 95% figures. The 4 mm above is a standard deviation, so it allows more.
-- First finding: with the cheaper servo, the tip drifts 10 to 20 mm in the last 2 cm, because small moves do nothing. Being fixed with a cord on the turret and a better controller.
+- Calculated tip error, 95%: 12.2 mm with no fixes, 2.6 to 3.4 mm with cords, paired servos pushed against each other, a controller that waits until the joint has moved, and the tip camera. Real servos have to confirm it.
 - Ground: flat pavement, and a brick sidewalk with sandy joints.
 
 **Round 3, scenes partly built: hard scenes** (Dvir, 1 January).

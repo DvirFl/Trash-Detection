@@ -13,10 +13,10 @@ Each step has a check that must pass before money is spent on the next.
 | 1 | Train the detector on a GPU (Colab) | | found and wrong-grab rates on the real-photo test set |
 | 2 | Film the ground ([guide](../vision/RECORDING.md)) | | detector tested on your clips; retrain if it finds under 90% of butts in a full pass |
 | 3 | Weigh, measure and squeeze 30 real butts | small scale | replaces guesses in the simulation |
-| 3b | Push two sewing needles into 20 dry butts at 35 degrees, lift and shake | | holds 18 of 20, and comes off cleanly |
-| 4 | One servo with a stick and ruler, then the servo bench test, then one printed joint | about $27, then $165 | play within the published figures; both servos pass level B; the joint holds in the sun |
+| 3b | Needles by hand in 60 dry butts (`TEST_PLAN.md` in `arms`, step 1) | | holds 18 of 20 of each kind, and comes off cleanly |
+| 4 | One servo with a stick, then one printed joint in the sun (`TEST_PLAN.md`, steps 2 and 3) | $27 plus a 12 V supply (₪128), then about $10 of plastic | play closed to 0.2 degrees; 60 C or less; joint bends 0.5 mm or less |
 | 5 | Camera and computer on a stand 77 cm high | $828 | finds butts live; speed and heat of the computer; depth still right in direct midday sun, which the maker gives no figure for |
-| 6 | Our printed arm on a table, with a camera at the tip, calibrated to the body camera | about $660 (estimate, landed) | play and bending at the tip measured; aim within the goal in DESIGN.md; 45 of 50 butts picked from a paving stone |
+| 6 | Our printed arm on a table, with a camera at the tip, calibrated to the body camera | about $450 in all (estimate, landed) | aim within 3 mm in 19 of 20 tries; 18 of 20 butts and 9 of 10 cans picked |
 | 7 | The same arm, camera and computer on a hand cart, stopped for each pick | cart about $220, battery not priced yet | 45 of 50 butts on a real sidewalk, in sun and shade |
 | 8 | Driving base ([needs](DESIGN.md#what-a-base-must-do)) and wireless stop | about $490 to $670 with battery and stop (estimate) | drives straight; drift over 50 m logged; stop works at 30 m with the computer switched off |
 | 9 | Everything together in a yard, then the sidewalk | | goal above |
