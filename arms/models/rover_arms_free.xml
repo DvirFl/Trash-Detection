@@ -1,0 +1,216 @@
+<mujoco model="osr_litter_rover">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic" impratio="10"/>
+  <default>
+    <default class="arm"><geom friction=".4 .005 .0001" density="0"/></default>
+    <default class="pad"><geom friction="1.1 .01 .0005" condim="4" density="0" solref=".004 1"/></default>
+    <default class="wheel"><geom friction=".7 .005 .0001"/></default>
+  </default>
+  <asset></asset>
+  <worldbody>
+    <light pos="1 1 2" dir="-.4 -.4 -1" diffuse=".8 .8 .8"/><light pos="1 -1 2" dir="-.4 .4 -1" diffuse=".4 .4 .4"/>
+    <geom name="ground" type="plane" size="3 3 .1" rgba=".6 .6 .58 1" friction=".8 .005 .0001"/>
+    <body name="base_link" pos="0 0 0.273745">
+      <freejoint name="rover"/>
+      <geom class="arm" name="chassis" type="box" size=".178 .127 .0705" pos="0 0 .0115" mass="6.5" rgba=".55 .35 .2 1"/>
+      <body name="front_wheel_left" pos="0.292 0.2 -0.191745">
+        <joint name="front_wheel_left" axis="0 1 0" damping=".05" armature=".01"/>
+        <geom class="wheel" type="cylinder" size=".082 .05" euler="1.570796 0 0" mass=".9" rgba=".1 .1 .1 1"/>
+      </body>
+      <body name="front_wheel_right" pos="0.292 -0.2 -0.191745">
+        <joint name="front_wheel_right" axis="0 1 0" damping=".05" armature=".01"/>
+        <geom class="wheel" type="cylinder" size=".082 .05" euler="1.570796 0 0" mass=".9" rgba=".1 .1 .1 1"/>
+      </body>
+      <body name="middle_wheel_left" pos="0.0154 0.2817 -0.191745">
+        <joint name="middle_wheel_left" axis="0 1 0" damping=".05" armature=".01"/>
+        <geom class="wheel" type="cylinder" size=".082 .05" euler="1.570796 0 0" mass=".9" rgba=".1 .1 .1 1"/>
+      </body>
+      <body name="middle_wheel_right" pos="0.0154 -0.2817 -0.191745">
+        <joint name="middle_wheel_right" axis="0 1 0" damping=".05" armature=".01"/>
+        <geom class="wheel" type="cylinder" size=".082 .05" euler="1.570796 0 0" mass=".9" rgba=".1 .1 .1 1"/>
+      </body>
+      <body name="rear_wheel_left" pos="-0.296 0.189 -0.191745">
+        <joint name="rear_wheel_left" axis="0 1 0" damping=".05" armature=".01"/>
+        <geom class="wheel" type="cylinder" size=".082 .05" euler="1.570796 0 0" mass=".9" rgba=".1 .1 .1 1"/>
+      </body>
+      <body name="rear_wheel_right" pos="-0.296 -0.189 -0.191745">
+        <joint name="rear_wheel_right" axis="0 1 0" damping=".05" armature=".01"/>
+        <geom class="wheel" type="cylinder" size=".082 .05" euler="1.570796 0 0" mass=".9" rgba=".1 .1 .1 1"/>
+      </body>
+      <geom class="arm" name="butt_tin_0" type="box" pos="-0.01 0.075 0.083" size="0.045 0.045 0.001" mass="0.05" rgba=".2 .5 .35 .5"/>
+      <geom class="arm" name="butt_tin_1" type="box" pos="-0.055 0.075 0.143" size="0.001 0.045 0.06" mass="0.05" rgba=".2 .5 .35 .5"/>
+      <geom class="arm" name="butt_tin_2" type="box" pos="0.035 0.075 0.143" size="0.001 0.045 0.06" mass="0.05" rgba=".2 .5 .35 .5"/>
+      <geom class="arm" name="butt_tin_3" type="box" pos="-0.01 0.03 0.143" size="0.045 0.001 0.06" mass="0.05" rgba=".2 .5 .35 .5"/>
+      <geom class="arm" name="butt_tin_4" type="box" pos="-0.01 0.12 0.143" size="0.045 0.001 0.06" mass="0.05" rgba=".2 .5 .35 .5"/>
+      <geom class="arm" name="main_bin_0" type="box" pos="-0.165 0 0.083" size="0.1 0.12 0.001" mass="0.09" rgba=".2 .5 .35 .5"/>
+      <geom class="arm" name="main_bin_1" type="box" pos="-0.265 0 0.183" size="0.001 0.12 0.1" mass="0.09" rgba=".2 .5 .35 .5"/>
+      <geom class="arm" name="main_bin_2" type="box" pos="-0.065 0 0.183" size="0.001 0.12 0.1" mass="0.09" rgba=".2 .5 .35 .5"/>
+      <geom class="arm" name="main_bin_3" type="box" pos="-0.165 -0.12 0.183" size="0.1 0.001 0.1" mass="0.09" rgba=".2 .5 .35 .5"/>
+      <geom class="arm" name="main_bin_4" type="box" pos="-0.165 0.12 0.183" size="0.1 0.001 0.1" mass="0.09" rgba=".2 .5 .35 .5"/>
+      <geom class="arm" name="mast" type="capsule" size=".013" fromto="0.05 0.0 0.082 0.05 0.0 0.5" mass=".15"/>
+      <geom class="arm" name="mast_head" type="box" size=".02 .05 .02" pos="0.028000000000000004 0.0 0.5" mass=".15"/>
+      <camera name="mast_cam" pos="0.05 0.0 0.5" xyaxes="0 -1 0 .766 0 .643" fovy="51.9"/>
+      <body name="picker_turret" pos="0.13 0.075 0.082">
+        <inertial pos="0 0 0.0225" mass="0.2" diaginertia="0.000265417 0.000252017 0.000149933"/>
+        <joint name="picker_turret" type="hinge" axis="0 0 1" range="-1.0472 3.57792" damping="0.15" armature="0.01" frictionloss="0.05"/>
+        <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
+        <geom class="arm" type="box" size="0.0225 0.035 0.0275" pos="0 0 0.0475" rgba=".15 .16 .18 1"/>
+        <site name="picker_spring_a" pos="0 0 0.115" size="0.004"/>
+        <body name="picker_upper" pos="0 0 0.065">
+          <inertial pos="0.137 0 0" mass="0.17" diaginertia="4.60417e-05 0.000806381 0.000817714"/>
+          <joint name="picker_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
+          <geom class="arm" type="capsule" size="0.011" fromto="0.03 0 0 0.21 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.0225 0.0175" pos="0.23 0 0" rgba=".15 .16 .18 1"/>
+          <site name="picker_spring_b" pos="0.1 0 0" size="0.004"/>
+          <body name="picker_fore" pos="0.24 0 0">
+            <inertial pos="0.1175 0 0" mass="0.1" diaginertia="5.82817e-06 0.000315578 0.000315578"/>
+            <joint name="picker_fore" type="hinge" axis="0 1 0" range="0 2.70526" damping="0.15" armature="0.01" frictionloss="0.05"/>
+            <geom class="arm" type="capsule" size="0.009349999999999999" fromto="0.03 0 0 0.205 0 0" rgba=".75 .77 .8 1"/>
+            <body name="picker_wrist" pos="0.24 0 0">
+              <inertial pos="0.012 0 0" mass="0.08" diaginertia="1.464e-05 2.53067e-05 2.26667e-05"/>
+              <joint name="picker_wrist" type="hinge" axis="0 1 0" range="-2.18166 2.18166" damping="0.15" armature="0.01" frictionloss="0.05"/>
+              <geom class="arm" type="box" size="0.025 0.015 0.018" pos="0.012 0 0" rgba=".15 .16 .18 1"/>
+              <camera name="picker_cam" pos="0.03 0 0.045" xyaxes="0 -1 0 0.26 0 0.966" fovy="60"/>
+              <body name="picker_roll" pos="0.045 0 0">
+                <inertial pos="0.009 0 0" mass="0.045" diaginertia="5.88e-06 1.0875e-05 1.0875e-05"/>
+                <joint name="picker_roll" type="hinge" axis="1 0 0" range="-1.74533 1.74533" damping="0.15" armature="0.01" frictionloss="0.05"/>
+                <geom class="arm" type="cylinder" size="0.014" fromto="0 0 0 0.018 0 0" rgba=".75 .77 .8 1"/>
+                <body name="picker_float" pos="0.022 0 0">
+                  <inertial pos="0.018 0 0" mass="0.085" diaginertia="1.97767e-05 1.39683e-05 2.41683e-05"/>
+                  <joint name="picker_float" type="slide" axis="-1 0 0" range="0 0.015" stiffness="150.0" damping="3.0" springref="-0.008"/>
+                  <geom class="arm" type="box" size="0.018 0.023 0.013" pos="0.018 0 0" rgba=".15 .16 .18 1"/>
+                  <site name="picker_grasp" pos="0.088 0 0" size="0.003"/>
+                  <body name="picker_jaw_l" pos="0.036 0 0">
+                    <inertial pos="0.029 0.0045 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
+                    <joint name="picker_jaw_l" type="slide" axis="0 1 0" range="0 0.02" damping="2" armature="0.05"/>
+                    <geom class="arm" type="box" size="0.005 0.004 0.007" pos="0.005 0.005 0" rgba=".75 .77 .8 1"/>
+                    <geom class="arm" type="box" size="0.025 0.0004 0.003" pos="0.033 0.0009 0" rgba=".55 .57 .6 1"/>
+                    <geom class="pad" type="box" size="0.007 0.00025 0.003" pos="0.051 0.00025 0" rgba=".9 .35 .1 1"/>
+                  </body>
+                  <body name="picker_jaw_r" pos="0.036 0 0">
+                    <inertial pos="0.029 -0.0045 0" mass="0.01" diaginertia="2.46667e-07 2.96667e-06 2.88667e-06"/>
+                    <joint name="picker_jaw_r" type="slide" axis="0 -1 0" range="0 0.02" damping="2" armature="0.05"/>
+                    <geom class="arm" type="box" size="0.005 0.004 0.007" pos="0.005 -0.005 0" rgba=".75 .77 .8 1"/>
+                    <geom class="arm" type="box" size="0.025 0.0004 0.003" pos="0.033 -0.0009 0" rgba=".55 .57 .6 1"/>
+                    <geom class="pad" type="box" size="0.007 0.00025 0.003" pos="0.051 -0.00025 0" rgba=".9 .35 .1 1"/>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="grabber_turret" pos="0.13 -0.075 0.082">
+        <inertial pos="0 0 0.0275" mass="0.25" diaginertia="0.000377604 0.000360854 0.000187417"/>
+        <joint name="grabber_turret" type="hinge" axis="0 0 1" range="-3.57792 1.0472" damping="0.15" armature="0.01" frictionloss="0.05"/>
+        <geom class="arm" type="cylinder" size="0.032" fromto="0 0 0.002 0 0 0.03" rgba=".75 .77 .8 1"/>
+        <geom class="arm" type="box" size="0.0225 0.035 0.0325" pos="0 0 0.0525" rgba=".15 .16 .18 1"/>
+        <site name="grabber_spring_a" pos="0 0 0.125" size="0.004"/>
+        <body name="grabber_upper" pos="0 0 0.075">
+          <inertial pos="0.17625 0 0" mass="0.28" diaginertia="8.69167e-05 0.00238073 0.00241048"/>
+          <joint name="grabber_upper" type="hinge" axis="0 1 0" range="-3.31613 0.698132" damping="0.15" armature="0.01" frictionloss="0.05"/>
+          <geom class="arm" type="capsule" size="0.0125" fromto="0.03 0 0 0.29 0 0" rgba=".75 .77 .8 1"/>
+          <geom class="arm" type="box" size="0.025 0.025 0.0175" pos="0.31 0 0" rgba=".15 .16 .18 1"/>
+          <site name="grabber_spring_b" pos="0.1 0 0" size="0.004"/>
+          <body name="grabber_fore" pos="0.32 0 0">
+            <inertial pos="0.1475 0 0" mass="0.13" diaginertia="9.78385e-06 0.000716253 0.000716253"/>
+            <joint name="grabber_fore" type="hinge" axis="0 1 0" range="0 2.70526" damping="0.15" armature="0.01" frictionloss="0.05"/>
+            <geom class="arm" type="capsule" size="0.010625" fromto="0.03 0 0 0.265 0 0" rgba=".75 .77 .8 1"/>
+            <body name="grabber_wrist" pos="0.3 0 0">
+              <inertial pos="0.012 0 0" mass="0.08" diaginertia="1.464e-05 2.53067e-05 2.26667e-05"/>
+              <joint name="grabber_wrist" type="hinge" axis="0 1 0" range="-2.18166 2.18166" damping="0.15" armature="0.01" frictionloss="0.05"/>
+              <geom class="arm" type="box" size="0.025 0.015 0.018" pos="0.012 0 0" rgba=".15 .16 .18 1"/>
+              <camera name="grabber_cam" pos="0.03 0 0.045" xyaxes="0 -1 0 0.26 0 0.966" fovy="60"/>
+              <body name="grabber_roll" pos="0.045 0 0">
+                <inertial pos="0.025 0 0" mass="0.15" diaginertia="3.49e-05 3.97e-05 5.77e-05"/>
+                <joint name="grabber_roll" type="hinge" axis="1 0 0" range="-3.14159 3.14159" damping="0.15" armature="0.01" frictionloss="0.05"/>
+                <geom class="arm" type="box" size="0.025 0.023 0.013" pos="0.025 0 0" rgba=".15 .16 .18 1"/>
+                <site name="grabber_grasp" pos="0.16 0 0" size="0.003"/>
+                <body name="grabber_jaw_u" pos="0.055 0 0.006">
+                  <inertial pos="0.0615 0 0.017" mass="0.045" diaginertia="2.2215e-05 7.01738e-05 8.47088e-05"/>
+                  <joint name="grabber_jaw_u" type="hinge" axis="0 -1 0" range="-0.0698132 0.959931" damping="0.15" armature="0.01" frictionloss="0.05"/>
+                  <geom class="arm" type="box" size="0.005 0.035 0.004" pos="0 0 0.008" rgba=".75 .77 .8 1"/>
+                  <geom class="arm" type="capsule" size="0.003" fromto="0 -0.03 0.01 0.045 -0.03 0.03" rgba=".55 .57 .6 1"/>
+                  <geom class="pad" type="capsule" size="0.003" fromto="0.045 -0.03 0.03 0.09 -0.03 0.026" rgba=".55 .57 .6 1"/>
+                  <geom class="pad" type="capsule" size="0.003" fromto="0.09 -0.03 0.026 0.125 -0.03 0.004" rgba=".9 .35 .1 1"/>
+                  <geom class="arm" type="capsule" size="0.003" fromto="0 0 0.01 0.045 0 0.03" rgba=".55 .57 .6 1"/>
+                  <geom class="pad" type="capsule" size="0.003" fromto="0.045 0 0.03 0.09 0 0.026" rgba=".55 .57 .6 1"/>
+                  <geom class="pad" type="capsule" size="0.003" fromto="0.09 0 0.026 0.125 0 0.004" rgba=".9 .35 .1 1"/>
+                  <geom class="arm" type="capsule" size="0.003" fromto="0 0.03 0.01 0.045 0.03 0.03" rgba=".55 .57 .6 1"/>
+                  <geom class="pad" type="capsule" size="0.003" fromto="0.045 0.03 0.03 0.09 0.03 0.026" rgba=".55 .57 .6 1"/>
+                  <geom class="pad" type="capsule" size="0.003" fromto="0.09 0.03 0.026 0.125 0.03 0.004" rgba=".9 .35 .1 1"/>
+                </body>
+                <body name="grabber_jaw_d" pos="0.055 0 -0.006">
+                  <inertial pos="0.0615 0 -0.017" mass="0.045" diaginertia="2.2215e-05 7.01738e-05 8.47088e-05"/>
+                  <joint name="grabber_jaw_d" type="hinge" axis="0 1 0" range="-0.0698132 0.959931" damping="0.15" armature="0.01" frictionloss="0.05"/>
+                  <geom class="arm" type="box" size="0.005 0.035 0.004" pos="0 0 -0.008" rgba=".75 .77 .8 1"/>
+                  <geom class="arm" type="capsule" size="0.003" fromto="0 -0.015 -0.01 0.045 -0.015 -0.03" rgba=".55 .57 .6 1"/>
+                  <geom class="pad" type="capsule" size="0.003" fromto="0.045 -0.015 -0.03 0.09 -0.015 -0.026" rgba=".55 .57 .6 1"/>
+                  <geom class="pad" type="capsule" size="0.003" fromto="0.09 -0.015 -0.026 0.125 -0.015 -0.004" rgba=".9 .35 .1 1"/>
+                  <geom class="arm" type="capsule" size="0.003" fromto="0 0.015 -0.01 0.045 0.015 -0.03" rgba=".55 .57 .6 1"/>
+                  <geom class="pad" type="capsule" size="0.003" fromto="0.045 0.015 -0.03 0.09 0.015 -0.026" rgba=".55 .57 .6 1"/>
+                  <geom class="pad" type="capsule" size="0.003" fromto="0.09 0.015 -0.026 0.125 0.015 -0.004" rgba=".9 .35 .1 1"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+
+  </worldbody>
+  <contact>
+    <exclude body1="picker_turret" body2="base_link"/>
+    <exclude body1="picker_upper" body2="picker_turret"/>
+    <exclude body1="picker_upper" body2="base_link"/>
+    <exclude body1="picker_fore" body2="picker_upper"/>
+    <exclude body1="picker_fore" body2="picker_turret"/>
+    <exclude body1="picker_wrist" body2="picker_fore"/>
+    <exclude body1="picker_wrist" body2="picker_upper"/>
+    <exclude body1="picker_roll" body2="picker_wrist"/>
+    <exclude body1="picker_roll" body2="picker_fore"/>
+    <exclude body1="picker_float" body2="picker_roll"/>
+    <exclude body1="picker_float" body2="picker_wrist"/>
+    <exclude body1="picker_jaw_l" body2="picker_float"/>
+    <exclude body1="picker_jaw_l" body2="picker_roll"/>
+    <exclude body1="picker_jaw_r" body2="picker_float"/>
+    <exclude body1="picker_jaw_r" body2="picker_roll"/>
+    <exclude body1="grabber_turret" body2="base_link"/>
+    <exclude body1="grabber_upper" body2="grabber_turret"/>
+    <exclude body1="grabber_upper" body2="base_link"/>
+    <exclude body1="grabber_fore" body2="grabber_upper"/>
+    <exclude body1="grabber_fore" body2="grabber_turret"/>
+    <exclude body1="grabber_wrist" body2="grabber_fore"/>
+    <exclude body1="grabber_wrist" body2="grabber_upper"/>
+    <exclude body1="grabber_roll" body2="grabber_wrist"/>
+    <exclude body1="grabber_roll" body2="grabber_fore"/>
+    <exclude body1="grabber_jaw_u" body2="grabber_roll"/>
+    <exclude body1="grabber_jaw_u" body2="grabber_wrist"/>
+    <exclude body1="grabber_jaw_d" body2="grabber_roll"/>
+    <exclude body1="grabber_jaw_d" body2="grabber_wrist"/>
+    <exclude body1="grabber_jaw_u" body2="grabber_jaw_d"/>
+  </contact>
+  <equality>
+    <joint joint1="picker_jaw_r" joint2="picker_jaw_l" polycoef="0 1.0 0 0 0"/>
+    <joint joint1="grabber_jaw_d" joint2="grabber_jaw_u" polycoef="0 1.0 0 0 0"/>
+  </equality>
+  <tendon>
+    <spatial name="picker_spring" stiffness="200" springlength="0" width="0.003"><site site="picker_spring_a"/><site site="picker_spring_b"/></spatial>
+    <spatial name="grabber_spring" stiffness="800" springlength="0" width="0.003"><site site="grabber_spring_a"/><site site="grabber_spring_b"/></spatial>
+  </tendon>
+  <actuator>
+    <position name="picker_turret" joint="picker_turret" kp="300" kv="5" ctrlrange="-1.0472 3.57792" forcerange="-2.942 2.942"/>
+    <position name="picker_upper" joint="picker_upper" kp="300" kv="5" ctrlrange="-3.31613 0.698132" forcerange="-4.903 4.903"/>
+    <position name="picker_fore" joint="picker_fore" kp="300" kv="5" ctrlrange="0 2.70526" forcerange="-2.942 2.942"/>
+    <position name="picker_wrist" joint="picker_wrist" kp="300" kv="5" ctrlrange="-2.18166 2.18166" forcerange="-2.942 2.942"/>
+    <position name="picker_roll" joint="picker_roll" kp="300" kv="5" ctrlrange="-1.74533 1.74533" forcerange="-2.942 2.942"/>
+    <position name="picker_jaw_l" joint="picker_jaw_l" kp="2460.0" kv="30" ctrlrange="0 0.02" forcerange="-10 10"/>
+    <position name="grabber_turret" joint="grabber_turret" kp="300" kv="5" ctrlrange="-3.57792 1.0472" forcerange="-4.903 4.903"/>
+    <position name="grabber_upper" joint="grabber_upper" kp="600" kv="10" ctrlrange="-3.31613 0.698132" forcerange="-9.807 9.807"/>
+    <position name="grabber_fore" joint="grabber_fore" kp="300" kv="5" ctrlrange="0 2.70526" forcerange="-4.903 4.903"/>
+    <position name="grabber_wrist" joint="grabber_wrist" kp="300" kv="5" ctrlrange="-2.18166 2.18166" forcerange="-2.942 2.942"/>
+    <position name="grabber_roll" joint="grabber_roll" kp="300" kv="5" ctrlrange="-3.14159 3.14159" forcerange="-2.942 2.942"/>
+    <position name="grabber_jaw_u" joint="grabber_jaw_u" kp="20" kv="0.5" ctrlrange="-0.0698132 0.959931" forcerange="-1.5 1.5"/>
+  </actuator>
+  <keyframe><key name="ready" qpos="0 0 0.27375 1 0 0 0 0 0 0 0 0 0 0 -1.7453 2.618 0.69813 0 0 0 0 0 -1.7453 2.618 0.69813 0 0 0" ctrl="0 -1.7453 2.618 0.69813 0 0 0 -1.7453 2.618 0.69813 0 0"/></keyframe>
+</mujoco>
