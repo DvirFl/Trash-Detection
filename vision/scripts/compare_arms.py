@@ -20,7 +20,7 @@ from rover_vision.plan import FOOTPRINT, lanes
 ARMS = os.environ.get("ROVER_ARMS_DIR", str(Path(__file__).resolve().parents[2] / "arms"))
 T, G = "tweezer", "tines"                          # tines also take the flat items, as in garbage_sim
 MIXES = {"butts": 0.0, "street": 0.21, "general": 0.5}        # share of items that need the tines
-SIGHT = 0.95                                       # m ahead. Further off a butt is under 35 px long, and the detector misses more
+SIGHT = {T: 0.95, G: 1.5}                          # m ahead. Further off a butt is under 35 px long, and the detector misses more
 CHANGE = 14.0                                      # s per gripper change, measured in garbage_sim
 NAMES = ("fl", "fr", "rl", "rr")
 CREWS = {                                          # gripper per arm at the start, changes allowed
@@ -84,7 +84,7 @@ def litter(rng, length, width, density, tines, groups):
 
 
 def clear(crew_name, mix, density, seed, width=4.0, length=6.0, groups=0, spacing=0.75, curbs=False, cycle=7.5,
-          folder=ARMS, **plan):
+          folder=ARMS, scan=False, **plan):
     rng = np.random.default_rng([seed, int(density * 10), list(MIXES).index(mix), groups])
     left = {i.id: i for i in litter(rng, length, width, density, MIXES[mix], groups)}
     total, motion, known = len(left), Motion(), {}
@@ -103,7 +103,7 @@ def clear(crew_name, mix, density, seed, width=4.0, length=6.0, groups=0, spacin
     def look(p):
         for i in list(left.values()):
             x, y = to_base(p, np.array([i.x, i.y]))
-            if 0.35 < x < SIGHT and abs(y) < 0.28 + 0.41 * x:      # the mast camera's view
+            if 0.35 < x < SIGHT[i.kind] and abs(y) < 0.28 + 0.41 * x:      # the mast camera's view
                 known[i.id] = i
 
     def move(q):
@@ -118,7 +118,7 @@ def clear(crew_name, mix, density, seed, width=4.0, length=6.0, groups=0, spacin
         crew = crew_of(held, changing, cycle, folder)
         items = [i for i in known.values() if i.id in left
                  and (not todo or np.hypot(i.x - pose[0], i.y - pose[1]) < 1.6)]
-        stop = best_stop(pose, items, crew, motion, busy, allowed, **plan) if items else None
+        stop = best_stop(pose, items, crew, motion, busy, allowed, **plan) if items and not (scan and todo) else None
         if stop is None:
             if not todo:
                 break
@@ -141,7 +141,7 @@ def clear(crew_name, mix, density, seed, width=4.0, length=6.0, groups=0, spacin
                     del left[i]
         t, drive, pose = t + dt, drive + dt, q
     t += max(busy.values(), default=0.0)
-    return dict(crew=crew_name, mix=mix, density=density, groups=groups, width=width, spacing=spacing, seed=seed,
+    return dict(crew=crew_name, mix=mix, density=density, groups=groups, width=width, spacing=spacing, scan=scan, seed=seed,
                 items=total, left=len(left), minutes=t / 60, moving=drive / t, stops=stops, changes=changes,
                 **{f"busy_{a}": work.get(a, 0) * cycle / t for a in NAMES})
 
@@ -156,6 +156,7 @@ def main():
     p.add_argument("--mixes", nargs="+", default=["general", "butts"])
     p.add_argument("--densities", type=float, nargs="+", default=[1, 5, 15], help="items per m2")
     p.add_argument("--spacings", type=float, nargs="+", default=[1.2], help="m between search lanes")
+    p.add_argument("--scan", type=int, nargs="+", default=[1], choices=(0, 1), help="1: drive all lanes once before the first pick")
     p.add_argument("--lonely", type=float, nargs="+", default=[0.5])
     p.add_argument("--seeds", type=int, default=4)
     p.add_argument("--first-seed", type=int, default=0, help="tune on other layouts than the ones you report")
@@ -165,9 +166,9 @@ def main():
     p.add_argument("--curbs", action="store_true", help="the rover may not leave the long sides")
     p.add_argument("--out", type=Path)
     a = p.parse_args()
-    cases = list(product(a.mixes, a.densities, a.crews, a.spacings, a.lonely))
-    jobs = [dict(crew_name=c, mix=m, density=d, spacing=g, lonely=w, seed=s, width=a.width, length=a.length, groups=a.groups,
-                 curbs=a.curbs) for m, d, c, g, w in cases for s in range(a.first_seed, a.first_seed + a.seeds)]
+    cases = list(product(a.mixes, a.densities, a.crews, a.spacings, a.lonely, a.scan))
+    jobs = [dict(crew_name=c, mix=m, density=d, spacing=g, lonely=w, scan=bool(z), seed=s, width=a.width, length=a.length, groups=a.groups,
+                 curbs=a.curbs) for m, d, c, g, w, z in cases for s in range(a.first_seed, a.first_seed + a.seeds)]
     with ProcessPoolExecutor() as pool:
         rows = []
         for r in pool.map(_call, jobs):
@@ -178,12 +179,12 @@ def main():
             w = csv.DictWriter(f, rows[0])
             w.writeheader()
             w.writerows(rows)
-    print(f"{'mix':9}{'per m2':>7}  {'crew':17}{'lanes':>6}{'lonely':>7}{'items/min':>10}{'cleared':>9}{'moving':>8}{'changes':>8}   busy share of each arm")
-    for i, (m, d, c, g, w) in enumerate(cases):
+    print(f"{'mix':9}{'per m2':>7}  {'crew':17}{'lanes':>6}{'lonely':>7}{'scan':>5}{'items/min':>10}{'cleared':>9}{'moving':>8}{'changes':>8}   busy share of each arm")
+    for i, (m, d, c, g, w, z) in enumerate(cases):
         x = rows[i * a.seeds:(i + 1) * a.seeds]
         done, n, mins = (sum(f(r) for r in x) for f in (lambda r: r["items"] - r["left"], lambda r: r["items"], lambda r: r["minutes"]))
         arms = " ".join(f"{np.mean([r[f'busy_{k}'] for r in x]):4.0%}" for k in NAMES)
-        print(f"{m:9}{d:7g}  {c:17}{g:6g}{w:7g}{done / mins:10.2f}{done / n:9.0%}{np.mean([r['moving'] for r in x]):8.0%}"
+        print(f"{m:9}{d:7g}  {c:17}{g:6g}{w:7g}{z:5d}{done / mins:10.2f}{done / n:9.0%}{np.mean([r['moving'] for r in x]):8.0%}"
               f"{np.mean([r['changes'] for r in x]):8.1f}   {arms}")
 
 
