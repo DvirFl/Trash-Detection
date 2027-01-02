@@ -55,6 +55,10 @@ half of the detections are kept. These crops add few new pixels; a real arm came
 
 Typical mistakes: torn dry leaves and bark taken for butts, shells and round stones taken for bottles.
 
+**Rendered Israeli paving** (`scripts/confusion.py <frames>`): 24 frames from the simulation with 120 butts and 768 look-alikes, at confidence 0.25. Found 71 of 120 butts,
+and 71 of 110 things called a butt are one. Taken for butts: 29 of 78 butt-sized twigs, 3 of 89 pieces of bark, 3 of 94 olive stones, 1 of 201 sunflower shells, and no carob pod,
+leaf, pine needle or pebble. The shapes are simple, so this shows what gets confused, not how often it will happen outdoors.
+
 **Distance:** butts are found as well at 45 px as at 55 px long. At 35 px (about 1 m ahead) 49 % instead of 54 % are found, at 28 px
 (1.3 m ahead) 35 %. So search lanes should be at most 1.3 m apart.
 
