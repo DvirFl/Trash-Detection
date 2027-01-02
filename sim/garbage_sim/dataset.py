@@ -10,24 +10,32 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import field, scenes
+from . import field, scenes, street
+from .nature import HardScene
 from .render import Camera
 
 CAMERA = "mast_cam"
 
 
-def _labels(s: scenes.Scene | field.Field, ids: np.ndarray, base_T: np.ndarray, min_pixels=12) -> list[dict]:
-    out = []
+def _place(item, pos, mat):
+    """Centre and heading. Look-alikes lie along their body's x axis."""
+    if getattr(item, "butt", None):
+        item = item.butt
+    return item.pose(pos, mat) if hasattr(item, "pose") else (pos, float(np.arctan2(mat[3], mat[0])))
+
+
+def _labels(s: scenes.Scene | field.Field | HardScene, ids: np.ndarray, base_T: np.ndarray, min_pixels=12) -> list[dict]:
+    out, items = [], s.things if isinstance(s, HardScene) else s.items
     for b in range(s.model.nbody):
         name = s.model.body(b).name
-        if name not in s.items:
+        if name not in items:
             continue
-        kind = s.items[name].kind
+        kind, trash = items[name].kind, getattr(items[name], "is_trash", True)
         ys, xs = np.nonzero(ids == b)
-        p, heading = s.items[name].pose(s.data.xpos[b], s.data.xmat[b])
+        p, heading = _place(items[name], s.data.xpos[b], s.data.xmat[b])
         pos = base_T[:3, :3].T @ (p - base_T[:3, 3])
         ax = base_T[:3, :3].T @ [np.cos(heading), np.sin(heading), 0]
-        out.append(dict(name=name, kind=kind, label="cigarette_butt" if kind.startswith("butt") else kind,
+        out.append(dict(name=name, kind=kind, label="cigarette_butt" if kind.startswith("butt") else kind, is_trash=trash,
                         position=pos.round(5).tolist(),
                         yaw=round(float((np.arctan2(ax[1], ax[0]) + np.pi / 2) % np.pi - np.pi / 2), 4),
                         visible_pixels=int(xs.size),
@@ -44,6 +52,8 @@ def write(out: str | Path, n: int = 20, width=1920, height=1440, distractors=4, 
         name = names[i % len(names)]
         if name in field.MIXES:                       # many kinds together, within the arms' reach
             s, info = field.make(first_seed + i, name, size=(.5, .7), ahead=.45, density=26), {}
+        elif name == "street" and distractors:
+            s, info = street.make(first_seed + i), {}
         else:
             s = scenes.make(name, first_seed + i, distractors=distractors)
             info = s.info

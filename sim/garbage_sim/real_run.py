@@ -38,8 +38,14 @@ class SimArm:
         self.goal = picker.q.copy()
         self.job = None                                       # what the jaw is doing
         self.looks = 0
+        self.sent = ""                                        # kind of the look-alike that the arm was sent to
+        self.debris = {}                                      # body name -> what looks like trash but isn't
         self.crack = self.gap = None                          # set for a butt in a crack
         self.bias = picker.rng.normal(0, [.001, .00085])      # the detector's own error, the same in every picture
+
+    def wrong(self) -> list[str]:
+        """What lies in the tin and isn't trash."""
+        return [t.kind for name, t in self.debris.items() if self.p.in_bin(name)]
 
     # Servos
     def read(self) -> np.ndarray:
@@ -140,18 +146,23 @@ class SimArm:
         return x + off[0], y + off[1], true + p.rng.normal(0, np.radians(3))
 
     def holds(self):
-        """Is the butt between the tips? Stands in for the tip camera."""
+        """Is anything between the tips? Stands in for the tip camera, which here can't tell a butt from a look-alike."""
         p = self.p
-        return bool(np.linalg.norm(p.d.body(p.body).xpos - p.d.site(p.tool.site).xpos) < p.item.length / 2 + .005)
+        tip = p.d.site(p.tool.site).xpos
+        return any(np.linalg.norm(p.d.body(b).xpos - tip) < size / 2 + .005
+                   for b, size in [(p.body, p.item.length), *((n, t.size[0]) for n, t in self.debris.items())])
 
 
 def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise = Noise(), settings: Settings = FAST, on_step=None,
         series: bool = True, rendered: bool = False, mount: tip_camera.Mount = tip_camera.Mount(), on_eye=None,
-        eye: dict | None = None, depth: str = "two looks", who: int | None = None, ground: Ground | None = None, **params) -> tuple[Report, SimArm]:
+        eye: dict | None = None, depth: str = "two looks", who: int | None = None, ground: Ground | None = None, decoy: str | None = None,
+        height: float | None = None, visits: int = 1, **params) -> tuple[Report, SimArm]:
     """series: start and end in front of the tin, as between two butts, instead of in the parked pose.
     rendered: look with rover_control.eye at rendered pictures, instead of with a made-up camera error. Needs rover_vision.
     eye: settings for that camera code, such as search. depth: how a crack's depth was measured, a key of CRACK.
     who: number of the arm, for several butts with the same one. ground: what that arm remembers from earlier butts.
+    decoy: the body camera mistakes a look-alike of this kind, or "nothing", for a butt and sends the arm there. Street only.
+    height: m, how wrong this arm is about the ground here. visits: how often the body camera sends the arm, each time for up to three tries.
     fx.add_up and the fixes that control the way down are not used: that is rover_control's part."""
     def modify(spec):
         soften(spec, fx)
@@ -159,11 +170,13 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
             needle.prepare(spec)
         if rendered:
             tip_camera.add(spec, tool == "needles", mount)
-    s = scenes.make(scene, seed, stand=True, modify=modify, **(dict(tool=needle.GRIPPER) if tool == "needles" else {}), **params)
+    s = scenes.make(scene, seed, stand=True, modify=modify, **(dict(tool=needle.GRIPPER) if tool == "needles" else {}), **({"decoy": decoy} if decoy else {}), **params)
     fx = replace(fx, add_up=False)
     p = needle.NeedlePicker(s, fx, noise, on_step=on_step, who=who) if tool == "needles" else RealPicker(s, fx, noise, on_step, who)
+    if height is not None:
+        p.plane = height
     sim = SimArm(p)
-    sim.crack, sim.info = None if tool == "needles" else s.crack, s.info
+    sim.crack, sim.info, sim.debris = None if tool == "needles" else s.crack, s.info, s.debris
     jaw = SimpleNamespace(write=sim.jaw)
     hand = Needles(NeedleLock(jaw, sim)) if tool == "needles" else Tweezer(jaw)
     tips = np.array(design.drop(sim.arm, p.bin))
@@ -181,6 +194,10 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
     if series:
         arm.follow.go(arm.drop[0])
     at, yaw = sim.spot()
+    if decoy:
+        sim.sent, at, yaw = decoy, np.array(s.info["spot"]), 0.0
+        if decoy != "nothing":
+            at, yaw = p.d.body("debris_0").xpos[:2].copy(), float(np.arctan2(*p.d.body("debris_0").xmat[[3, 0]]))
     at = at + p.calib + p.rng.normal(0, noise.xy, 2)
     try:
         low, gap = 0.0, None
@@ -190,7 +207,15 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
             gap = float((sim.gap or s.info["crack_width"]) + p.rng.normal(0, wide))
             if rendered:
                 sim.eye.floor = low
-        return pick(arm, *at, yaw + p.rng.normal(0, noise.yaw), settings, low, gap), sim
+        r = pick(arm, *at, yaw + p.rng.normal(0, noise.yaw), settings, low, gap)
+        for _ in range(visits - 1):
+            if r.picked or r.stopped or decoy:
+                break
+            spent, (at, yaw) = dict(r.seconds), sim.spot()    # the body camera looks where the butt lies now
+            more = pick(arm, *(at + p.calib + p.rng.normal(0, noise.xy, 2)), yaw + p.rng.normal(0, noise.yaw), settings, low, gap)
+            more.seconds = {k: spent.get(k, 0) + more.seconds.get(k, 0) for k in {**spent, **more.seconds}}
+            more.tries, more.reasons, r = r.tries + more.tries, r.reasons + more.reasons, more
+        return r, sim
     finally:
         if rendered:
             camera.close()

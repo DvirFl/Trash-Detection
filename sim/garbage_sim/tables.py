@@ -150,7 +150,34 @@ def ground_height() -> str:
     return table(["Ground", "First try, height unknown", "First try, height remembered", "Lost by remembering", "Gained", "Butts"], out)
 
 
-TABLES = {"ground_height": ground_height, "cracks": cracks, "trash": trash, "camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
+def street() -> str:
+    """The camera in the loop on the Israeli pavement."""
+    rows, out = load("street"), []
+    if len({r["code"] for r in rows}) > 1:
+        raise ValueError("rows made with different code")
+    for h in ("tweezer", "needles"):
+        x = [r for r in rows if r["hand"] == h]
+        out.append([h, sum(r["binned"] and r["tries"] == 1 for r in x), sum(r["binned"] for r in x), sum(len(r["wrong"]) for r in x), len(x),
+                    f"{np.mean([r['time'] for r in x]):.1f} s"])
+    return table(["Hand", "First try", "Within 3", "Wrong things in the tin", "Butts", "Mean time"], out)
+
+
+def field_test() -> str:
+    rows, out = load("field_test"), []
+    if len({r["code"] for r in rows}) > 1:
+        raise ValueError("rows made with different code")
+    names = dict(perfect="sees every butt, no false alarms", street="as measured on rendered pavement", photos="as measured on real photos")
+    for c, what in names.items():
+        for run in sorted({r["run"] for r in rows}):
+            x = [r for r in rows if r["case"] == c and r["run"] == run]
+            butts = [r for r in x if r["kind"].startswith("butt")]
+            done = sum(r["binned"] for r in butts)
+            out.append([what, run, done, 50 - len(butts), len(butts) - done, len(x) - len(butts), sum(len(r["wrong"]) for r in x), x[0]["stops"],
+                        f"{sum(r['time'] for r in x) / 60 + x[0]['drive_s'] / 60:.0f}"])
+    return table(["Body camera", "Layout", "Butts in the tin, of 50", "Not seen", "Missed by the arm", "False alarms", "Wrong things in the tin", "Stops", "Minutes"], out)
+
+
+TABLES = {"street": street, "field_test": field_test, "ground_height": ground_height, "cracks": cracks, "trash": trash, "camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
 
 
 def fill(text: str) -> str:
