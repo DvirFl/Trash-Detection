@@ -28,7 +28,7 @@ class Mount:
     needle hand sits turned by a quarter on the roll joint, and its lens beside the butt."""
     lens: tuple[float, float, float] = (.017, 0., .045)
     tip: float = .104                    # m along the tool: blade tips, and lower edge of the needles' V guide
-    ahead: float = .05                   # m along the tool, from the tip to where the middle of the picture meets the tool's axis
+    ahead: float = .045                  # m along the tool, from the tip to where the middle of the picture meets the tool's axis
     grey: bool = True                    # printed parts in matt dark grey instead of light
     width: int = 960                     # px: half the resolution of the 1920 x 1080 picture, to save time
     height: int = 540

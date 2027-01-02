@@ -1,10 +1,6 @@
 """The rake on general trash, with the real arm's code."""
-import os
-
 import numpy as np
 import pytest
-
-pytestmark = pytest.mark.skipif(os.environ.get("ROVER_ARM") != "field", reason="set ROVER_ARM=field: the rake is drawn for the printed arm")
 
 
 @pytest.mark.parametrize("kind", ["can", "cup", "bag", "bottle"])

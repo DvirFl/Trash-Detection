@@ -91,6 +91,8 @@ def run(seed: int, ground: str, kind: str, settings: Settings = SETTINGS, height
     pos, yaw = sim.spot()
     there = np.arctan2(*(pos - mount[:2])[::-1])
     hand = Rake(SimpleNamespace(write=sim.jaw), lambda share: H.below(H.SHUT + share * (H.OPEN - H.SHUT)), height, shut_time)
+    p.q = sim.goal = q(OVER, there)                           # start ready. The parked pose differs between arm packages and can touch the deck
+    p.d.qpos[p.adr], p.d.qvel[p.dof] = p.q, 0
     f = Follower(sim, sim.wait)
     sim.follow = None
     a = Arm(f, sim, hand, None, sim.aim, sim.holds, [q(OVER, there), q(OVER, drop[0]), drop])

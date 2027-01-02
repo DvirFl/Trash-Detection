@@ -4,7 +4,7 @@
     python -m garbage_sim.camera_loop --hand tweezer --look 0.025 0.04 0.06 -n 40
     python -m garbage_sim.camera_loop --hand needles --lens 0.017 0 0.055 --misses out_dir      # another camera place, and pictures of the misses
 
-Use --first 6000 and up for tuning, and --first 7000 and up only to test the final choice.
+Use --first 6000 and up for tuning, and seeds that nobody has used (see the README) only to test the final choice.
 """
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def main() -> None:
     p.add_argument("--look", nargs="+", type=float, default=[.04], help="m above the ground")
     p.add_argument("--search", nargs="+", type=float, default=[.02], help="m around the expected place in which the butt may be")
     p.add_argument("--lens", nargs=3, type=float, default=[.017, 0., .045], help="m in the drawn hand's frame: along the tool, sideways, off the tool")
-    p.add_argument("--ahead", type=float, default=.05, help="m beyond the tips at which the lens points")
+    p.add_argument("--ahead", type=float, default=.045, help="m beyond the tips at which the lens points")
     p.add_argument("--light", action="store_true", help="the hand's printed parts light instead of matt dark grey")
     p.add_argument("-n", type=int, default=40)
     p.add_argument("--first", type=int, default=6000, help="first seed")
