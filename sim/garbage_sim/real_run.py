@@ -27,7 +27,7 @@ class SimArm:
 
     def __init__(self, picker: RealPicker):
         self.p, self.arm = picker, ARMS[picker.arm]
-        self.slide = picker.d.joint(f"{picker.tool.name}_float")
+        self.turn = np.pi / 2 - picker.tool.heading_offset     # the rake closes along its heading, the other hands across it
         self.needles = isinstance(picker, needle.NeedlePicker)
         self.goal = picker.q.copy()
         self.job = None                                       # what the jaw is doing
@@ -61,7 +61,7 @@ class SimArm:
 
     # Foot
     def travel(self) -> float:
-        return float(self.slide.qpos[0])
+        return float(self.p.d.joint(f"{self.p.tool.name}_float").qpos[0])
 
     # Jaw
     def jaw(self, share: float) -> None:
@@ -90,7 +90,7 @@ class SimArm:
         p, a = self.p, self.arm
         turret = np.arctan2(y - a.mount[1], x - a.mount[0])
         z = height - design.BASE_Z + p.plane + p.tool.extension(p.tool.gripper.open_cmd)
-        q = ik.solve(a, np.array([x, y, z]), np.pi / 2, (turret - yaw + np.pi / 2) % np.pi - np.pi / 2, p.tool.gripper)
+        q = ik.solve(a, np.array([x, y, z]), np.pi / 2, (turret - yaw + self.turn + np.pi / 2) % np.pi - np.pi / 2, p.tool.gripper)
         return np.array([q[n] for n in p.names])
 
     def joints(self) -> np.ndarray:
@@ -103,7 +103,7 @@ class SimArm:
         t, u, f, w, roll = q
         r = a.upper * np.cos(u) + a.fore * np.cos(u + f) + a.tool(g) * np.cos(u + f + w)
         z = a.mount[2] + a.h_shoulder - a.upper * np.sin(u) - a.fore * np.sin(u + f) - a.tool(g) * np.sin(u + f + w)
-        return a.mount[0] + r * np.cos(t), a.mount[1] + r * np.sin(t), z + design.BASE_Z - p.plane - p.tool.extension(g.open_cmd), t - roll
+        return a.mount[0] + r * np.cos(t), a.mount[1] + r * np.sin(t), z + design.BASE_Z - p.plane - p.tool.extension(g.open_cmd), t - roll + self.turn
 
     def spot(self) -> tuple[np.ndarray, float]:
         """Where to grab the butt, and its heading."""

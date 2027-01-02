@@ -38,6 +38,7 @@ Needs arms v1.1 or later, read from `../arms` or `$ROVER_ARMS_DIR`. `Effects(gli
 | `trials.py` | parallel batches, sweeps, confidence intervals |
 | `render.py`, `dataset.py`, `video.py` | cameras, labelled frames, MP4 |
 | `tip_camera.py`, `camera_loop.py` | tip camera with the drawn hands in view; whole picks with the vision thread's picker |
+| `rake_hand.py`, `trash.py` | the rake as drawn, and the cart with its can box; picks of cans, cups, bags and bottles |
 | `real_run.py` | runs `rover_control`'s pick sequence on the simulated arm |
 | `../rover_control/` | the real arm, see below. Tried only on fake servos and in this simulation so far |
 
@@ -77,6 +78,34 @@ python -m garbage_sim.camera_loop --hand tweezer needles --look 0.04 -n 40 --mis
 - **The needle hand sits a quarter turn from the tweezer on the roll joint,** because its needles stab along the butt and the jaws grip across it. So its lens looks at the butt from the side. An earlier version had this wrong.
 - **What still goes wrong with the tweezer:** mostly the butt is seen but the picker's aim along it is off. On 64 tuning butts (an earlier setting), correcting only that raised the first tries from 56 to 60. Correcting the height of the ground did not help.
 - Light, butts and ground are still simple models, so a real camera may do better or worse. Nothing has run on a real arm.
+
+## General trash with the rake hand, if the camera sees the item perfectly
+
+The printed arm with the second elbow servo and the rake as drawn picks up one item and drops it into the can box behind it, with the real arm's code. Peaks are the largest torque a joint's servos gave at any moment, as a share of what they can hold all day (0.98 N m for one ST3215, and stall is at three times that).
+
+<!-- table trash -->
+| Item | Ground | First try | Within 3 | Items | Mean time | Peak, turret | Peak, shoulder | Peak, elbow | Peak, wrist | Peak, roll |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| can | paving stones | 29 | 29 | 30 | 16.0 s | 151% | 122% | 203% | 238% | 23% |
+| can | flat concrete | 30 | 30 | 30 | 16.2 s | 98% | 112% | 67% | 55% | 24% |
+| cup | paving stones | 30 | 30 | 30 | 16.1 s | 151% | 115% | 76% | 151% | 24% |
+| cup | flat concrete | 30 | 30 | 30 | 16.2 s | 98% | 111% | 66% | 34% | 24% |
+| bag | paving stones | 30 | 30 | 30 | 16.1 s | 148% | 107% | 94% | 132% | 23% |
+| bag | flat concrete | 30 | 30 | 30 | 16.2 s | 87% | 107% | 66% | 30% | 24% |
+| bottle | paving stones | 29 | 29 | 30 | 16.1 s | 151% | 122% | 154% | 179% | 23% |
+| bottle | flat concrete | 30 | 30 | 30 | 16.2 s | 98% | 123% | 72% | 35% | 24% |
+
+Mean load over a pick: turret 9%, shoulder 40%, elbow 38%, wrist 7%, roll 4%. Made with: model printed arm, arms 3c91246cce, code d50573d379, seeds 7000 to 7029.
+<!-- end -->
+
+```bash
+python -m garbage_sim.trash -n 30 --first 7000 -o results/trash.jsonl      # or: --film out.mp4
+```
+
+- **How it picks:** it opens, goes down to 6 mm above the expected ground, and closes in 1 s while the arm rises by up to 18 mm, because the wires swing down as the rakes close. There is no foot sensor on this hand.
+- **Don't press it on the ground.** Lower settings also picked everything, but the joints worked harder. At 3 mm the wires catch on raised stones more often, and the turret, elbow and wrist come close to stall for a moment. From 3 mm below to 12 mm above the ground, 128 of 128 tuning items were picked at the first try.
+- **The two misses** are a can and a bottle in the same place on a slanting stone. They rolled out of reach before the arm got there. The simulation has no rolling resistance and no wind.
+- **Weights:** can 14 g, cup 10 g, bag 5 g, bottle 18 to 60 g, all empty. Items are rigid, so a soft bag or a dented cup may behave differently. The wires are rigid too.
 
 ## Single pickups with an ideal arm (arms v1.1)
 
@@ -170,7 +199,7 @@ A controller that corrects the joints until they arrive is a must, and lowering 
 | `follow.py` | moves the joints without stopping at corners, and corrects them until they arrive |
 | `pick.py` | approach, aim, go down until the foot feels the ground, grab, lift, check, drop, retry up to 3 times |
 | `eye.py` | the vision thread's picker as the tip camera (needs `rover_vision` with `pick.py`) |
-| `hand.py` | tweezer, needles, foot sensor, and the lock that lets the needles out only when the foot is pressed |
+| `hand.py` | tweezer, needles, rake, foot sensor, and the lock that lets the needles out only when the foot is pressed |
 | `pico/` | the same lock for a separate board, which pulls the needles in if the main computer goes silent |
 
 **If the camera sees the butt perfectly:** 100 butts on paving stones that no setting was tuned on, same arm errors as above (`ROVER_ARM=field python -m garbage_sim.real_run real_arm_code`, rows in `results/real_arm_code.jsonl`):
