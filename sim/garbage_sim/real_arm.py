@@ -16,10 +16,12 @@ import numpy as np
 
 from . import scenes
 from .control import HOVER, Noise, Picker
-from .planner import Planner, joints
+from .planner import ARMS, Planner, joints
 from .rover import arms_version, design, ik
 from .trials import wilson
 
+LAG = .1                    # s, how late a servo follows; the vision thread's estimate
+WINDOW = radians(2)         # add_up works only this close to the target
 NEAR, TOUCH = .004, .002       # m: height of the second look; how far the ground must push the sprung tip in
 AXES = {"turret": (0, 0, 1), "upper": (0, 1, 0), "fore": (0, 1, 0), "wrist": (0, 1, 0), "roll": (1, 0, 0)}
 
@@ -58,14 +60,17 @@ class Effects:
     # Fixes
     tip_camera: bool = False   # measure and correct the aim HOVER above the item
     tip_error: float = .001    # m: standard deviation of that measurement per axis
+    settle: float = .5         # s the arm rests before each picture
     near: bool = True          # do so again just above the ground
     glide: bool = False        # instead, correct all the way down with the vision thread's Glide
     feel: bool = True          # glide: stop all correction once the sprung tip feels the ground
     blind: float = 0.0         # m: below this height the hand hides the item from the camera
     touch: bool = False        # lower until a switch on the sprung tip feels the ground
+    by_load: bool = False      # feel it from the shoulder servos' load instead, without a switch
     press: float = 0.0         # m: aim this much lower than planned; the tweezer's spring takes up to 12 mm
     comp: float = 0.0          # share of the sag under the arm's known weight that the controller adds to its command
     preload: float = 0.0       # N m: elastic cord that always pulls the turret one way
+    gain: float = .08          # add_up: share of the remaining error that is added, 50 times a second
     add_up: bool = False       # keep raising the command until the joint sensor shows that the joint has moved
 
 
@@ -109,11 +114,13 @@ class RealPicker(Picker):
         self.soft = np.isfinite(self.stiff)
         self.kp = np.where(self.soft, self.stiff, self.kp)
         self.m.actuator_gainprm[self.act, 0], self.m.actuator_biasprm[self.act, 1] = self.kp, -self.kp
+        self.m.actuator_biasprm[self.act, 2] = np.where(self.soft, -LAG * self.kp, self.m.actuator_biasprm[self.act, 2])
         self.adr = np.array([self.m.joint(n).qposadr[0] for n in self.names])
         self.stop = np.zeros(len(self.names))   # rad, where the servos happen to stop
         self.extra, self.tick = np.zeros(len(self.names)), 0   # rad, added up by fx.add_up
         self.push = np.array([1., 0, 0, 0, 0]) * fx.preload
         self.tip: list[tuple] = []              # mm, tip error along and across the item's first position
+        self.hover: list[float] = []            # mm, sideways error at HOVER, before the descent
         self.push_mm: list[float] = []          # mm, how far the descent pushed the item
         self.aim: list[float] = []              # m, sideways error of the tip when the jaws start to close
         self.high: list[float] = []             # m, how much higher than planned the tip stops. Meaningless once it touches
@@ -130,7 +137,9 @@ class RealPicker(Picker):
             self.tick += 1
             if self.tick % 20 == 0:                        # 50 Hz, as a servo bus allows
                 seen = at - radians(self.fx.read) * np.sin(self.q + self.phase)
-                self.extra = np.clip(self.extra + .08 * (self.q - seen), -.05, .05)
+                off = self.q - seen
+                still = np.abs(off) < WINDOW                   # not while the joint lags behind a move, or the sum runs away
+                self.extra = np.clip(self.extra + self.fx.gain * off * still, -.05, .05)
             goal = goal + self.extra
         off = goal - at
         self.d.ctrl[self.act] = at + np.sign(off) * np.maximum(np.abs(off) - self.band, 0)
@@ -157,11 +166,21 @@ class RealPicker(Picker):
         level = pos[2] + self.item.height * (.5 if tool.gripper.datum == "top" else -.5)
         return np.array([*((touch - pos)[:2] - rel), touch[2] - (level - tool.press)])
 
+    def _arrive(self, most=1.5):
+        """Wait until the joint sensors show that the arm has stopped. A real arm must do so too, because it lags."""
+        last = self.d.qpos[self.adr].copy()
+        for _ in range(int(most / .1)):
+            yield from self.hold(.1)
+            now = self.d.qpos[self.adr].copy()
+            if np.abs(now - last).max() < radians(.05):
+                return
+            last = now
+
     def _centre(self, g, back: float):
         """Move the tip over the spot where it should touch down, as seen by the camera at the tip. Steps smaller than
         the dead band do nothing, so they add up until the arm moves."""
         for _ in range(8):
-            yield from self.hold(.2)
+            yield from self.hold(self.fx.settle)
             e = self._miss(g, self.rel, back)[:2] + self.rng.normal(0, self.fx.tip_error, 2)
             if np.hypot(*e) < .002:
                 break
@@ -177,6 +196,7 @@ class RealPicker(Picker):
 
     def refine(self, g, pos_b, yaw_b):
         self.rel = (g.pos - pos_b)[:2]
+        yield from self._arrive()
         g = replace(g, pos=g.pos + [0, 0, self.fx.high - self.fx.press])
         if self.fx.tip_camera:
             turn = self.item_pose()[1] + self.rng.normal(0, radians(3)) - yaw_b
@@ -188,6 +208,8 @@ class RealPicker(Picker):
 
     def land(self, g, pos_b, yaw_b):
         before = self.item_pose()
+        self.free = np.mean([self._load() for _ in range(5)])        # with the hand in the air
+        self.hover.append(1000 * float(np.hypot(*self._miss(g, self.rel, HOVER)[:2])))
         if self.fx.glide:
             g = yield from self._glide(g, yaw_b)
         elif self.fx.tip_camera and self.fx.near:
@@ -196,7 +218,7 @@ class RealPicker(Picker):
             yield from self.slide(g, NEAR, 0.0, .04)
         else:
             yield from self.slide(g, HOVER, 0.0, .04)
-        yield from self.hold(.15)
+        yield from self._arrive()
         if self.fx.touch:
             g = yield from self._touch(g)
         x, y, z = self._miss(g, self.rel, 0.0)
@@ -257,8 +279,30 @@ class RealPicker(Picker):
             yield from self.slide(g, ctl.h, 0.0, .04)
         return g
 
+    def _load(self) -> float:
+        """Shoulder torque as an ST3215 reports it [N m]: nothing inside its dead band, and 1% of stall per servo of noise."""
+        return float(self.kp[1] * (self.d.ctrl[self.act[1]] - self.d.qpos[self.adr[1]]) + self.rng.normal(0, .04))
+
+    def _touch_by_load(self, g):
+        """Go down until the shoulder's load has changed by what about 2.5 N at the tip gives."""
+        reach = np.hypot(*(g.pos[:2] - ARMS[self.arm].mount[:2]))
+        for _ in range(60):
+            now = np.mean([self._load() for _ in range(5)])
+            if abs(now - self.free) > 2.5 * reach:
+                break
+            lower = replace(g, pos=g.pos - [0, 0, .0005])
+            try:
+                self.q = np.array([joints(lower)[k] for k in self.names])
+            except ik.Unreachable:
+                break
+            g = lower
+            yield from self.hold(.04)
+        return g
+
     def _touch(self, g):
         """Go on down until the ground pushes the sprung tip in by TOUCH, or up if it is pushed in too far."""
+        if self.fx.by_load:
+            return (yield from self._touch_by_load(g))
         slide = self.d.joint(f"{self.tool.name}_float")
         for _ in range(80):
             pushed = slide.qpos[0]
@@ -287,6 +331,7 @@ def report(s: scenes.Scene, p: RealPicker, attempts: int) -> dict:
                 time=round(r.time, 2), aim_mm=round(1000 * p.aim[0], 2) if p.aim else None,
                 high_mm=round(1000 * p.high[0], 2) if p.high else None, diverged=bad,
                 along_mm=round(p.tip[0][0], 2) if p.tip else None, across_mm=round(p.tip[0][1], 2) if p.tip else None,
+                hover_mm=round(p.hover[0], 2) if p.hover else None,
                 pushed_mm=round(p.push_mm[0], 2) if p.push_mm else None, **s.info)
 
 
