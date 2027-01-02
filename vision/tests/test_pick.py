@@ -21,7 +21,7 @@ class Gantry:
 
 class Bench:
     """Camera, clock and servos with a dead band, play and a wrong calibration, for a butt on paving. 15 pictures per second, 0.1 s old."""
-    def __init__(self, butt, yaw, dead=0.0008, off=(0.004, -0.003), ground_colour=128, floor=0.0, kick=None, controller=False):
+    def __init__(self, butt, yaw, dead=0.0008, off=(0.004, -0.003), ground_colour=128, floor=0.0, kick=None, controller=False, sole=0.0):
         rng = np.random.default_rng(3)
         self.k = 5000                                               # texture px per m
         g = cv2.GaussianBlur(rng.normal(ground_colour, 45, (1000, 1000)), (0, 0), 3)
@@ -36,6 +36,7 @@ class Bench:
         self.q = self.goal = None
         self.old = []
         self.controller, self.extra = controller, np.zeros(4)
+        self.sole = sole                                            # m, how far the foot reaches below the tips
         self.floor, self.kick, self.dragged, self.touches = floor, kick, 0.0, 0
 
     def start(self, q):
@@ -44,10 +45,10 @@ class Bench:
     def tool(self):
         """x, y, height above the real ground, heading. The ground stops the foot."""
         x, y, h, yaw = self.q + self.off
-        return np.array([x, y, max(h - self.floor, 0.0), yaw])
+        return np.array([x, y, max(h - self.floor, self.sole), yaw])
 
     def foot(self):
-        return bool(self.tool()[2] <= 0)
+        return bool(self.tool()[2] <= self.sole)
 
     def read(self):
         return self.q + np.random.default_rng(int(self.t * 1e3)).normal(0, 1e-4, 4)
@@ -117,6 +118,16 @@ def test_foot_sensor_ends_the_way_down_without_dragging(floor, blind):
     assert end.state == State.READY and b.foot(), end.reason
     assert b.dragged < 0.001
     assert np.linalg.norm(b.filter - b.tool()[:2]) < 0.004
+
+
+@pytest.mark.parametrize("floor", [-0.003, 0.003])
+def test_a_foot_below_the_tips_does_not_raise_the_learned_ground(floor):
+    b = Bench((0.50, 0.20), 0.3, floor=floor, sole=0.0065)
+    picker = Picker(CAM, Gantry(), (0.495, 0.204, 0.3), Settings(foot=0.0065))
+    b.start(picker.first())
+    end = run(picker, b.take, b, clock=lambda: b.t, foot=b.foot)
+    assert end.state == State.READY, end.reason
+    assert abs(picker.floor - floor) < 0.002
 
 
 def test_works_with_a_controller_that_adds_up_small_moves():

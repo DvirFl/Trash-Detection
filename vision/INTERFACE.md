@@ -49,6 +49,7 @@ Vision uses results to clear the map, retry after a new look, and label training
 `READY` means "aimed", **not** "the needles may come out". The needles may come out only when `READY` is reported **and** the foot sensor reads pressed;
 the pick sequence checks that. This matters most when the foot hides the butt (last 12 mm): `READY` then rests on the last good picture.
 Inputs: picture, joint readings, both with their time, and `pressed` from the foot sensor. Once pressed, Picker makes no sideways move.
+`Settings(foot=...)` is the height of the closed tips at which the foot first touches: 0.0065 m for the needles with the V guide, 0 for the tweezer. `picker.floor` is the learned ground; pass it on to the next pick.
 
 ## Camera for the simulation
 
