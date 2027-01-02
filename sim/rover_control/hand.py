@@ -90,7 +90,7 @@ class NeedleLock:
 
 class Tweezer:
     """grab and let_go for the tweezer. wide: how far it opens for a butt, as a share."""
-    needs_foot = False
+    feels = True
 
     def __init__(self, jaw: Jaw, wide: float = 1.0):
         self.jaw, self.wide = jaw, wide
@@ -107,8 +107,31 @@ class Tweezer:
     safe = ready
 
 
+class Rake:
+    """Two rakes that close under a can, cup, bottle or bag. No foot sensor: it goes down to a height and closes from there.
+
+    below(share): how far the wires reach down beyond their place when open [m]. They swing down while they close, so the arm must
+    rise by as much. height: of the open wires against the expected ground. shut_time: s."""
+    feels = False
+
+    def __init__(self, jaw: Jaw, below, height: float = 0.0, shut_time: float = 1.0):
+        self.jaw, self.below, self.height, self.shut_time = jaw, below, height, shut_time
+
+    def ready(self) -> None:
+        self.jaw.write(1.0)
+
+    def grab(self, share: float = 0.0) -> None:
+        self.jaw.write(share)
+
+    def let_go(self) -> None:
+        self.jaw.write(1.0)
+
+    def safe(self) -> None:
+        """Stays as it is: opening would drop the item."""
+
+
 class Needles:
-    needs_foot = True
+    feels = True
 
     def __init__(self, lock: NeedleLock):
         self.lock = lock

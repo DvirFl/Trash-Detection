@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from math import cos, pi, radians, sin
 from typing import Callable
 
+from . import rake_hand
 from .rover import design, grippers
 
 
@@ -40,6 +41,8 @@ class Tool:
 
 def _tool(g: grippers.Gripper) -> Tool:
     jaws = tuple(l.name for l in g.links if "_jaw_" in l.name)
+    if g.name == "rake_v":
+        return Tool(g, rake_hand.below, 0.0, -.004, jaws)
     if g.kind == "tines":                 # curved tines: the tips swing out as they close
         return Tool(g, lambda q: .063 + .125 * cos(q) - .004 * sin(q) + .003 - g.reach, 0.0, -.004, jaws)
     return Tool(g, lambda q: g.tip - g.reach, pi / 2, .003, jaws)

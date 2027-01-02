@@ -30,7 +30,7 @@ if os.environ.get("ROVER_ARM") == "field":       # the printed arm's link length
 
 from rover_arms import analysis, grippers, ik, mjcf  # noqa: E402
 
-from . import needle_hand  # noqa: E402
+from . import needle_hand, rake_hand  # noqa: E402
 
 if os.environ.get("ROVER_ARM") == "field" and os.environ.get("ROVER_ARM_MASS") != "v1.1":     # its tweezer, as drawn
     for _n, _g in design.GRIPPERS.items():
@@ -40,6 +40,7 @@ if os.environ.get("ROVER_ARM") == "field" and os.environ.get("ROVER_ARM_MASS") !
             design.GRIPPERS[_n] = replace(_g, links=_links, open_cmd=.0152 + grippers.LIP)
 
 design.GRIPPERS.setdefault("needle_v", needle_hand.needle_v("needle_v", design, grippers))
+design.GRIPPERS.setdefault("rake_v", rake_hand.rake("rake_v", grippers))
 BASE_Z = design.BASE_Z
 WHEEL_R, WHEEL_HALF_W = 0.082, 0.0505
 ROCKER = (0.0163, 0.18, -0.0037)      # pivot in base_link (y mirrored)

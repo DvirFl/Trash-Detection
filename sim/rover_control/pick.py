@@ -130,10 +130,13 @@ def _try(arm: Arm, x, y, yaw, turn, set: Settings) -> None:
     f.phase = "aim"
     x, y, yaw = _aim(arm, x, y, yaw, turn, set)
     f.phase = "feel for the ground"
-    height = _down(arm, x, y, yaw, set)
+    height = (_down if arm.hand.feels else _lower)(arm, x, y, yaw, set)
     f.phase = "grab"
-    arm.hand.grab()
-    f.hold(set.grab_time, freeze=True)
+    if arm.hand.feels:
+        arm.hand.grab()
+        f.hold(set.grab_time, freeze=True)
+    else:
+        height = _gather(arm, x, y, yaw, height)
     f.phase = "lift"
     _line(arm, x, y, yaw, height, set.lift, set.up, set)
     if arm.holds() is False:
@@ -197,6 +200,26 @@ def _down(arm: Arm, x, y, yaw, set: Settings) -> float:
         touching = t >= set.touch
         h -= (set.feel if h < .005 or touching else set.down) * f.dt       # slowly where the ground is expected
         f.step(_solve(arm, x, y, h, yaw), freeze=touching, gain=set.firm)
+    return h
+
+
+def _lower(arm: Arm, x, y, yaw, set: Settings) -> float:
+    """Straight down to the height the hand asks for, without feeling the ground."""
+    _line(arm, x, y, yaw, set.aim_at, set.pause, set.down, set)
+    arm.follow.arrive(most=.6)
+    _line(arm, x, y, yaw, set.pause, arm.hand.height, set.feel * 2, set)
+    return arm.hand.height
+
+
+def _gather(arm: Arm, x, y, yaw, height) -> float:
+    """Close the rakes under the item and rise as their wires swing down."""
+    f, hand = arm.follow, arm.hand
+    n = round(hand.shut_time / f.dt)
+    for share in np.linspace(1, 0, n + 1)[1:]:
+        hand.grab(share)
+        h = height + hand.below(share) - hand.below(1.0)
+        f.step(_solve(arm, x, y, h, yaw), freeze=True)
+    f.hold(.2, freeze=True)
     return h
 
 

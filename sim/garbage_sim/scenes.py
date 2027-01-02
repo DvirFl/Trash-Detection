@@ -44,7 +44,7 @@ def set_options(spec) -> None:
 def make(name: str, seed: int, settle: float = 0.8, distractors: int = 0, kind: str | None = None,
          stand: bool = False, modify=None, tool: str | None = None, **params) -> Scene:
     """Build and settle a scene. params: crack_width, crack_depth, crack_lip, curb_gap, joint [m], pebbles,
-    on_joint (butt lies "along" or "across" a joint of the paving).
+    area (corners of where the item lies), on_joint (butt lies "along" or "across" a joint of the paving).
     stand: one arm on a fixed stand, without a rover. modify: called with the spec before it is compiled.
     tool: gripper on the stand's arm, instead of the usual choice."""
     rng, scenery = np.random.default_rng([SCENES.index(name), seed]), np.random.default_rng([7, seed])
@@ -60,6 +60,7 @@ def make(name: str, seed: int, settle: float = 0.8, distractors: int = 0, kind: 
     terrain.add_materials(spec, scenery)
     wide = ((.47, -.03), (.60, .15)) if stand else ((.47, -.15), (.60, .03))
     lo, hi = wide if not fine else ((.41, -.04), (.50, .12))
+    lo, hi = params.get("area", (lo, hi))
     xy, yaw, info = rng.uniform(lo, hi), rng.uniform(-np.pi, np.pi), {}
     z = item.height / 2 + .004
 
