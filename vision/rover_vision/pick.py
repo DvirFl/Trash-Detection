@@ -81,6 +81,7 @@ class Settings:
     settle: float = 0.5              # s on the ground before the check; longer than camera delay plus servo lag
     landings: int = 4
     blind: float = 0.0               # m above the ground below which the tool hides the butt, 0.012 for the needles: down without pictures there
+    foot: float = 0.0                # m, height of the closed tips at which the foot first touches: 0.0065 for needles with the V guide
     deep: float = 0.010              # m: with a foot sensor, how far above or below the expected ground it may touch
     controller: bool = False         # the servo code itself makes the joints reach small commands: then go by the joint readings
     stuck: float = np.radians(6)     # a joint this far from its command is blocked
@@ -156,7 +157,8 @@ class Picker:
         was = self.glide.mode
         if pressed and was == "down":
             x, y, z, head = self.arm.forward(self.told)              # drop what is still to be moved sideways
-            touch = self.arm.forward(joints)[2] - self.floor
+            since = z - self.arm.forward(self._told_at(taken))[2]    # the joints are as old as the picture, and the hand was still going down
+            touch = self.arm.forward(joints)[2] + since - self.set.foot - self.floor          # how much higher the ground is than thought
             if touch > self.set.deep:
                 return self._stop("touched something above the ground", seen)
             self.floor += touch

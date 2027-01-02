@@ -124,7 +124,9 @@ In the camera loop, 100 new butts per hand (seeds 9000 to 9049, look from 40 mm)
 and some wrong labels (a cigarette packet, a patch with many butts).
 
 **Needles and height.** Their lens looks from the side, so an error in the arm's height moves the aim across the butt by about 0.35 of it. In the simulation the height is off by 4.4 mm (1 sigma).
-Told the height within 1 mm, first tries went from 86 to 90 of 100. So keep `picker.floor` from one pick to the next instead of starting at 0. Turning the needles along the filter of a
+Told the height within 1 mm, first tries went from 86 to 90 of 100. So keep `picker.floor` from one pick to the next instead of starting at 0.
+On one simulated arm it changes by only 0.3 to 0.6 mm from pick to pick on concrete and 1.8 mm on paving stones; a cart that tilts at each stop is not in that model. With the needles set
+`Settings(foot=0.0065)`: the V guide touches 6.5 mm before the tips would, and the learned ground would otherwise be that much too high. Turning the needles along the filter of a
 bent butt was tried and dropped: 40 of 58 first tries, against 44 without.
 
 **What to aim at:** `Settings(part="filter")` for needles, `part="middle"` for the tweezer, which otherwise grips one end. This was the main cause of its misses.
