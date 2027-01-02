@@ -65,9 +65,9 @@ Insert holes differ by brand. Change `M3_INSERT` and `M4_INSERT` in `cad/common.
 |---|---|
 | Servos and adapter (7) | $159 |
 | Camera | $35 |
-| Everything else | about $180, mostly guesses |
+| Everything else | about $190, mostly guesses |
 | Shipping and 18% VAT on the foreign orders | about $65, guess |
-| **Standard arm with one hand and camera** | **about $440** |
+| **Standard arm with one hand and camera** | **about $450** |
 
 ## Options
 
