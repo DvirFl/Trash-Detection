@@ -36,7 +36,7 @@ Stop at the first step that fails. Buy for a step only after the one before it h
 | One needle needs more than 150 g | Tell me: the slide spring presses the hand down with only about 120 to 330 g |
 | Both fail | Stop, and tell me how they failed |
 
-Your hand aims better than the arm will. So this test shows if a tool can hold a butt, not how often the arm will hit one. In the simulation, the tweezer picked 97 of 100 butts at the first try and the needles 91, and the tweezer forgave more aim error.
+Your hand aims better than the arm will. So this test shows if a tool can hold a butt, not how often the arm will hit one. In the simulation, with rendered camera pictures, the tweezer picked 84 of 100 butts at the first try and the needles 72, and the tweezer forgave more aim error.
 
 ## 2. One servo (half a day)
 

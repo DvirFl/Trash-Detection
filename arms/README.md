@@ -29,7 +29,7 @@ python3 -m cad.aim                 # aim error
 | Rake | cans, cups, cartons, bags, and damp butts if the test allows | Two combs of spring wire close under the item |
 | Tweezer | dry and damp butts, caps, foil | Two spring steel blades with 0.5 mm of rubber at the tips, opening 30 mm |
 
-- **Needles or tweezer is open.** In the final simulation of the standard arm, the tweezer picked 97 of 100 butts at the first try, and the needles 91. The simulation can't show how well needles hold in a real butt, so [the hand test](TEST_PLAN.md) compares both.
+- **Needles or tweezer is open.** In the final simulation of the standard arm, the tweezer picked 97 of 100 butts at the first try, and the needles 91. That assumed a tip camera that always finds the butt. With rendered camera pictures of the drawn hands in the loop it is 84 and 72, mostly because of the aim along the butt. The simulation can't show how well needles hold in a real butt, so [the hand test](TEST_PLAN.md) compares both.
 - The tweezer uses the needle hand's base, slide, servo, pinion and sensor. To change one into the other, swap the front parts, which takes a few minutes. The simulated tweezer has the same 4 x 0.9 mm blades, but opens 38 mm instead of 30, and its blades are free over 50 mm instead of 46, so they are about a fifth softer.
 - The needle tips always stay 1 mm behind the guide's edges, so they never touch flat ground. Without power the servo holds them where they are. Put a cap on the hand whenever it is not working.
 - The software may push the needles out only when the foot rests on something. A small magnetic sensor on the slide measures that. Rules for the software:
