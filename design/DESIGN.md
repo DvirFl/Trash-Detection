@@ -65,8 +65,8 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | D18 | Needles are the main tool for butts, with a foot that sets the depth and a V that centres the butt (Dvir) | they don't need room beside the butt. The first test is free: sewing needles in real dry butts |
 | D19 | The needle lock (needles out only when the foot sensor reads pressed) may run in software for the table test with the cap. Before any test in public, it moves to a separate microcontroller that passes on the needle servo's commands, so a crash of the main computer can't push the needles out | the tips are a hazard to people and dogs; cutting the servo's power would also stop the needles pulling back |
 | D20 | The rake with ST3215 servos lifts up to 70 g: empty cans, cups, bags, empty 0.5 L bottles | calculated, not measured. 300 g with an STS3250 in the shoulder (+$125), 450 g with two and stronger springs (+$250). A full 0.5 L bottle is still too heavy |
-| D21 | Draw a tweezer hand beside the needle hand, test both by hand and on the table, then choose. The simulation favours the tweezer | first try 176 of 185 butts against 160, and 166 against 105 with loose gears. The needles' hold in a real butt is assumed, so a real test decides |
-| D22 | The first arm has the tip camera and the foot sensor, no cords and one elbow servo: about $440. The two shoulder servos push against each other. The second elbow servo ($26) is needed only with the rake, which would overload one (119% with an empty can) | 100 butts, first try: tweezer 97 against 96 for the full arm, needles 91 against 85. Without the camera the arm can't tell whether it holds a butt |
+| D21 | Draw a tweezer hand beside the needle hand, test both by hand and on the table, then choose. The simulation slightly favours the tweezer | first try 96 of 100 butts against 92, and 98 against 77 with play in the shoulder. The needles' hold in a real butt is assumed, so a real test decides |
+| D22 | The first arm has the tip camera and the foot sensor, no cords and one elbow servo: about $440. The two shoulder servos push against each other. The second elbow servo ($26) is needed only with the rake, which would overload one (119% with an empty can) | 100 butts, first try: tweezer 96 against 97 for the full arm, needles 92 against 90. Without the camera the arm can't tell whether it holds a butt |
 | D3 | Reach comes from the arm model through `reach(arm, kind, xy)`, never from `design.AREAS` | the small hand-set areas caused D1 |
 | D4 | Both crews use the same v1.1 model; the two-arm crew just has no rear arms. Each uses its own best lanes, stops and grippers, tuned on other layouts than the ones scored | otherwise arm count and arm design are mixed up |
 | D5 | The container becomes at least 30 L | see below |
@@ -146,10 +146,12 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
 - Goal: 95% of tips within 3 mm across the butt. All aim errors are 95% figures. The 4 mm above is a standard deviation, so it allows more.
 - Simulated with an ideal arm on a brick, 20 butts each, tool off centre across the butt by 4 / 6 / 8 mm: tweezer 100 / 100 / 95%, needles with V guide 85 / 50 / 5%, needles alone 30 / 0 / 0%. At 2 mm all reach 100%. So the V guide doesn't allow the 6 mm hoped for. Dry butts only.
 - **First comparison**, older pick code, field arm with its errors, same 185 butts, first try / within three: tweezer 176 / 182, needles with V 160 / 181. With the play in the gears open: 166 / 182 and 105 / 140. Two earlier tables were wrong because of faults in the simulated controller, which now has a regression test. In 10-30 mm cracks both mostly fail, because the arm assumes flat ground.
-- **Latest result**, same code for the simulated and the real arm, 100 unused butts on paving stones, first try / within three / seconds per pick, without driving and picture processing:
-  - full arm: tweezer 96 / 99 / 10.1, needles 85 / 94 / 11.2
-  - cheaper arm (chosen): tweezer 97 / 100 / 10.4, needles 91 / 93 / 11.0
-  - cheaper arm with play in the shoulder too: tweezer 95 / 100 / 10.7, needles 66 / 77 / 14.6
+- **Camera in the loop (the figure that counts)**, vision's picker on simple rendered pictures, first try of 40, paving stones / concrete: tweezer 33 / 33, needles 13 / 21. The hand hides the butt or touches its outline. This is now the weakest link. Goal: 90% with the tweezer.
+- **If the camera sees the butt perfectly**, same 100 butts on paving stones, first try / within three / seconds per pick, without driving and picture processing:
+  - full arm: tweezer 97 / 99 / 9.9, needles 90 / 96 / 10.7
+  - cheaper arm (chosen): tweezer 96 / 100 / 10.1, needles 92 / 98 / 10.4
+  - cheaper arm with play in the shoulder too: tweezer 98 / 100 / 9.9, needles 77 / 86 / 12.7
+- First runs on real hardware use a slow mode, at most 0.25 m/s at the hand. It adds about 2 s per butt.
 - Servo lag is assumed to be 0.1 s. If it is 0.05 s and the software isn't told, the needles drop to 42 of 80 and the tweezer to 72 of 80. So it is measured on the first servo and then set. Nothing has run on a real servo.
 - Tip error (95%) 5.8 mm. Most of it is the servos' dead band plus sag: with a dead band of 0.2 degrees it drops to 3.5 mm. Correcting sag with the joint sensors is essential. The first servo has to confirm the dead band.
 - One look at 25 mm, then down by feel, is the default. Correcting all the way down did worse, but both were run with faults that are now fixed, so it isn't proven.
