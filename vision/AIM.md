@@ -62,10 +62,56 @@ turret 2.9 mm, wrist 2.6 mm, roll 0.9 deg of turn only. So the elbow comes first
 ring gives roughly 4,000 lux at 15 cm. It would take a 5 W ring with narrow lenses to match the shade. Cheaper: a short fixed exposure set
 for the sunny ground, and the two steps above. Keep a small ring as an option for dusk.
 
-**Mount:** lens 15 cm from the tips and 45 mm from the tool's axis, in the plane midway between the jaws, tilted 19 deg inwards, fixed to the part
-that turns with the jaws. The view from lens to tips must stay clear with the jaws open and closed.
+**Using it on the arm** (`pick.py`): `Picker.step(picture, joints, taken, now)` returns the next joint positions and the small move to get there.
+`run` does the whole pick. What the real arm's code must supply:
 
-**Cameras** (seen January 2027, focus from 10 cm; the lens sits 15 cm from the tips):
+```python
+class Servos:
+    def read(self): ...          # joint positions, rad: turret, upper, fore, wrist, roll
+    def write(self, q): ...      # where to go
+
+def take_picture(): ...          # newest picture, and when it was taken (same clock as time.monotonic)
+
+picker = Picker(hand_camera, ArmKinematics(arm, gripper, ik.solve, ground=z), start=(x, y, yaw))
+servos.write(picker.first())     # then wait until the arm rests
+end = run(picker, take_picture, servos, Recorder("picks/0001", start=(x, y, yaw)))
+```
+
+- `ready` means **aimed**, not "the tool may close". The pick sequence decides that, and needs the foot sensor pressed as well. With the butt hidden at the end, `ready` rests on the last picture that showed it.
+- Pass the foot sensor as `run(..., foot=...)` or `step(..., pressed=...)`. Once pressed, no sideways move. If the landing is off by more than `land`, it lifts straight up until clear, and only then corrects.
+- It ends with `ready` or `gave up` and a reason: butt not found or lost, blocked joint, out of reach, landing keeps slipping, ground not where expected, too slow.
+- The servo code closes small errors that the servo ignores (then set `controller=True`), and keeps its own limits for load, heat and the stop button. `pick.py` has none of these.
+- Every picture, joint reading and move is saved. `replay(folder, Picker(...))` runs a recorded pick again, for example with changed settings.
+- Tested with a made-up tool, drawn pictures, a dead band and a 5 mm calibration error. Not yet with a real arm, real pictures in motion, or contact.
+
+**Mount** (arm thread's design): lens 45 mm from the tool's axis and about 100 mm from the needle tips (140 mm for the rake), tilted towards the tips,
+fixed to the part that turns with the tool. That is the maker's shortest focus. Lock the focus at about 11 cm: by calculation the blur then stays
+under 0.2 mm from 10 to 13 cm, and the picture covers about 125 x 70 mm.
+
+**With the field arm's figures** (ST3215 in every joint: 0.87 deg play, 0.88 deg dead band, of which a controller leaves 0.26; needles, landing accepted at 3 mm), 95 %:
+
+| Butt visible until | the ground, across / along | 12 mm above it, across / along |
+|---|---|---|
+| Servo pairs pushed against each other, cords, controller | 2.5 / 3.2 mm | 2.4 / 3.1 mm |
+| The same without a controller for small moves | 4.3 / 4.5 mm | 5.2 / 6.1 mm |
+| Controller, but no push | 4.4 / 5.7 mm | 5.1 / 6.8 mm |
+
+Time 1.7 to 2.1 s, gave up in at most 0.5 % of tries, hardly any second landing (1.03 on average at most). The foot hides the butt below 12 mm
+(arm thread's drawing): set `Settings.blind = 0.012`. Sag under load and contact are not in this model.
+
+**So both the push and the controller are needed.** The V needs about 4 mm across or better.
+
+**One look instead (the default in the pick sequence):** `Settings(looks=4, height=0.025)` averages 4 pictures at 25 mm, corrects once, waits until the joints have
+stopped and reports `ready` up there. The way down by feel belongs to the pick sequence. In the simulation with sag and dead band, an earlier `Glide`
+(before the foot sensor and `controller=True`) gripped with the tweezer on the first try in 133 of 185 cases, one look in 174. In that simulation the aim is about 7 mm across,
+so the table above, without sag, is too good. In 200 drawn picks, before the way down (95 %, across): 0.6 mm with a controller, 3.1 mm without; 1 was not found.
+
+**The controller and the aiming must not correct the same error.** Without care they overshoot. With `Settings(controller=True)` the butt is placed
+relative to where the joint readings say the hand was, so the aiming only corrects what the readings cannot see. In 200 drawn picks with
+the butt hidden below 12 mm and the ground up to several mm off (95 %, across): controller and aiming by commands 2.8 mm, by readings 1.1 mm, no controller 2.0 mm.
+The controller must stop adding while the foot is on the ground.
+
+**Cameras** (seen January 2027, focus from 10 cm; the lens sits 10 to 14 cm from the tips):
 
 | Camera | Price | Size | For |
 |---|---|---|---|
@@ -73,5 +119,5 @@ that turns with the jaws. The view from lens to tips must stay clear with the ja
 | [Arducam IMX219 autofocus, USB](https://www.arducam.com/4k-8mp-imx219-autofocus-usb-camera-module-with-microphone-1080p-mini-uvc-usb2-0-webcam-standard-module.html) | $34.99 | 38 x 38 mm | 1080p at 30 per second; round USB cable, focus can be locked in software |
 
 **Take the USB one.** It works as a standard webcam, and its cable survives a turning wrist better. No page gives its weight: plan 20 g with cable
-(a guess) and weigh it. One shop says it focuses from 4 cm, the maker says 10 cm, so keep 15 cm. Lock the focus at that distance.
+(a guess) and weigh it. One shop says it focuses from 4 cm, the maker says 10 cm, so 10 cm is the limit. Lock the focus.
 The RealSense D405 ($325) is only worth it later, for butts deep in cracks.

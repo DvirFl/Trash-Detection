@@ -44,6 +44,8 @@ def test_clip_gives_true_distances_and_counts(tmp_path, monkeypatch):
     for d in dist[np.triu_indices(len(at), 1)]:
         assert abs(real - d).min() < 0.03
     assert 3 <= len(truth) <= len(true)
+    for t in truth:
+        assert min(abs(t["length"] - 1000 * b.length) for b in world.items) < 5
     r = sc.score(a.out / "a", 0.1)
     assert r["items"] == len(truth) and r["wrong"] == 0 and (r["hits"] > 0).all()
     truth[0]["label"] = sc.NATURE
