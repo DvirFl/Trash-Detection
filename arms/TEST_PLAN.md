@@ -36,7 +36,7 @@ Stop at the first step that fails. Buy for a step only after the one before it h
 | One needle needs more than 150 g | Tell me: the slide spring presses the hand down with only about 120 to 330 g |
 | Both fail | Stop, and tell me how they failed |
 
-Your hand aims better than the arm will. So this test shows if a tool can hold a butt, not how often the arm will hit one. In the simulation, the tweezer picked 179 of 185 butts at the first try and the needles 167, and the tweezer forgave more aim error.
+Your hand aims better than the arm will. So this test shows if a tool can hold a butt, not how often the arm will hit one. In the simulation, the tweezer picked 97 of 100 butts at the first try and the needles 91, and the tweezer forgave more aim error.
 
 ## 2. One servo (half a day)
 
@@ -46,7 +46,8 @@ Your hand aims better than the arm will. So this test shows if a tool can hold a
 2. **Play:** push the end up and down lightly. Expect about 4.6 mm.
 3. **Play closed:** hang 35 g from the end, which is 0.1 N*m. Push again. Pass: 1 mm or less.
 4. **Dead band under load:** hang 100 g from the end of the stick, about 0.3 N*m. Command 0.1 degree steps until the stick moves, in both directions. Repeat at smaller dead band settings, and find the smallest one at which the servo neither hums nor hunts back and forth. Write down the factory value and that one. About 0.2 degrees would be good. This is the most useful number of the whole step: in simulation, going from 0.8 to 0.2 degrees cuts the tip error from 5.6 to 3.4 mm. `rover_control/bench.py` in the simulation's pull request 12 has `steps` and `dead-band` commands for it, so far run only on a simulated servo.
-5. **Heat:** hang 250 g at 200 mm, half the servo's rating, for 30 minutes. Keep hands and feet clear. Pass: 25 C or less above the room, so 60 C or less on a 35 C day. Stop at 65 C.
+5. **Lag:** measure how long the servo takes to follow a command. The software then uses the measured value. The simulation's `rover_control/bench.py` is getting a command for this.
+6. **Heat:** hang 250 g at 200 mm, half the servo's rating, for 30 minutes. Keep hands and feet clear. Pass: 25 C or less above the room, so 60 C or less on a 35 C day. Stop at 65 C.
 
 If step 3 or 4 fails, repeat with one STS3250 before buying the rest.
 
@@ -56,7 +57,7 @@ Print a `cheek` in light ASA. Clamp one end flat, hang 1 kg from the other, and 
 
 ## 4. Full arm, indoors
 
-1. Run each pair of servos without load first.
+1. Run the pair of shoulder servos without load first. Then let them push lightly against each other, and check that the play closes. The needles need this.
 2. Lay paper on the floor, with 20 crosses over the work area. Move the tip to each and mark where it lands. First without the camera, then with it. Pass: 3 mm or less for 19 of 20 with the camera.
 3. Foot sensor: lift the hand, unplug the sensor, and ask for the needles. Then pull the magnet away and ask again. Pass: they stay in every time.
 4. Pick 20 dry butts with each hand that passed step 1, then 10 empty cans with the rake. Pass: 18 and 9 in the tin or box.

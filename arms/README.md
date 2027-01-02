@@ -29,7 +29,7 @@ python3 -m cad.aim                 # aim error
 | Rake | cans, cups, cartons, bags, and damp butts if the test allows | Two combs of spring wire close under the item |
 | Tweezer | dry and damp butts, caps, foil | Two spring steel blades with 0.5 mm of rubber at the tips, opening 30 mm |
 
-- **Needles or tweezer is open.** In simulation the tweezer picked 179 of 185 butts outside cracks at the first try, and the needles 167. That was with the second elbow servo and cords. See below for the standard arm. The simulation can't show how well needles hold in a real butt, so [the hand test](TEST_PLAN.md) compares both.
+- **Needles or tweezer is open.** In the final simulation of the standard arm, the tweezer picked 97 of 100 butts at the first try, and the needles 91. The simulation can't show how well needles hold in a real butt, so [the hand test](TEST_PLAN.md) compares both.
 - The tweezer uses the needle hand's base, slide, servo, pinion and sensor. To change one into the other, swap the front parts, which takes a few minutes. The simulated tweezer has the same 4 x 0.9 mm blades, but opens 38 mm instead of 30, and its blades are free over 50 mm instead of 46, so they are about a fifth softer.
 - The needle tips always stay 1 mm behind the guide's edges, so they never touch flat ground. Without power the servo holds them where they are. Put a cap on the hand whenever it is not working.
 - The software may push the needles out only when the foot rests on something. A small magnetic sensor on the slide measures that. Rules for the software:
@@ -44,12 +44,12 @@ python3 -m cad.aim                 # aim error
 
 ## The standard arm and its options
 
-The standard arm has **one servo in the elbow**, and a printed blank with a bearing (`elbow_blank`) where a second one can go. It needs no elastic cords.
+The standard arm has **one servo in the elbow**, and a printed blank with a bearing (`elbow_blank`) where a second one can go. It needs no elastic cords. Simulated first-try picks of 100 butts: tweezer 97, needles 91. With the second elbow servo and cords: 96 and 85.
 
 | For | Add | Why |
 |---|---|---|
-| Tweezer | nothing | 83 of 85 butts at the first try in simulation, against 81 with everything fitted |
-| Needles | second elbow servo and the cords, about $27 | 64 of 85 without them, 72 with them |
+| Tweezer | nothing | |
+| Needles | nothing to buy. **Required in software:** the two shoulder servos push against each other | without that push, the needles drop from 91 to 66 of 100 |
 | Rake | second elbow servo, about $26 | one servo would work at 119% of its rating with an empty can, and 106% on average, so it would overheat |
 
 The tip camera and the foot sensor stay in every version: without the camera the arm can't tell if it holds a butt. To fit the second servo, unscrew the blank, then set `ELBOW_SERVOS = 2` in `cad/assembly.py` for the checks.
@@ -67,7 +67,7 @@ The tip camera and the foot sensor stay in every version: without the camera the
 
 - The simulation is less optimistic than my calculation, so trust it more. The error depends on how small the real servo's dead band can be set, which [step 2 of the test plan](TEST_PLAN.md) measures.
 - In simulation the tweezer still picked 37 of 40 butts at 10 mm off centre, so the standard arm is good enough for it. The needles need about 4 mm.
-- The software that corrects each joint matters most: without it, 65 of 85 picks instead of 80.
+- The software that corrects each joint matters most: without it, the tweezer on the full arm got 65 of 85 picks instead of 80.
 - All servos are ST3215. The stronger STS3250 has the same outline and can replace any of them later, for about $63 more each. Play, sag and dead band are published measurements of one [STS3215, the same servo family,](https://robonine.com/testing-of-feetech-sts3215-servomotor-backlash-repeatability-and-torque/) and one [STS3250](https://robonine.com/feetech-sts3250-smart-actuator-evaluation-of-accuracy-torque-and-backlash/).
 
 ## Simulation model
@@ -85,7 +85,7 @@ Share of the torque the servos can hold all day, worst moment and average over a
 | Rake, empty can | 88%, 60% | **119%, 106%** | 59%, 53% |
 
 - The moving arm weighs 1.19 kg with the tweezer. The shoulder needs both of its servos, and the springs: without them it is far over its rating.
-- Pushing the two shoulder servos lightly against each other closes their play. It is software only, and adds about 25% per servo. Do it only for the last few centimetres down.
+- Pushing the two shoulder servos lightly against each other closes their play. It is required for the needles. It is software only, and adds about 25% per servo. Do it only for the last few centimetres down.
 
 What the rake may lift, with two elbow servos and the worst moment at or below 100%:
 

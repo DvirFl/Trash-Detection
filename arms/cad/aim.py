@@ -100,14 +100,14 @@ CHOICES = {"all ST3215": (), "STS3250 in elbow": ("fore",), "STS3250 in turret, 
            "STS3250 in turret, shoulder, elbow": ("turret", "upper", "fore")}
 
 
-def needles() -> Setup:
-    """The arm with everything that the needles need: second elbow servo and cords."""
+def full() -> Setup:
+    """The arm with everything fitted: second elbow servo and cords."""
     return Setup(elbow=2, turret_play_left=0.1, wrist_band=0.15, against=0.25, sag_left=0.2, dead_left=0.3, camera=1.0)
 
 
 if __name__ == "__main__":
     for name, s in steps():
         print("{:60s} {:5.1f} {:5.1f}".format(name, *error(s)))
-    print("{:60s} {:5.1f} {:5.1f}".format("same, second elbow servo and cords", *error(needles())))
+    print("{:60s} {:5.1f} {:5.1f}".format("same, second elbow servo and cords", *error(full())))
     for name, joints in CHOICES.items():
-        print(f"{name:36s} with second elbow servo and cords {error(replace(needles(), servos=mixed(*joints)))[1]:4.1f}")
+        print(f"{name:36s} with second elbow servo and cords {error(replace(full(), servos=mixed(*joints)))[1]:4.1f}")

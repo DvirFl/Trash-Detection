@@ -7,7 +7,7 @@ import numpy as np
 from . import hand as H, joints as J, needle as N, rake as R, stand, turret as T, tweezer as Z, wrist as W
 from .common import *
 
-ELBOW_SERVOS = 1                         # 1: a blank with a bearing takes the second place. 2: for needles and rake
+ELBOW_SERVOS = 1                         # 1: a blank with a bearing takes the second place. 2: for the rake
 UPPER, FORE, WRIST_TO_TOOL = 270.0, 250.0, 75.0      # the shortest links that still cover field.AREA
 MAST_TOP = 70.0                          # upper of the three spring holes
 TUBE_U, TUBE_F, WALL = 25.0, 20.0, 1.5

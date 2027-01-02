@@ -42,7 +42,7 @@ def test_arm_holds_a_butt_within_the_servo_rating(hand):
 def test_calculated_aim_suits_each_hand():
     *_, (_, fixed) = aim.steps()
     assert aim.error(fixed)[1] < 5                       # the tweezer forgives 10 mm in simulation
-    assert aim.error(aim.needles())[1] < 3
+    assert aim.error(aim.full())[1] < 3
 
 
 @pytest.mark.parametrize("travel", [0, 0.8, 5, 14])

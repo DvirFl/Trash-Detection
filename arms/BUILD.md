@@ -107,14 +107,13 @@ Together about 10 g, without supports.
 3. Turret: bearings and spacer into the ring from below, rotor from above, clamp from below. Screw the servo under the plate, then bolt ring and plate to the deck.
 4. Bolt the shoulder housing to the rotor, then the rotor to the servo horn, with a long key through the hole in the housing. Put in the shoulder servos last.
 5. Cheeks, cross blocks and tubes. Then the elbow, wrist and roll.
-   - **Elbow blank:** the standard arm has one elbow servo, with ID 4. In the other pocket goes the printed `elbow_blank`, with the same screws. Press a 688-2RS bearing (8 x 16 x 5 mm) into it and put `elbow_blank_rotor` through, held from behind by an M3 x 12 screw and washer. The cheek screws to the rotor as to a servo horn. For the needles or the rake, fit servo 5 there instead.
+   - **Elbow blank:** the standard arm has one elbow servo, with ID 4. In the other pocket goes the printed `elbow_blank`, with the same screws. Press a 688-2RS bearing (8 x 16 x 5 mm) into it and put `elbow_blank_rotor` through, held from behind by an M3 x 12 screw and washer. The cheek screws to the rotor as to a servo horn. For the rake, fit servo 5 there instead.
 6. Needle hand: servo and pinion first. Then the nose on its two guide rods, holders and crosshead, and the cover last. Slide it by hand: the tips must stay inside the V. Check that the needles do not touch each other.
    - **Foot sensor:** glue the 49E into the pocket in the carriage, wires up, and the magnet into `magnet_ring`. Glue the ring onto the head of the left slide screw. Write down the reading at 0, 2, 7 and 14 mm of travel. If 0 and 2 mm look alike, turn the magnet over or use a stronger one.
    - **Needle servo cable:** run it on its own to the Pico board, not in the chain with the other servos. Ground is shared. The servo bus is one wire for both directions, so the board needs a small joining circuit. That circuit is not drawn yet.
    - **Tweezer instead of needles:** take off the cover, crosshead, holders and nose. Slide the two jaws onto the same guide rods, at equal distance from the middle. Blades: 4 x 0.9 mm spring steel, outline in `blade` in `cad/tweezer.py`. Round the corners, and dip the last 8 mm in liquid rubber, 0.5 mm thick on the inside.
 7. Springs last, on the mast hole 50 mm above the shoulder axis. Hook them with the arm pointing up, when they are loose. Keep fingers away from the cheeks.
-8. Only with the needle hand: elastic cord from a mast bolt around the turret ring to a hook on the deck, pulling with about 2 N all the time. A second loop across the wrist, pulling with about 0.15 N*m.
-9. **Swapping hands:** power off, cap on the needles, undo four M3 screws and one servo plug.
+8. **Swapping hands:** power off, cap on the needles, undo four M3 screws and one servo plug.
 
 ## Dust
 

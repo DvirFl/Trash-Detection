@@ -69,15 +69,14 @@ Insert holes differ by brand. Change `M3_INSERT` and `M4_INSERT` in `cad/common.
 
 ## Options
 
-Prices with VAT. All but the servos are guesses. Decide after [the hand test](TEST_PLAN.md).
+Prices with VAT. All but the servos are guesses. Decide after [the hand test](TEST_PLAN.md). The needles need no extra servo and no cords, but the two shoulder servos must push against each other, which is software.
 
 | Option | Parts | Price |
 |---|---|---|
 | Tweezer front parts | spring steel strip 4 x 0.9 mm, liquid rubber, 4 countersunk screws M3 x 8 | $12, one front is in the total above |
 | Needle front parts | 2 sewing needles 0.8 mm thick and at least 37 mm long, 2 steel pins 2 x 8 mm | $6, one front is in the total above |
-| **With the needles:** second elbow servo and cords | 1 ST3215, 1 m elastic cord 3 mm | $27 |
 | Rake hand | 1 ST3215, 0.6 m spring steel wire 1.6 mm | $35 |
-| **With the rake:** second elbow servo | 1 ST3215, the same one as for the needles | $26 |
+| **With the rake:** second elbow servo, required | 1 ST3215 | $26 |
 | Second complete tweezer or needle hand, for quick swaps | 1 ST3215, slide, sensor, camera mount | $45 |
 
 - The older list came to $660 **without** a camera. The saving is the three strong servos, one elbow servo and the plywood stand.
