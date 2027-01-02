@@ -44,7 +44,7 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | Part | Now | State |
 |---|---|---|
 | Base | hand cart first, 700 x 722 mm, deck at 356 mm, about $220. Later two hoverboard motors with added encoders in front and one rear caster | on paper; not bought before the arm works |
-| Arms | our own printed arm, all ST3215 servos, colour camera at the tip, one first, then two. Covers a strip of about 0.3 m | drawn in CAD, nothing printed; about $465 and 25 hours (estimates). Full bottles need stronger servos |
+| Arms | our own printed arm, all ST3215 servos, colour camera at the tip, one first, then two. Covers a strip of about 0.3 m | drawn in CAD, nothing printed; about $440 and 25 hours (estimates). Full bottles need stronger servos |
 | Grippers | two angled needles for dry butts (Dvir), a hand for cans, tweezer for damp butts | swapped by hand on the first arm; whether needles hold is untested |
 | Container | bag-lined rear bin, 30 L inside, up to 6 kg (arms v1.3 draft); tins of 0.9 and 1.2 L | clears the wheels at full steering and suspension travel |
 | Battery | two 256 Wh packs under the body for four arms (need: 410 Wh), one for two arms | 20 A continuous each, parallel use allowed (seller) |
@@ -65,8 +65,8 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | D18 | Needles are the main tool for butts, with a foot that sets the depth and a V that centres the butt (Dvir) | they don't need room beside the butt. The first test is free: sewing needles in real dry butts |
 | D19 | The needle lock (needles out only when the foot sensor reads pressed) may run in software for the table test with the cap. Before any test in public, it moves to a separate microcontroller that passes on the needle servo's commands, so a crash of the main computer can't push the needles out | the tips are a hazard to people and dogs; cutting the servo's power would also stop the needles pulling back |
 | D20 | The rake with ST3215 servos lifts up to 70 g: empty cans, cups, bags, empty 0.5 L bottles | calculated, not measured. 300 g with an STS3250 in the shoulder (+$125), 450 g with two and stronger springs (+$250). A full 0.5 L bottle is still too heavy |
-| D21 | Draw a tweezer hand beside the needle hand, test both by hand and on the table, then choose. The simulation favours the tweezer | first try 179 of 185 butts against 167, and 167 against 128 with loose gears. The needles' hold in a real butt is assumed, so a real test decides |
-| D22 | Keep the tip camera and the foot sensor. The cords and the second elbow servo may go, if one combined run agrees | without the camera the arm can't tell whether it holds a butt. Leaving out all four cost 9 of 85 first tries; cords or elbow servo alone made no clear difference with the tweezer |
+| D21 | Draw a tweezer hand beside the needle hand, test both by hand and on the table, then choose. The simulation favours the tweezer | first try 176 of 185 butts against 160, and 166 against 105 with loose gears. The needles' hold in a real butt is assumed, so a real test decides |
+| D22 | The first arm has the tip camera and the foot sensor, no cords and one elbow servo: about $440. The second elbow servo bolts on if the needles win the hand test | same 85 butts, first try: tweezer 83 against 81 for the full arm, needles 64 against 72. Without the camera the arm can't tell whether it holds a butt |
 | D3 | Reach comes from the arm model through `reach(arm, kind, xy)`, never from `design.AREAS` | the small hand-set areas caused D1 |
 | D4 | Both crews use the same v1.1 model; the two-arm crew just has no rear arms. Each uses its own best lanes, stops and grippers, tuned on other layouts than the ones scored | otherwise arm count and arm design are mixed up |
 | D5 | The container becomes at least 30 L | see below |
@@ -145,10 +145,9 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
 - Why it matters: 0.5 degrees of play in the turret alone moves the tip 5 mm at 0.6 m reach. The aim needed on flat ground is about 4 mm.
 - Goal: 95% of tips within 3 mm across the butt. All aim errors are 95% figures. The 4 mm above is a standard deviation, so it allows more.
 - Simulated with an ideal arm on a brick, 20 butts each, tool off centre across the butt by 4 / 6 / 8 mm: tweezer 100 / 100 / 95%, needles with V guide 85 / 50 / 5%, needles alone 30 / 0 / 0%. At 2 mm all reach 100%. So the V guide doesn't allow the 6 mm hoped for. Dry butts only.
-- **Result**, field arm with its errors, same 185 butts, first try: tweezer 179, needles with V 167. With the play in the gears open: 167 and 128. An earlier table (174 and 142) was wrong because of a fault in the simulated controller. In 10-30 mm cracks both mostly fail, because the arm assumes flat ground.
-- Tip error (95%), tweezer: 4.3 mm across and 5.3 along. Most of it is the servos' dead band plus sag: with a dead band of 0.2 degrees it drops from 5.6 to 3.4 mm in total. Correcting sag with the joint sensors is essential (14.6 mm without). The first servo has to confirm the dead band.
+- **Result**, field arm with its errors, same 185 butts, first try / within three: tweezer 176 / 182, needles with V 160 / 181. With the play in the gears open: 166 / 182 and 105 / 140. Two earlier tables were wrong because of faults in the simulated controller, which now has a regression test. In 10-30 mm cracks both mostly fail, because the arm assumes flat ground.
+- Tip error (95%) 5.8 mm. Most of it is the servos' dead band plus sag: with a dead band of 0.2 degrees it drops to 3.5 mm. Correcting sag with the joint sensors is essential. The first servo has to confirm the dead band.
 - One look at 25 mm, then down by feel, is the default. Correcting all the way down did worse, but both were run with faults that are now fixed, so it isn't proven.
-- Being checked: no cords and one elbow servo together, for both hands.
 - Any aim correction stops once the foot feels the ground, and only one controller corrects at a time.
 - Calculated tip error, 95%: 12.2 mm with no fixes, 2.6 to 3.4 mm with cords, paired servos pushed against each other, a controller that waits until the joint has moved, and the tip camera. Real servos have to confirm it.
 - Ground: flat pavement, and a brick sidewalk with sandy joints.
