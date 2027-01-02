@@ -29,7 +29,7 @@ python3 -m cad.aim                 # aim error
 | Rake | cans, cups, cartons, bags, and damp butts if the test allows | Two combs of spring wire close under the item |
 | Tweezer | dry and damp butts, caps, foil | Two spring steel blades with 0.5 mm of rubber at the tips, opening 30 mm |
 
-- **Needles or tweezer is open.** In simulation the tweezer picked 174 of 185 butts outside cracks at the first try, and the needles 142. The simulation can't show how well needles hold in a real butt, so [the hand test](TEST_PLAN.md) compares both.
+- **Needles or tweezer is open.** In simulation the tweezer picked 179 of 185 butts outside cracks at the first try, and the needles 167. With the play left open it was 167 and 128. The simulation can't show how well needles hold in a real butt, so [the hand test](TEST_PLAN.md) compares both.
 - The tweezer uses the needle hand's base, slide, servo, pinion and sensor. To change one into the other, swap the front parts, which takes a few minutes. The simulated tweezer has the same 4 x 0.9 mm blades, but opens 38 mm instead of 30, and its blades are free over 50 mm instead of 46, so they are about a fifth softer.
 - The needle tips always stay 1 mm behind the guide's edges, so they never touch flat ground. Without power the servo holds them where they are. Put a cap on the hand whenever it is not working.
 - The software may push the needles out only when the foot rests on something. A small magnetic sensor on the slide measures that. Rules for the software:
@@ -67,7 +67,21 @@ The cords alone gain nothing, because sag dominates at that point. Later they ma
 
 ## If the tweezer wins: a simpler arm
 
-Calculated with the tweezer. Not drawn, and waiting for a check in the simulation.
+Loads calculated with the tweezer. Not drawn.
+
+**Simulated, one try each on 85 butts on and between bricks.** A difference of 5 is within chance.
+
+| Arm | Picked at the first try |
+|---|---|
+| As drawn | 80 |
+| One elbow servo | 82 |
+| No cords | 83 |
+| No tip camera | 78 |
+| No foot sensor, ground felt by servo load | 81 |
+| All four left out | 71, and 80 within three tries (as drawn: 83) |
+| As drawn, but the software does not correct until the joint sensor shows that the joint arrived | 65 |
+
+So each part can go on its own, but all four together cost picks. The correcting software matters most. The simulation used the weights of the full arm.
 
 | | Arm as drawn | Simplest arm |
 |---|---|---|
