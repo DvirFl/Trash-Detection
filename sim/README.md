@@ -134,7 +134,7 @@ A controller that corrects the joints until they arrive is a must, and lowering 
 | `hand.py` | tweezer, needles, foot sensor, and the lock that lets the needles out only when the foot is pressed |
 | `pico/` | the same lock for a separate board, which pulls the needles in if the main computer goes silent |
 
-100 butts on paving stones that no setting was tuned on, same arm errors as above (`ROVER_ARM=field python -m garbage_sim.real_run`, rows in `results/real_arm_code.jsonl`):
+**If the camera sees the butt perfectly:** 100 butts on paving stones that no setting was tuned on, same arm errors as above (`ROVER_ARM=field python -m garbage_sim.real_run`, rows in `results/real_arm_code.jsonl`):
 
 <!-- table pick_code -->
 | Hand | Elbow servos | Cords | Joints with open play | First try | Within 3 | Butts | Mean time |
