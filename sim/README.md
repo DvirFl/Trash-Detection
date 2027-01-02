@@ -59,12 +59,15 @@ These figures are for an arm without play, bending or sag, so a real arm will do
 
 Field arm with the sizes, masses and tweezer of `arms-field/`, all servos ST3215, 50 butts per cell (35 in a joint). Same butts and same errors for both tools. Bricks are 10 x 20 cm, with sandy joints 2 to 8 mm wide, and one in five stands up by up to 5 mm. The arm has sag, a dead band, bending, 4 mm of calibration error and a wrong ground height of 4 mm. It corrects its aim with the tip camera at 25 mm, then goes down until it feels the ground. First try / within 3 tries:
 
+<!-- table needles -->
 | Butt | Tweezer | Needles with V guide | Tweezer, play open | Needles, play open |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Flat concrete | 49 / 50 | 46 / 49 | 48 / 49 | 30 / 38 |
 | On a brick | 48 / 50 | 44 / 50 | 45 / 50 | 28 / 39 |
 | Across a joint | 47 / 49 | 41 / 49 | 42 / 49 | 26 / 37 |
-| In a joint (of 35) | 32 / 33 | 29 / 33 | 31 / 34 | 21 / 26 |
+| In a joint | 32 / 33 | 29 / 33 | 31 / 34 | 21 / 26 |
+| **All 185** | 176 / 182 | 160 / 181 | 166 / 182 | 105 / 140 |
+<!-- end -->
 
 - **The tweezer is a little better, and much more tolerant.** With play closed it got 176 of 185 at the first try, the needles 160. With play open, 166 against 105. The needles depend on small details of the controller: versions of it that differ only in when they wait gave them 160 to 167 and 105 to 128, and the tweezer 176 to 179 and 166 to 167. Play is "closed" by cords and by servo pairs that push against each other. The roll joint always has play.
 - **Aim error that each tool survives** (perfect arm, one try, on a brick, across the butt): tweezer as drawn, 30 mm open, 38 of 40 at 8 mm, 37 at 10 mm, 28 at 12 mm. Needles with guide 17 of 20 at 4 mm, 10 of 20 at 6 mm. Needles without guide 20 of 20 at 2 mm, 6 of 20 at 4 mm.
@@ -82,29 +85,40 @@ Field arm with the sizes, masses and tweezer of `arms-field/`, all servos ST3215
 
 `python -m garbage_sim.budget 50 out.jsonl` with `ROVER_ARM=field`: the tweezer, one try, one change at a time, on the same 85 butts (50 on a brick, 35 in a joint). The aim before the tip camera's look is off by 4.5 mm in 95% of cases, the vision thread's figure for the mast camera, plus the calibration error. A difference of 5 picks or less is within chance.
 
-| Arm | Picked of 85 | Tip error, 95% |
-|---|---|---|
-| Field arm | 81 | 5.8 mm |
-| No sag and no dead band | 82 | 2.5 mm |
-| No dead band | 83 | 2.3 mm |
-| Dead band 0.2 instead of 0.8 degrees | 83 | 3.5 mm |
-| Play open on all joints | 78 | 7.6 mm |
-| Structure doesn't bend | 82 | 5.8 mm |
-| Right ground height, and the planner sees each stone | 70 | 5.3 mm |
-| **Sag not corrected by the controller** | 65 | 14.2 mm |
-| One elbow servo instead of two | 83 | 7.1 mm |
-| No cords | 81 | 6.5 mm |
-| **No cords and one elbow servo** | 83 | 6.8 mm |
-| No tip camera | 78 | 9.1 mm |
-| No foot switch, feels the ground by servo load | 83 | 5.8 mm |
-| No foot switch, goes 6 mm deeper blindly | 79 | 8.7 mm |
-| **No cords, one elbow servo, no tip camera, no foot switch; feels by load** | 71 | 11.8 mm |
+<!-- table arm_errors -->
+| Arm | Picked | Butts | Tip error, 95% |
+| --- | --- | --- | --- |
+| Field arm | 81 | 85 | 5.8 mm |
+| No sag and no dead band | 82 | 85 | 2.5 mm |
+| No dead band | 83 | 85 | 2.3 mm |
+| Dead band 0.2 instead of 0.8 degrees | 83 | 85 | 3.5 mm |
+| Play open on all joints | 78 | 85 | 7.6 mm |
+| Structure doesn't bend | 82 | 85 | 5.8 mm |
+| Right ground height, and the planner sees each stone | 70 | 85 | 5.3 mm |
+| **Sag not corrected by the controller** | 65 | 85 | 14.2 mm |
+| One elbow servo instead of two | 83 | 85 | 7.1 mm |
+| No cords | 81 | 85 | 6.5 mm |
+| **No cords and one elbow servo** | 83 | 85 | 6.8 mm |
+| No tip camera | 78 | 85 | 9.1 mm |
+| No foot switch, feels the ground by servo load | 83 | 85 | 5.8 mm |
+| No foot switch, goes 6 mm deeper blindly | 79 | 85 | 8.7 mm |
+| **No cords, one elbow servo, no tip camera, no foot switch; feels by load** | 71 | 85 | 11.8 mm |
+<!-- end -->
 
 I have not looked into why a planner that sees the stones does worse in joints.
 
 Within three tries the simplest arm got 80 of 85 and the full one 83, before the last small change to the controller.
 
-**Cheaper arm, no cords and one elbow servo** (`results/cheaper_arm.jsonl`), first try / within 3 tries, of 85: tweezer 83 / 84, full arm 81 / 84. Needles with guide 64 / 80, full arm 72 / 82. So the tweezer doesn't need the cords or the second servo. The needles probably do.
+**Cheaper arm, no cords and one elbow servo** (`results/cheaper_arm.jsonl`), first try / within 3 tries:
+
+<!-- table cheaper_arm -->
+| Arm | Tweezer | Needles with V guide | Butts |
+| --- | --- | --- | --- |
+| Field arm | 81 / 84 | 72 / 82 | 85 |
+| No cords, one elbow servo | 83 / 84 | 64 / 80 | 85 |
+<!-- end -->
+
+So the tweezer doesn't need the cords or the second servo. These runs used the simulation's own pick code. With the real arm's code below, the needles don't need them either.
 
 A controller that corrects the joints until they arrive is a must, and lowering the servos' dead band helps the aim most. Cords, the second elbow servo, the foot switch and the tip camera can each be left out, but not all together without losing first tries. Feeling by load is my guess of what an ST3215 reports: 1% of stall as noise, and no friction in the gears, which could hide the touch.
 
@@ -120,22 +134,30 @@ A controller that corrects the joints until they arrive is a must, and lowering 
 | `hand.py` | tweezer, needles, foot sensor, and the lock that lets the needles out only when the foot is pressed |
 | `pico/` | the same lock for a separate board, which pulls the needles in if the main computer goes silent |
 
-100 butts on paving stones that no setting was tuned on, same arm errors as above, play closed (`ROVER_ARM=field python -m garbage_sim.real_run`, rows in `results/real_arm_code.jsonl`):
+100 butts on paving stones that no setting was tuned on, same arm errors as above (`ROVER_ARM=field python -m garbage_sim.real_run`, rows in `results/real_arm_code.jsonl`):
 
-| Arm, hand | First try | Within 3 tries | Time per butt |
-|---|---|---|---|
-| Field arm, tweezer | 97 | 98 | 9.2 s |
-| Without cords, one elbow servo, tweezer | 98 | 100 | 9.5 s |
-| Field arm, needles | 94 | 97 | 9.5 s |
-| Without cords, one elbow servo, needles | 95 | 99 | 9.6 s |
+<!-- table pick_code -->
+| Hand | Elbow servos | Cords | Joints with open play | First try | Within 3 | Butts | Mean time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| tweezer | 2 | yes | roll | 96 | 99 | 100 | 10.1 s |
+| tweezer | 1 | no | turret+elbow+wrist+roll | 97 | 100 | 100 | 10.4 s |
+| tweezer | 1 | no | turret+shoulder+elbow+wrist+roll | 95 | 100 | 100 | 10.7 s |
+| needles | 2 | yes | roll | 85 | 94 | 100 | 11.2 s |
+| needles | 1 | no | turret+elbow+wrist+roll | 91 | 93 | 100 | 11.0 s |
+| needles | 1 | no | turret+shoulder+elbow+wrist+roll | 66 | 77 | 100 | 14.6 s |
 
-The first version took about 27 s from the parked pose and back, and picked 97 / 100 (tweezer) and 94 / 99 (needles) of the same butts with the cheaper arm. The time is now from in front of the tin and back to it, as between two butts. Where a first-try pick spends it, cheaper arm with tweezer: 1.7 s there, 2.1 s aiming, 1.1 s down, 0.5 s closing, 0.4 s lift and check, 2.6 s to the tin, 0.3 s opening, 0.7 s back.
+Made with: model printed arm, arms 3c91246cce, ground pavers, code 3d4686b59d, seeds 5000 to 5099.
+<!-- end -->
 
-- Joints turn at up to 1.2 rad/s, a quarter of the servo's no-load speed. Load stays below 35% of stall except for moments under 0.05 s.
-- The code leads each target by the servo's lag, a guess of 0.1 s. With a true lag of 0.05 or 0.15 s, an earlier version still picked 38 and 37 of 40 at the first try. Measure it on the first servo.
+- **The needles need a shoulder without play**, which its two servos give by pushing against each other. A second elbow servo and cords don't help them here.
+- The first, slow version of this code took about 27 s from the parked pose and back. On the same 100 butts, cheaper arm, it picked 95 / 100 with the tweezer and 78 / 90 with the needles. The time is now from in front of the tin and back to it, as between two butts.
+- Joints turn at up to 1.2 rad/s, a quarter of the servo's no-load speed. Load stayed below 35% of stall.
+- **Measure the servo's lag first.** The code leads each target by 0.1 s, a guess. If the true lag is 0.05 s, the needles drop to 42 of 80 at the first try and the tweezer gets 72. At 0.15 s they get 74 and 77. At 0.1 s the tweezer gets 76 (80 butts used for tuning, cheaper arm).
 - The arm settles 14 mm above the ground before it touches down. Without that, the elbow crosses its dead band on the way down and the tip drifts 5 to 10 mm.
 - Not counted: driving, and the time the camera program needs for a picture.
 - The tweezer needs no Pico. Only the needles do.
+
+*Corrected on 2 January 2027.* A table here showed the needles level with the tweezer (95 and 98 of 100). Those runs simulated the stronger v1.1 arm by mistake. The study now refuses to run on it, every row stores its settings, and `python -m garbage_sim.tables` builds all tables in this section and the two before it from the result files.
 
 Not done: `pico/main.py` has never run on a board and refuses to start until the foot table and needle positions are measured. The circuit that joins its UART to the one-wire servo bus is not drawn. In the simulation the camera sees the butt's true place with a small error; vision's picker is not connected yet.
 

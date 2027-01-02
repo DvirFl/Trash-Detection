@@ -26,6 +26,7 @@ PARTS = {
     "one elbow servo": replace(BASE, **ONE_ELBOW),
     "no cords": replace(BASE, play=(PLAY, 0., 0., PLAY, PLAY), preload=0.),
     "no cords, one elbow": PLAIN,
+    "no cords, one elbow, shoulder play open": replace(PLAIN, play=(PLAY,) * 5),
     "no tip camera": replace(BASE, tip_camera=False),
     "no foot: feel by load": replace(BASE, by_load=True),
     "no foot: 6 mm deeper": replace(BASE, touch=False, press=.006),

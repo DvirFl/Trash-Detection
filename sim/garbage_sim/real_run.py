@@ -147,16 +147,24 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
 
 def _case(a):
     from . import budget
+    from .origin import origin
     tool, arm, seed = a
     r, sim = run(seed, "pavers", budget.CASES[arm], tool, budget.MAST)
-    return dict(tool=tool, arm=arm, seed=seed, binned=bool(sim.p.in_bin()), time=round(sum(r.seconds.values()), 1), **(vars(r) | dict(seconds={k: round(v, 2) for k, v in r.seconds.items()})))
+    return dict(tool=tool, arm=arm, seed=seed, binned=bool(sim.p.in_bin()), time=round(sum(r.seconds.values()), 1), **(vars(r) | dict(seconds={k: round(v, 2) for k, v in r.seconds.items()})),
+                **origin(budget.CASES[arm], "pavers"))
 
 
-def main(n=100, first=3000, out="results/real_arm_code.jsonl"):
+CASES = ("field arm", "no cords, one elbow", "no cords, one elbow, shoulder play open")
+
+
+def main(n=100, first=5000, out="results/real_arm_code.jsonl"):
     """The real arm's code on n butts, with both tools, on the full and the cheaper arm."""
     import json
+    import os
+    if os.environ.get("ROVER_ARM") != "field":
+        raise SystemExit("Set ROVER_ARM=field. Without it the stronger v1.1 arm is simulated, not the printed one")
     from concurrent.futures import ProcessPoolExecutor
-    todo = [(t, c, k) for t in ("tweezer", "needles") for c in ("field arm", "no cords, one elbow") for k in range(first, first + n)]
+    todo = [(t, c, k) for t in ("tweezer", "needles") for c in CASES for k in range(first, first + n)]
     with ProcessPoolExecutor() as pool:
         rows = list(pool.map(_case, todo))
     with open(out, "w") as f:

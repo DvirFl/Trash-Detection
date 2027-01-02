@@ -15,7 +15,7 @@ class Follower:
     """Moves joints at limited speed. `wait(s)` lets time pass: time.sleep on the rover, physics in the simulation."""
 
     def __init__(self, servos: Servos, wait: Callable[[float], None], rate: float = 50., gain: float = .08, most: float = np.radians(2.9),
-                 near: float = np.radians(2), lag: float = .1, kick: float = 12.):
+                 near: float = np.radians(4), lag: float = .1, kick: float = 12.):
         """gain: share of the error added per step. most: limit of the sum. near: while moving, only errors below this are added up."""
         self.servos, self.wait, self.dt = servos, wait, 1 / rate
         self.gain, self.most, self.near, self.lag = gain, most, near, lag
