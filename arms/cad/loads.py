@@ -4,14 +4,14 @@ from functools import lru_cache
 import numpy as np
 
 from . import joints as J, turret as T
-from .assembly import FORE, UPPER, links, poses
+from .assembly import ELBOW_SERVOS, FORE, UPPER, links, poses
 
 ASA, FILL = 1.07e-6, 0.70                # kg/mm3; share of a part's volume that is plastic (4 walls, 30 % infill)
 ALU, STEEL = 2.70e-6, 7.9e-6
 SERVO_KG = {"turret": 0.055, "shoulder": 0.055, "elbow": 0.055, "wrist": 0.055, "roll": 0.055, "tweezer": 0.055, "needle": 0.055, "rake": 0.055}
 HARDWARE = {"upper": 0.060, "fore": 0.040, "wrist": 0.015, "roll": 0.010, "turret": 0.060}      # screws, inserts, cable (estimate)
-RATED = {"turret": 0.98, "upper": 1.96, "fore": 1.96, "wrist": 0.98, "roll": 0.98}          # N*m: ST3215, two at shoulder and elbow
-RATED_STRONG = RATED | {"upper": 3.14, "fore": 3.14}                                           # STS3250 at shoulder and elbow
+RATED = {"turret": 0.98, "upper": 1.96, "fore": 0.98 * ELBOW_SERVOS, "wrist": 0.98, "roll": 0.98}          # N*m: ST3215, two at the shoulder
+RATED_STRONG = RATED | {"upper": 3.14, "fore": 1.57 * ELBOW_SERVOS}                                           # STS3250 at shoulder and elbow
 
 
 def mass(name: str, part) -> float:

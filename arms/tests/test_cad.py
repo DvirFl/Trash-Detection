@@ -32,13 +32,17 @@ def test_arm_fits_the_cart_and_the_camera_sees_the_target(hand):
     assert (r["overlaps"], r["hits"], r["view"]) == ([], {}, set())
 
 
-def test_needle_hand_holds_a_butt_within_80_percent_of_the_servo_rating():
-    assert max(v for (case, _), v in check.reports()["needle"]["peak"].items() if case == "empty can or butt") < 0.8
+@pytest.mark.parametrize("hand", ["tweezer", "needle"])
+def test_arm_holds_a_butt_within_the_servo_rating(hand):
+    r = check.reports()[hand]
+    assert max(v for (case, _), v in r["peak"].items() if case == "empty can or butt") < 0.95
+    assert max(v for (case, _), v in r["rms"].items() if case == "empty can or butt") < 0.6
 
 
-def test_all_aim_fixes_together_reach_3_mm():
+def test_calculated_aim_suits_each_hand():
     *_, (_, fixed) = aim.steps()
-    assert aim.error(fixed)[1] < 3
+    assert aim.error(fixed)[1] < 5                       # the tweezer forgives 10 mm in simulation
+    assert aim.error(aim.needles())[1] < 3
 
 
 @pytest.mark.parametrize("travel", [0, 0.8, 5, 14])

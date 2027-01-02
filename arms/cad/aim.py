@@ -33,7 +33,8 @@ class Setup:
     fore: float = F.FORE / 1000
     servos: Servos = ALL_3215
     turret_play_left: float = 1.0                # share of the play that is open
-    against: float = 0.0                         # N*m, the two servos of shoulder and elbow pushed against each other
+    elbow: int = 1                               # servos in the elbow
+    against: float = 0.0                         # N*m, paired servos pushed against each other
     wrist_band: float = 0.0                      # N*m, rubber band on the wrist
     sag_left: float = 1.0                        # share left after the software adds the known sag
     dead_left: float = 1.0                       # share left after the software nudges until the sensor reads right
@@ -62,10 +63,10 @@ def error(s: Setup, r=(0.20, 0.44), n=4000, seed=0):
         fwd, side, load = jacobian(x, s)
         u = lambda w: rng.uniform(-1, 1, (n, 4)) * np.array(w)  # noqa: E731
         load[3] += s.wrist_band
-        held = (np.abs(load) > CLOSE) | (np.array([0, s.against, s.against, 0]) > CLOSE)
+        held = (np.abs(load) > CLOSE) | (np.array([0, s.against, s.against * (s.elbow == 2), 0]) > CLOSE)
         left = np.where(held, 0.1, 1.0)          # share of the play that stays open: assumed
         left[0] = s.turret_play_left
-        sag = np.abs(load) * np.array(v.sag) * s.sag_left * rng.uniform(.8, 1, (n, 1))
+        sag = np.abs(load) * np.array(v.sag) * [1, 1, 2 / s.elbow, 1] * s.sag_left * rng.uniform(.8, 1, (n, 1))
         play = u(v.play) / 2 * left
         e = sag + play + u(v.dead) / 2 * s.dead_left + u(v.repeat)
         if s.camera:                             # corrected from a look 25 mm up; play that nothing holds closed comes back in full
@@ -78,10 +79,8 @@ def error(s: Setup, r=(0.20, 0.44), n=4000, seed=0):
 def steps():
     s = Setup()
     yield "As it comes, default settings", s
-    s = replace(s, turret_play_left=0.1, wrist_band=0.15)
-    yield "+ elastic cord on turret and wrist", s
     s = replace(s, against=0.25)
-    yield "+ paired servos pushed against each other", s
+    yield "+ shoulder servos pushed against each other", s
     s = replace(s, sag_left=0.2)
     yield "+ software adds the known sag", s
     s = replace(s, dead_left=0.3)
@@ -97,18 +96,18 @@ def mixed(*strong) -> Servos:
                      (ALL_3215.repeat, STRONG.repeat))))
 
 
-EXTRA = (75 - 22) * 1.18                                     # $ per servo with VAT, without shipping
 CHOICES = {"all ST3215": (), "STS3250 in elbow": ("fore",), "STS3250 in turret, elbow": ("turret", "fore"),
            "STS3250 in turret, shoulder, elbow": ("turret", "upper", "fore")}
+
+
+def needles() -> Setup:
+    """The arm with everything that the needles need: second elbow servo and cords."""
+    return Setup(elbow=2, turret_play_left=0.1, wrist_band=0.15, against=0.25, sag_left=0.2, dead_left=0.3, camera=1.0)
 
 
 if __name__ == "__main__":
     for name, s in steps():
         print("{:60s} {:5.1f} {:5.1f}".format(name, *error(s)))
-    print()
+    print("{:60s} {:5.1f} {:5.1f}".format("same, second elbow servo and cords", *error(needles())))
     for name, joints in CHOICES.items():
-        v = mixed(*joints)
-        cost = EXTRA * sum(1 if j == "turret" else 2 for j in joints)
-        print(f"{name:36s} +${cost:3.0f}  no camera {error(replace(s, servos=v, camera=0))[1]:4.1f}  camera 1 mm "
-              f"{error(replace(s, servos=v, camera=1.0))[1]:4.1f}  camera 2 mm {error(replace(s, servos=v, camera=2.0))[1]:4.1f}  "
-              f"camera 1 mm, servos not pushed {error(replace(s, servos=v, camera=1.0, against=0))[1]:4.1f}")
+        print(f"{name:36s} with second elbow servo and cords {error(replace(needles(), servos=mixed(*joints)))[1]:4.1f}")

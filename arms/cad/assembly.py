@@ -7,6 +7,7 @@ import numpy as np
 from . import hand as H, joints as J, needle as N, rake as R, stand, turret as T, tweezer as Z, wrist as W
 from .common import *
 
+ELBOW_SERVOS = 1                         # 1: a blank with a bearing takes the second place. 2: for needles and rake
 UPPER, FORE, WRIST_TO_TOOL = 270.0, 250.0, 75.0      # the shortest links that still cover field.AREA
 MAST_TOP = 70.0                          # upper of the three spring holes
 TUBE_U, TUBE_F, WALL = 25.0, 20.0, 1.5
@@ -39,7 +40,9 @@ def links(where="cart", hand="needle") -> dict:
                   | {f"servo_plate_{i}": up * p * ret for i, p in enumerate(J.PAIR)},
         "upper": {"cheek_0": ck, "cheek_1": FLIP * ck, "cross_block_25": J.cross_block(TUBE_U), "tube_25": tube(TUBE_U, TUBE_U_X),
                   "elbow_housing": Pos(UPPER, 0, 0) * FLIP * J.pair_housing(tube=TUBE_U)}
-                 | {f"servo_elbow_{i}": s for i, s in enumerate(el)}
+                 | ({"servo_elbow_0": el[0], "servo_elbow_1": el[1]} if ELBOW_SERVOS == 2 else
+                    {"servo_elbow_0": el[0], "elbow_blank": Pos(UPPER, 0, 0) * FLIP * J.PAIR[1] * J.blank(),
+                     "elbow_blank_rotor": Pos(UPPER, 0, 0) * FLIP * J.PAIR[1] * J.blank_rotor()})
                  | {f"servo_plate_{i+2}": Pos(UPPER, 0, 0) * FLIP * p * ret for i, p in enumerate(J.PAIR)},
         "fore": {"cheek_2": ck, "cheek_3": FLIP * ck, "cross_block_20": J.cross_block(TUBE_F), "tube_20": tube(TUBE_F, TUBE_F_X),
                  "wrist_housing": Pos(FORE, 0, 0) * W.servo_in_forearm(TUBE_F), "wrist_plate": Pos(FORE, 0, 0) * W.retainer(),
@@ -139,7 +142,7 @@ class Clash:
               ("servo_roll", "rake_frame"), ("servo_rake", "rake_left"), ("servo_rake", "rake_puck"), ("rake_pivots", "rake_right"),
               ("rake_left", "rake_right"),             # their gears mesh: checked with exact solids in tests/test_cad.py
              
-              *((f"servo_{j}_{i}", f"cheek_{c}") for j, a in (("shoulder", 0), ("elbow", 2)) for i in (0, 1) for c in (a, a + 1))}
+              *(("elbow_blank_rotor", f"cheek_{c}") for c in (2, 3)), *((f"servo_{j}_{i}", f"cheek_{c}") for j, a in (("shoulder", 0), ("elbow", 2)) for i in (0, 1) for c in (a, a + 1))}
 
     def __init__(self, hand="needle", where="cart", tol=0.05):
         import fcl

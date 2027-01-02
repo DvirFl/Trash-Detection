@@ -19,7 +19,7 @@ LIMITS = {"turret": (F.TURN_MIN, 200), "upper": (-190, 30), "fore": (0, 150), "w
 AXES = {"turret": "0 0 1", "upper": "0 1 0", "fore": "0 1 0", "wrist": "0 1 0", "roll": "1 0 0"}
 ORIGIN = {"turret": (0, 0, F.DECK), "upper": (0, 0, T.SHOULDER), "fore": (A.UPPER, 0, 0), "wrist": (A.FORE, 0, 0),
           "roll": (A.WRIST_TO_TOOL, 0, 0)}
-SERVOS = {"turret": 1, "upper": 2, "fore": 2, "wrist": 1, "roll": 1}
+SERVOS = {"turret": 1, "upper": 2, "fore": A.ELBOW_SERVOS, "wrist": 1, "roll": 1}
 FLOAT_K, FLOAT_F = 150.0, 1.2                    # slide spring, N/m, and its push at rest, N
 SPRING_Y = 30.0                                  # the two shoulder springs sit this far left and right (no effect on torque)
 

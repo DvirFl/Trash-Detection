@@ -29,7 +29,7 @@ python3 -m cad.aim                 # aim error
 | Rake | cans, cups, cartons, bags, and damp butts if the test allows | Two combs of spring wire close under the item |
 | Tweezer | dry and damp butts, caps, foil | Two spring steel blades with 0.5 mm of rubber at the tips, opening 30 mm |
 
-- **Needles or tweezer is open.** In simulation the tweezer picked 179 of 185 butts outside cracks at the first try, and the needles 167. With the play left open it was 167 and 128. The simulation can't show how well needles hold in a real butt, so [the hand test](TEST_PLAN.md) compares both.
+- **Needles or tweezer is open.** In simulation the tweezer picked 179 of 185 butts outside cracks at the first try, and the needles 167. That was with the second elbow servo and cords. See below for the standard arm. The simulation can't show how well needles hold in a real butt, so [the hand test](TEST_PLAN.md) compares both.
 - The tweezer uses the needle hand's base, slide, servo, pinion and sensor. To change one into the other, swap the front parts, which takes a few minutes. The simulated tweezer has the same 4 x 0.9 mm blades, but opens 38 mm instead of 30, and its blades are free over 50 mm instead of 46, so they are about a fifth softer.
 - The needle tips always stay 1 mm behind the guide's edges, so they never touch flat ground. Without power the servo holds them where they are. Put a cap on the hand whenever it is not working.
 - The software may push the needles out only when the foot rests on something. A small magnetic sensor on the slide measures that. Rules for the software:
@@ -42,89 +42,58 @@ python3 -m cad.aim                 # aim error
 - The V guide is too wide for narrow cracks.
 - The rake picked all seven kinds of litter tried in an earlier simulation on pavement (6 of 6 each), but not a 2 mm thick card (0 of 6). On 30 mm grass it failed with a full bottle.
 
+## The standard arm and its options
+
+The standard arm has **one servo in the elbow**, and a printed blank with a bearing (`elbow_blank`) where a second one can go. It needs no elastic cords.
+
+| For | Add | Why |
+|---|---|---|
+| Tweezer | nothing | 83 of 85 butts at the first try in simulation, against 81 with everything fitted |
+| Needles | second elbow servo and the cords, about $27 | 64 of 85 without them, 72 with them |
+| Rake | second elbow servo, about $26 | one servo would work at 119% of its rating with an empty can, and 106% on average, so it would overheat |
+
+The tip camera and the foot sensor stay in every version: without the camera the arm can't tell if it holds a butt. To fit the second servo, unscrew the blank, then set `ELBOW_SERVOS = 2` in `cad/assembly.py` for the checks.
+
 ## Aim
 
-Goal: 3 mm in 95% of picks without the guide. Calculated, not measured, for eight ST3215 servos:
-
-| Fixes, added one after another | Error in 95% of picks |
-|---|---|
-| None | 12.2 mm |
-| Elastic cord on turret and wrist, paired servos pushed lightly against each other | 12.8 mm |
-| Software adds the known sag | 6.4 mm |
-| Software nudges each joint until its sensor reads right | 3.6 mm |
-| Colour camera at the tip, good to 1 mm | **2.6 mm** |
-
-**The physics simulation is less optimistic:** 5.6 mm with the dead band at 0.8 degrees, and 3.4 mm at 0.2. So the 3 mm goal depends on how small the real servo's dead band can be set, which [step 2 of the test plan](TEST_PLAN.md) measures.
-
-The cords alone gain nothing, because sag dominates at that point. Later they matter: without pushing the paired servos against each other, the last row is 3.7 mm. Close to the cart, the weight on the shoulder and elbow changes direction, so gravity does not hold their play closed.
-
-| Servos | Extra cost with VAT | Camera 1 mm | Camera 2 mm |
-|---|---|---|---|
-| **All ST3215** | | 2.6 mm | 3.4 mm |
-| STS3250 in the elbow | $125 | 2.3 mm | 3.2 mm |
-| STS3250 in turret and elbow | $188 | 2.1 mm | 3.0 mm |
-| STS3250 in turret, shoulder and elbow | $313 | 1.5 mm | 2.5 mm |
-
-**Choice: all ST3215.** The STS3250 has the same outline, so a joint can be upgraded later without new prints. Play, sag and dead band are published measurements of one [STS3215, the same servo family,](https://robonine.com/testing-of-feetech-sts3215-servomotor-backlash-repeatability-and-torque/) and one [STS3250](https://robonine.com/feetech-sts3250-smart-actuator-evaluation-of-accuracy-torque-and-backlash/). How much play a push closes is my assumption, and the first servo test measures it.
-
-## If the tweezer wins: a simpler arm
-
-Loads calculated with the tweezer.
-
-**Simulated, one try each on 85 butts on and between bricks.** A difference of 5 is within chance.
-
-| Arm | Picked at the first try |
-|---|---|
-| As drawn | 80 |
-| One elbow servo | 82 |
-| No cords | 83 |
-| No tip camera | 78 |
-| No foot sensor, ground felt by servo load | 81 |
-| All four left out | 71, and 80 within three tries (as drawn: 83) |
-| As drawn, but the software does not correct until the joint sensor shows that the joint arrived | 65 |
-
-- **Stays:** the tip camera, because without it the arm can't tell if it holds a butt, and the foot sensor.
-- **May go,** if a last check of both together agrees: the cords and the second elbow servo. `elbow_blank` bolts in where that servo goes, so it can be added later.
-
-Each part can go on its own, but all four together cost picks. The correcting software matters most. The simulation used the weights of the full arm.
-
-| | Arm as drawn | Simpler arm |
+| 95% of picks are closer than | Standard arm | With second elbow servo and cords |
 |---|---|---|
-| Servos | 8 | 7: a blank replaces the second elbow servo |
-| Cords | yes | no |
-| Tip camera and foot sensor | yes | yes |
-| Moving weight | 1.23 kg | about 1.17 kg |
-| Shoulder, worst moment | 74% | about 71% |
-| Elbow, worst moment | 41% | about 83% |
-| Price | about $465 | about $440 |
+| My calculation, no fixes | 15.7 mm | 12.8 mm |
+| + software adds the known sag | 7.2 mm | 6.4 mm |
+| + software nudges each joint until its sensor reads right | 4.9 mm | 3.6 mm |
+| + tip camera, good to 1 mm | 4.0 mm | 2.6 mm |
+| Physics simulation, dead band 0.8 degrees | | 5.6 mm |
+| Physics simulation, dead band 0.2 degrees | | 3.4 mm |
 
-- The shoulder needs both servos: one would reach 133%. One STS3250 would do, at 83%, but costs more than two ST3215.
-- The springs stay. Without them the shoulder is far over its rating.
-- It can push paired servos against each other only in the shoulder. That push is software and costs nothing.
+- The simulation is less optimistic than my calculation, so trust it more. The error depends on how small the real servo's dead band can be set, which [step 2 of the test plan](TEST_PLAN.md) measures.
+- In simulation the tweezer still picked 37 of 40 butts at 10 mm off centre, so the standard arm is good enough for it. The needles need about 4 mm.
+- The software that corrects each joint matters most: without it, 65 of 85 picks instead of 80.
+- All servos are ST3215. The stronger STS3250 has the same outline and can replace any of them later, for about $63 more each. Play, sag and dead band are published measurements of one [STS3215, the same servo family,](https://robonine.com/testing-of-feetech-sts3215-servomotor-backlash-repeatability-and-torque/) and one [STS3250](https://robonine.com/feetech-sts3250-smart-actuator-evaluation-of-accuracy-torque-and-backlash/).
 
 ## Simulation model
 
-`models/field_arm_needle.xml` and `models/field_arm_tweezer.xml` are MuJoCo models made from the drawn parts, with their real shapes, weights and springs: `python3 -m cad.mjcf needle`. Play, dead band and cords are not in them. Damping and friction are guesses.
+`models/field_arm_needle.xml` and `models/field_arm_tweezer.xml` are MuJoCo models made from the drawn parts, with their real shapes, weights and springs: `python3 -m cad.mjcf needle`. They have one elbow servo. Play, dead band and cords are not in them. Damping and friction are guesses.
 
 ## Loads
 
 Share of the torque the servos can hold all day, worst moment and average over a pick:
 
-| Hand and item | Shoulder | Elbow |
-|---|---|---|
-| Needle, butt | 76%, 49% | 46%, 28% |
-| Rake, empty can | 93%, 61% | 60%, 54% |
-| Rake, full 0.5 L bottle, with four STS3250 and stronger springs | 106%, 78% | 78%, 70% |
+| Hand and item | Shoulder | Elbow, one servo | Elbow, two servos |
+|---|---|---|---|
+| Tweezer, butt | 72%, 43% | 83%, 50% | 41%, 25% |
+| Needles, butt | 74%, 45% | 89%, 53% | 45%, 27% |
+| Rake, empty can | 88%, 60% | **119%, 106%** | 59%, 53% |
 
-- The rake folds in before it turns, and lets go 40 mm ahead of the can box's middle. That brought the shoulder down from 106%.
-- Pushing the paired servos against each other adds about 25% per servo. Do it only for the last few centimetres down.
-- What the rake may lift, calculated with the worst moment at or below 100%:
+- The moving arm weighs 1.19 kg with the tweezer. The shoulder needs both of its servos, and the springs: without them it is far over its rating.
+- Pushing the two shoulder servos lightly against each other closes their play. It is software only, and adds about 25% per servo. Do it only for the last few centimetres down.
+
+What the rake may lift, with two elbow servos and the worst moment at or below 100%:
 
 | Servos | Item up to | Examples, my estimates of weight |
 |---|---|---|
 | All ST3215 | 70 g | empty cans, cups, cartons and 0.5 L bottles, bags, wrappers |
-| STS3250 in the shoulder, $125 more | 300 g | a can or bottle that is half full |
-| STS3250 in shoulder and elbow, $250 more, with stronger springs | 450 g | most items. A full 0.5 L bottle still reaches 106% |
+| STS3250 in the shoulder, about $125 more | 300 g | a can or bottle that is half full |
+| STS3250 in shoulder and elbow, about $250 more, with stronger springs | 450 g | most items. A full 0.5 L bottle still reaches 106% |
 
 ## Where it works
 
