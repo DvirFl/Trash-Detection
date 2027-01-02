@@ -85,12 +85,18 @@ class Cloud:
         return True
 
 
+def aside(arm: str) -> dict[str, float]:
+    """Pose out of the other arm's way. Arms v1.1 gives only the turret angle, later versions the whole pose."""
+    a = design.ASIDE[arm]
+    return dict(a) if isinstance(a, dict) else design.TRANSIT[arm] | {"turret": a}
+
+
 def rest(arm: str) -> dict[str, float]:
     """Joint angles of an idle arm. Front arms rest raised and turned forward: folded at their side, as in
     design.CARRY, they block almost half of a rear arm's reach. Rear arms rest 12 deg higher than CARRY, clear of
     the wheel, and turned out of the way of long items on their way from a front arm to the bin."""
     if arm[0] == "f":
-        pose = design.TRANSIT[arm] | {"turret": design.ASIDE[arm]}
+        pose = design.TRANSIT[arm] | {"turret": design.BY_NAME[arm].side * radians(30)}
     else:
         pose = design.CARRY[arm] | {"upper": design.CARRY[arm]["upper"] - radians(12),
                                     "turret": design.BY_NAME[arm].side * radians(122)}

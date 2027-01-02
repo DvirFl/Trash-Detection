@@ -98,12 +98,15 @@ def add_pebbles(spec, rng, crack: Crack, n: int) -> None:
                    rgba=(*(rng.uniform(.3, .6) * np.array([1, .95, .88])), 1))
 
 
-def add_pavers(spec, rng, origin, joint: float, recess: float, raised: float, size=(.20, .10), half=.30) -> None:
+def add_pavers(spec, rng, origin, joint: float, recess: float, raised: float, size=(.20, .10), half=.30,
+               on_joint: bool = False) -> float:
     """Interlocking paving stones in running bond around origin. joint: width of the sandy gaps, recess: sand level below
-    the stones, raised: highest step. Most stones are within 1 mm of z = 0, one in five stands up by up to `raised`."""
+    the stones, raised: highest step. on_joint: a long joint
+    runs through origin. Returns the heading of the long joints. Most stones are within 1 mm of z = 0, one in five stands up by up to `raised`."""
     a, off = rng.uniform(0, np.pi), rng.uniform(-.1, .1, 2)
     c, s = np.cos(a), np.sin(a)
     px, py = size[0] + joint, size[1] + joint
+    off[1] = py / 2 if on_joint else off[1]
     n = int(half / py) + 2
     for j in range(-n, n + 1):
         for i in range(-n, n + 1):
@@ -111,11 +114,13 @@ def add_pavers(spec, rng, origin, joint: float, recess: float, raised: float, si
             if max(abs(u), abs(v)) > half:
                 continue
             top = rng.uniform(.3, 1) * raised if rng.random() < .2 else rng.uniform(-.001, .001)
-            spec.worldbody.add_geom(name=f"stone_{i}_{j}", type=G.mjGEOM_BOX, size=[size[0] / 2, size[1] / 2, .03],
+            tint = (np.array([.95, .55, .45]) * rng.uniform(.8, 1.1)).clip(0, 1)
+            spec.worldbody.add_geom(name=f"stone_{i}_{j}", rgba=[*tint, 1], type=G.mjGEOM_BOX, size=[size[0] / 2, size[1] / 2, .03],
                                     pos=[origin[0] + c * u - s * v, origin[1] + s * u + c * v, top - .03],
                                     quat=[np.cos(a / 2), 0, 0, np.sin(a / 2)], material="concrete", **GROUND)
     spec.worldbody.add_geom(name="ground", type=G.mjGEOM_BOX, size=[2, 1.5, .05], pos=[.5, 0, -recess - .05],
                             material="soil", **GROUND)
+    return a
 
 
 def add_curb(spec, x: float, height=.12) -> None:

@@ -42,21 +42,24 @@ def set_options(spec) -> None:
 
 
 def make(name: str, seed: int, settle: float = 0.8, distractors: int = 0, kind: str | None = None,
-         stand: bool = False, modify=None, **params) -> Scene:
-    """Build and settle a scene. params: crack_width, crack_depth, crack_lip, curb_gap, joint [m], pebbles.
-    stand: one arm on a fixed stand, without a rover. modify: called with the spec before it is compiled."""
-    rng = np.random.default_rng([SCENES.index(name), seed])
-    loadout = {"tweezer_fl": "fl"} if stand else LOADOUT
-    spec = load_stand(loadout, ["fl"]) if stand else load_rover(loadout)
-    set_options(spec)
-    terrain.add_materials(spec, rng)
-
+         stand: bool = False, modify=None, tool: str | None = None, **params) -> Scene:
+    """Build and settle a scene. params: crack_width, crack_depth, crack_lip, curb_gap, joint [m], pebbles,
+    on_joint (butt lies "along" or "across" a joint of the paving).
+    stand: one arm on a fixed stand, without a rover. modify: called with the spec before it is compiled.
+    tool: gripper on the stand's arm, instead of the usual choice."""
+    rng, scenery = np.random.default_rng([SCENES.index(name), seed]), np.random.default_rng([7, seed])
     big = name in ("mixed", "shrub")
     kind = kind or str(rng.choice(litter.MIXED if big else litter.BUTTS, p=None if big else [.5, .3, .2]))
     item = litter.make(kind, rng)
     fine = kind_for(item) == "tweezer"
-    arm, gripper = ("fl", "tweezer_fl") if fine else ("fr", "tines_fr")
-    lo, hi = ((.47, -.15), (.60, .03)) if not fine else ((.41, -.04), (.50, .12))
+    arm, gripper = ("fl", "tweezer_fl") if fine else ("fl", "tines_fl") if stand else ("fr", "tines_fr")
+    gripper = tool or gripper
+    loadout = {gripper: arm} if stand else LOADOUT
+    spec = load_stand(loadout, [arm]) if stand else load_rover(loadout)
+    set_options(spec)
+    terrain.add_materials(spec, scenery)
+    wide = ((.47, -.03), (.60, .15)) if stand else ((.47, -.15), (.60, .03))
+    lo, hi = wide if not fine else ((.41, -.04), (.50, .12))
     xy, yaw, info = rng.uniform(lo, hi), rng.uniform(-np.pi, np.pi), {}
     z = item.height / 2 + .004
 
@@ -75,9 +78,11 @@ def make(name: str, seed: int, settle: float = 0.8, distractors: int = 0, kind: 
         info = dict(crack_width=float(clear), crack_depth=float(depth), crack_lip=float(lip), pebbles=pebbles)
     elif name == "pavers":
         joint, recess = params.get("joint", rng.uniform(.002, .008)), rng.uniform(.002, .008)
-        terrain.add_pavers(spec, rng, xy, joint, recess, .005)
+        on = params.get("on_joint")
+        along = terrain.add_pavers(spec, rng, xy, joint, recess, .005, on_joint=bool(on))
+        yaw = along + rng.normal(0, .05) + (np.pi / 2 if on == "across" else 0) if on else yaw
         z += .006
-        info = dict(joint=float(joint), recess=float(recess))
+        info = dict(on_joint=on, joint=float(joint), recess=float(recess))
     else:
         terrain.add_flat(spec, "soil" if name == "shrub" else "concrete")
     if name == "curb":                         # curb straight ahead, butt lying close to it
@@ -106,6 +111,9 @@ def make(name: str, seed: int, settle: float = 0.8, distractors: int = 0, kind: 
     set_ready(model, data, loadout)
     for _ in range(int(settle / TIMESTEP)):
         mujoco.mj_step(model, data)
+    if info.get("on_joint") == "along":                   # butts can roll out of their joint while they settle
+        e = data.body("target").xpos[:2] - xy
+        info["off_joint_mm"] = round(1000 * abs(float(np.cos(along) * e[1] - np.sin(along) * e[0])), 1)
     return Scene(name, seed, model, data, item, arm, gripper, info, items)
 
 

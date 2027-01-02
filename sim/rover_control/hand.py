@@ -1,0 +1,126 @@
+"""The hand: foot sensor, tweezer or needles, and the lock that keeps the needles in."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Protocol
+
+import numpy as np
+
+
+class Foot(Protocol):
+    def travel(self) -> float:
+        """How far the ground has pushed the hand's slide in [m]. NaN if the sensor gives no sensible reading."""
+
+
+class Jaw(Protocol):
+    """The hand's own motor. 0 = jaws closed or needles in, 1 = jaws open or needles out."""
+    def write(self, share: float) -> None: ...
+
+
+class BusJaw:
+    """The hand's servo on the bus. zero, one: its goal for 0 and for 1, both measured on the finished hand."""
+
+    def __init__(self, bus, servo: int, zero: int, one: int):
+        self.bus, self.id, self.zero, self.one = bus, servo, zero, one
+
+    def write(self, share: float) -> None:
+        if not 0 <= share <= 1:
+            raise ValueError(f"jaw share {share}")
+        self.bus.write(self.id, "goal", round(self.zero + share * (self.one - self.zero)))
+
+
+class HallFoot:
+    """Travel from a 49E Hall sensor. table: volts measured at 0, 2, 7 and 14 mm, see arms-field/BUILD.md."""
+
+    def __init__(self, volts, table: dict[float, float], spare: float = .15):
+        """volts: function that reads the sensor. spare: volts outside the table that still count as its end."""
+        pairs = sorted((v, mm / 1000) for mm, v in table.items())
+        self.volts, self.v, self.m, self.spare = volts, np.array([p[0] for p in pairs]), np.array([p[1] for p in pairs]), spare
+        way = np.diff(self.m)
+        if len(pairs) < 3 or (np.diff(self.v) < .02).any() or not ((way > 0).all() or (way < 0).all()):
+            raise ValueError("the foot sensor's table must rise or fall all the way, by 0.02 V or more per step")
+
+    def travel(self) -> float:
+        v = self.volts()
+        if v is None or not self.v[0] - self.spare <= v <= self.v[-1] + self.spare:
+            return float("nan")                          # broken wire, or no magnet
+        return float(np.interp(v, self.v, self.m))
+
+
+class Locked(Exception):
+    """The needles were refused."""
+
+
+@dataclass
+class NeedleLock:
+    """Passes `out` on only while the foot is pressed, after the foot has read "up" in the air.
+
+    Runs on the main computer, so it is for the table test with the cap on only. In public the same rules must run on the
+    separate board (D19), because a crash here would leave the needles as they are.
+    """
+    jaw: Jaw
+    foot: Foot
+    pressed: float = .002                # m, and no more than `deep`, near the end of the slide
+    deep: float = .012
+    up: float = .001                     # m
+    seen_up: bool = False
+    out: bool = False
+
+    def check_up(self) -> None:
+        """Call with the hand in the air, before every try."""
+        t = self.foot.travel()
+        self.seen_up = bool(t <= self.up)                # False for NaN
+        if not self.seen_up:
+            self.pull_in()
+            raise Locked(f"the foot sensor does not read 'up' in the air ({1000 * t:.1f} mm): magnet, sensor or wire")
+
+    def push_out(self) -> None:
+        t = self.foot.travel()
+        if not self.seen_up:
+            raise Locked("the foot sensor has not been checked in the air")
+        if not self.pressed <= t <= self.deep:
+            raise Locked(f"the foot is not pressed as it should be ({1000 * t:.1f} mm)")
+        self.jaw.write(1.0)
+        self.out, self.seen_up = True, False             # one push per check
+
+    def pull_in(self) -> None:
+        self.jaw.write(0.0)
+        self.out = False
+
+
+class Tweezer:
+    """grab and let_go for the tweezer. wide: how far it opens for a butt, as a share."""
+    needs_foot = False
+
+    def __init__(self, jaw: Jaw, wide: float = 1.0):
+        self.jaw, self.wide = jaw, wide
+
+    def ready(self) -> None:
+        self.jaw.write(self.wide)
+
+    def grab(self) -> None:
+        self.jaw.write(0.0)
+
+    def let_go(self) -> None:
+        self.jaw.write(self.wide)
+
+    safe = ready
+
+
+class Needles:
+    needs_foot = True
+
+    def __init__(self, lock: NeedleLock):
+        self.lock = lock
+
+    def ready(self) -> None:
+        self.lock.pull_in()
+        self.lock.check_up()
+
+    def grab(self) -> None:
+        self.lock.push_out()
+
+    def let_go(self) -> None:
+        self.lock.pull_in()
+
+    safe = let_go

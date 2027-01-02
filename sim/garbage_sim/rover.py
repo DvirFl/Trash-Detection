@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import os
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import mujoco
@@ -17,8 +18,28 @@ import numpy as np
 ARMS_DIR = Path(os.environ.get("ROVER_ARMS_DIR") or Path(__file__).resolve().parents[2] / "arms")
 sys.path.insert(0, str(ARMS_DIR))
 
-from rover_arms import analysis, design, grippers, ik, mjcf  # noqa: E402  (arm thread's package)
+from rover_arms import design, servos  # noqa: E402  (arm thread's package)
 
+SPRING = 2.0      # N m, peak of the shoulder spring, so that the joints carry what arms-field/models/field_arm_tweezer.xml says
+if os.environ.get("ROVER_ARM") == "field":       # the printed arm's link lengths and servos, until the package has it as a model
+    _s, _one = design.SIZES["long"], servos.STS3215
+    _kg, _spring = ((.25, .355, .13, .08), 4.0) if os.environ.get("ROVER_ARM_MASS") == "v1.1" else ((.311, .401, .239, .023), SPRING)
+    design.SIZES["long"] = (_s[0], .27, .25, _s[3], (_one, _one.paired(), _one.paired(), _one), _kg, _spring, *_s[7:])
+    design.ARMS = tuple(design.arm(a.name, "long", a.mount[:2], a.swaps) for a in design.ARMS)
+    design.BY_NAME = {a.name: a for a in design.ARMS}
+
+from rover_arms import analysis, grippers, ik, mjcf  # noqa: E402
+
+from . import needle_hand  # noqa: E402
+
+if os.environ.get("ROVER_ARM") == "field" and os.environ.get("ROVER_ARM_MASS") != "v1.1":     # its tweezer, as drawn
+    for _n, _g in design.GRIPPERS.items():
+        if _g.kind == "tweezer":                 # opens 30 mm in all; blades free over 46 mm, 1.5 N/mm
+            _links = tuple(replace(l, range=(grippers.LIP, .0152 + grippers.LIP), gains=(3000., *l.gains[1:])) if "_jaw_" in l.name else l
+                           for l in _g.links)
+            design.GRIPPERS[_n] = replace(_g, links=_links, open_cmd=.0152 + grippers.LIP)
+
+design.GRIPPERS.setdefault("needle_v", needle_hand.needle_v("needle_v", design, grippers))
 BASE_Z = design.BASE_Z
 WHEEL_R, WHEEL_HALF_W = 0.082, 0.0505
 ROCKER = (0.0163, 0.18, -0.0037)      # pivot in base_link (y mirrored)

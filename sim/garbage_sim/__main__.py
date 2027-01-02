@@ -1,12 +1,15 @@
-"""python -m garbage_sim {trials,sweep,collect,real-arm,frames,video,crew-video} ..."""
+"""python -m garbage_sim {trials,sweep,real-arm,needles,frames,video} ..."""
 from __future__ import annotations
 
 import argparse
-
+import os
+import sys
 from pathlib import Path
 
-from . import dataset, field, real_arm, scenes, throughput, trials, video
-from .collect import SETUPS
+if sys.argv[1:2] == ["needles"]:
+    os.environ.setdefault("ROVER_ARM", "field")        # before the arm model is loaded
+
+from . import dataset, field, real_arm, scenes, tools_study, trials, video
 
 
 def main() -> None:
@@ -33,33 +36,23 @@ def main() -> None:
     v.add_argument("scene", choices=scenes.SCENES)
     v.add_argument("seed", type=int)
     v.add_argument("out")
-    c = sub.add_parser("collect", help="items per minute of each crew on random areas of litter")
-    c.add_argument("--mixes", nargs="+", choices=field.MIXES, default=["general"])
-    c.add_argument("--setups", nargs="+", choices=SETUPS, default=["two_passes", "four_mixed"])
-    c.add_argument("--densities", nargs="+", type=float, choices=throughput.SIZE, default=[5.], help="items per m2")
-    c.add_argument("-n", type=int, default=8, help="areas per case")
-    c.add_argument("--first", type=int, default=2000, help="first seed; 1000-1999 are for tuning")
-    c.add_argument("-o", type=Path, default=Path("results/collect.csv"), help="CSV path; finished runs there are kept")
-    w = sub.add_parser("crew-video", help="record a collection run")
-    w.add_argument("setup", choices=SETUPS)
-    w.add_argument("mix", choices=field.MIXES)
-    w.add_argument("seed", type=int)
-    w.add_argument("out")
     r = sub.add_parser("real-arm", help="one arm with play, bending, sag and calibration errors")
     r.add_argument("-n", type=int, default=100, help="butts per case and surface")
     r.add_argument("-o", type=Path, default=Path("results/real_arm.csv"))
+    k = sub.add_parser("needles", help="stabbing needles against tweezers on flat ground, bricks and cracks")
+    k.add_argument("part", choices=["arm", "off"], help="arm: pickups with a realistic arm. off: one try at fixed aim errors")
+    k.add_argument("-n", type=int, default=50, help="butts per case")
+    k.add_argument("--first", type=int, default=0, help="first seed, to extend a file")
+    k.add_argument("-o", type=Path, default=Path("results/needles.jsonl"), help="results are added to this file")
     a = p.parse_args()
 
     if a.cmd == "frames":
         print(dataset.write(a.out, a.n, names=a.names))
-    elif a.cmd == "collect":
-        for r in throughput.summary(throughput.run(a.mixes, a.densities, a.setups, range(a.first, a.first + a.n), a.o)):
-            print(f"{r['mix']:<8} {r['density']:g}/m2  {r['setup']:<20} {r['gross']:.1f}/min, {r['net']:.1f} with emptying  {r['speedup']:.2f}x [{r['lo']:.2f}, {r['hi']:.2f}]"
-                  f"  binned {r['binned']:.0%}  arm contacts {r['touches']}  n={r['areas']}")
     elif a.cmd == "real-arm":
         real_arm.show(real_arm.run(a.n, a.o))
-    elif a.cmd == "crew-video":
-        print(video.record_crew(a.out, a.setup, a.mix, a.seed))
+    elif a.cmd == "needles":
+        tools_study.run(a.part, a.n, a.o, a.first)
+        tools_study.show(tools_study.load(a.o))
     elif a.cmd == "video":
         print(video.record(a.out, a.scene, a.seed))
     else:
