@@ -156,7 +156,12 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
   - body camera sees every butt: 50, 50 and 49 in the tin, about 14 minutes
   - detector as measured on simulated street pictures: 34, 32 and 30, with 20 wrong things in the tin over the three
   - detector as measured on real photos: 22, 27 and 29, with 84 wrong things
-- **So the detector is now the weakest link, not the arm.** Two fixes: train it on a GPU and on local clips, and let the tip camera check that a thing is a butt before the hand closes.
+- **Repeated with the tip camera's butt check**, three unused layouts, in the tin of 50, then wrong things over the three:
+  - real-photo rates, one picture (main case): 29, 30 and 27, and 23 wrong things instead of 98. Without the check 30, 31 and 29
+  - averaging 7 pictures while rolling up, rendered pictures: 35, 37 and 38, with 11 wrong things
+  - body camera sees every butt: 45, 47 and 47, because the check turns away 6% of butts
+- The check alone, on real photos: turns away 2.1% of butts, lets through 2.6% of ordinary ground, but 26% of the things that already fooled the body camera (only 13 photos). Goal there was 10%, so it is missed.
+- **So the body camera's detector is the weakest link, not the arm.** The goal of 45 needs the GPU training and local clips.
 - **If the camera sees the butt perfectly**, same 100 butts on paving stones, first try / within three / seconds per pick, without driving and picture processing:
   - full arm: tweezer 97 / 99 / 9.9, needles 90 / 96 / 10.7
   - cheaper arm (chosen): tweezer 96 / 100 / 10.1, needles 92 / 98 / 10.4
