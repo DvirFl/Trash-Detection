@@ -20,6 +20,8 @@ python -m garbage_sim video crack 3 out.mp4
 pytest
 ```
 
+The tests and the newer runs simulate the printed arm (`ROVER_ARM=field`). `ROVER_ARM= pytest` tests the arms package's own, stronger arm, for which the pick code is not tuned.
+
 Needs arms v1.1 or later, read from `../arms` or `$ROVER_ARMS_DIR`. `Effects(glide=True)` also needs the vision package on the Python path. Each result row stores a hash of the arm model.
 
 | Module | Purpose |
@@ -49,12 +51,12 @@ The vision thread's picker finds the butt in rendered pictures, the real arm's c
 <!-- table camera_loop -->
 | Hand | Ground | First try | Within 3 | Butts | Mean time |
 | --- | --- | --- | --- | --- | --- |
-| tweezer | paving stones | 47 | 49 | 50 | 10.7 s |
-| tweezer | flat concrete | 48 | 49 | 50 | 10.2 s |
-| needles | paving stones | 44 | 48 | 50 | 11.1 s |
-| needles | flat concrete | 42 | 44 | 50 | 12.0 s |
+| tweezer | paving stones | 49 | 49 | 50 | 9.5 s |
+| tweezer | flat concrete | 47 | 47 | 50 | 10.1 s |
+| needles | paving stones | 45 | 45 | 50 | 10.5 s |
+| needles | flat concrete | 42 | 45 | 50 | 10.9 s |
 
-Made with: model printed arm, arms 3c91246cce, look 0.04, search 0.02, code b7df22dd29, seeds 8000 to 8049.
+Made with: model printed arm, arms 8276f3cedb, look 0.04, search 0.02, code 4949293c84, seeds 8000 to 8049.
 <!-- end -->
 
 ```bash
@@ -77,7 +79,8 @@ python -m garbage_sim.camera_loop --hand tweezer needles --look 0.04 -n 40 --mis
 
 - **The needle hand sits a quarter turn from the tweezer on the roll joint,** because its needles stab along the butt and the jaws grip across it. So its lens looks at the butt from the side. An earlier version had this wrong.
 - **Where to grip:** the tweezer aims at the middle of the butt, the needles at its filter. Before, both aimed at the filter, and the tweezer got 86 of 100 first tries.
-- **What still goes wrong:** with the needles, all 14 first misses were "nothing in the hand", and half of those butts were bent. The tweezer's 5 misses have mixed causes.
+- **What still goes wrong:** with the needles, all 13 first misses were "nothing in the hand", and 7 of those butts were bent. The tweezer's 4 misses have mixed causes.
+- **The tin** has the size and place of the drawn one, 70 x 82 mm straight ahead of the turret. Before, these runs used a much wider one, with 95 and 86 first tries on the same butts.
 - Light, butts and ground are still simple models, so a real camera may do better or worse. Nothing has run on a real arm.
 
 ## General trash with the rake hand, if the camera sees the item perfectly
@@ -208,14 +211,14 @@ A controller that corrects the joints until they arrive is a must, and lowering 
 <!-- table pick_code -->
 | Hand | Elbow servos | Cords | Joints with open play | First try | Within 3 | Butts | Mean time |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| tweezer | 2 | yes | roll | 97 | 99 | 100 | 9.9 s |
-| tweezer | 1 | no | turret+elbow+wrist+roll | 96 | 100 | 100 | 10.1 s |
-| tweezer | 1 | no | turret+shoulder+elbow+wrist+roll | 98 | 100 | 100 | 9.9 s |
-| needles | 2 | yes | roll | 90 | 96 | 100 | 10.7 s |
-| needles | 1 | no | turret+elbow+wrist+roll | 92 | 98 | 100 | 10.4 s |
-| needles | 1 | no | turret+shoulder+elbow+wrist+roll | 77 | 86 | 100 | 12.7 s |
+| tweezer | 2 | yes | roll | 97 | 100 | 100 | 9.5 s |
+| tweezer | 1 | no | turret+elbow+wrist+roll | 96 | 100 | 100 | 9.7 s |
+| tweezer | 1 | no | turret+shoulder+elbow+wrist+roll | 97 | 100 | 100 | 9.6 s |
+| needles | 2 | yes | roll | 91 | 94 | 100 | 10.0 s |
+| needles | 1 | no | turret+elbow+wrist+roll | 92 | 97 | 100 | 9.8 s |
+| needles | 1 | no | turret+shoulder+elbow+wrist+roll | 77 | 92 | 100 | 11.5 s |
 
-Made with: model printed arm, arms 3c91246cce, ground pavers, code 8b2866b56c, seeds 5000 to 5099.
+Made with: model printed arm, arms 8276f3cedb, ground pavers, code 4949293c84, seeds 5000 to 5099.
 <!-- end -->
 
 - **The needles need a shoulder without play**, which its two servos give by pushing against each other. A second elbow servo and cords don't help them here.
@@ -235,8 +238,8 @@ Not done: `pico/main.py` has never run on a board and refuses to start until the
 <!-- table more_picks -->
 | Run | Ground | Hand | First try | Within 3 | Butts | Mean time |
 | --- | --- | --- | --- | --- | --- | --- |
-| slow mode | paving stones | tweezer | 46 | 49 | 50 | 12.3 s |
-| slow mode | paving stones | needles | 45 | 48 | 50 | 12.5 s |
+| slow mode | paving stones | tweezer | 47 | 50 | 50 | 11.4 s |
+| slow mode | paving stones | needles | 45 | 49 | 50 | 11.9 s |
 <!-- end -->
 
 **Servo lag:** `python -m rover_control.bench lag` measures it on one servo, apart from the dead band. Tried only on a fake servo.
