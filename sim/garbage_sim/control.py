@@ -45,7 +45,7 @@ class Arm:
 
     Whoever steps the world calls next() on every arm's generator, then `apply()`, then mj_step. That
     lets any number of arms run at once. `guard`, if set, makes an arm wait until its next motion is clear
-    of the others (see collect.py)."""
+    of the others."""
 
     def __init__(self, model, data, arm: str, gripper: str | None, rng: np.random.Generator, noise: Noise = Noise(),
                  close: Noise | None = CLOSE_LOOK, know_halves: bool = False, planner: Planner | None = None):
@@ -62,7 +62,7 @@ class Arm:
         self.hold_tool(gripper)
         self.q = data.ctrl[self.act].copy()
         self.planner = planner or Planner(model, know_halves)
-        self.guard = None                     # collect.Guard, when several arms share the space
+        self.guard = None                     # a guard.Guard, when several arms share the space
         self.held = None                      # (gripper kind, length, width) of the item in the hand
         self.grounded = False                 # hand is near the ground, so the rover must not drive
 

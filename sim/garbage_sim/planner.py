@@ -110,7 +110,7 @@ class Planner:
                 continue
             other = g2 if mine[g1] else g1
             if self.any_arm[other]:
-                continue                     # other arms move away; collect.Guard keeps them apart
+                continue                     # other arms move away; guard.Guard keeps them apart
             if self.item[other] and not self.know_halves:
                 continue                     # the item's true shape is not known
             slack = .012 if self.ground[other] else .0005    # the sprung slide absorbs floor contact
