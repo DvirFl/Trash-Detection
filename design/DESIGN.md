@@ -68,6 +68,7 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | D21 | Draw a tweezer hand beside the needle hand, test both by hand and on the table, then Dvir chooses | simulation with the camera in the loop favours the tweezer, 96 against 87 of 100, and it stands play in the shoulder better. The needles' hold in a real butt is assumed, so a real test decides |
 | D22 | The first arm has the tip camera and the foot sensor, no cords and one elbow servo: about $450. The two shoulder servos push against each other. The second elbow servo ($26) is needed only with the rake, which would overload one (119% with an empty can) | 100 butts, first try: tweezer 96 against 97 for the full arm, needles 92 against 90. Without the camera the arm can't tell whether it holds a butt |
 | D23 | Tip camera: lens as drawn, aimed 45 mm below the tips, tilt adjustable by 5 degrees either way, one look from 40 to 60 mm. Hand matt dark grey where the camera sees it | vision found 40 mm best and the simulation 50; moving the lens further out gave no gain |
+| D24 | The tip camera must confirm that a thing is a butt before the hand closes. The body camera may then report more, less certain finds | 102 of 120 look-alikes that the body camera reported ended up in the tin. At a low threshold it finds 81% of butts instead of 59% |
 | D3 | Reach comes from the arm model through `reach(arm, kind, xy)`, never from `design.AREAS` | the small hand-set areas caused D1 |
 | D4 | Both crews use the same v1.1 model; the two-arm crew just has no rear arms. Each uses its own best lanes, stops and grippers, tuned on other layouts than the ones scored | otherwise arm count and arm design are mixed up |
 | D5 | The container becomes at least 30 L | see below |
@@ -149,7 +150,13 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
 - **First comparison**, older pick code, field arm with its errors, same 185 butts, first try / within three: tweezer 176 / 182, needles with V 160 / 181. With the play in the gears open: 166 / 182 and 105 / 140. Two earlier tables were wrong because of faults in the simulated controller, which now has a regression test. In 10-30 mm cracks both mostly fail, because the arm assumes flat ground.
 - **Camera in the loop (the figure that counts)**, drawn hands, final camera holder, newest aim, 100 butts nobody had used, half on paving stones and half on concrete, and the printed arm's real tin, first try / within three: tweezer 96 / 96, needles 87 / 90, 10 to 12 s each. Rendered pictures. Half of the needles' first misses were bent butts.
 - On real photos with the drawn hands rendered in, the aim is right on 87% of 59 butts that nothing was tuned on (82% before the last fixes). Left: blades and reeds across the butt, and two butts side by side. Expect less than the simulated figures on a real street.
-- Being added: the arm remembers the ground height from the last touch. Height known within 1 mm gave the needles 90 instead of 86 of 100.
+- **Newest aim plus ground height remembered from the last touch** (not merged yet), 100 unused butts per hand, first try / within three: tweezer 99 / 100, needles 93 / 97. A real rover gains less at the first butt of each stop. The height is forgotten whenever it drives.
+- **Cracks**, tweezer, camera assumed perfect, depth measured by the tip camera from two places, within three tries: wider than 20 mm 74 of 75, 15 to 20 mm 26 of 34, narrower 7 of 41, because the blades don't fit beside the butt. 21 to 30 s per pick. Limit: cracks under 15 mm need another tool. Not tested: needles, dirt in the crack.
+- **First field test, simulated** (goal 45 of 50 butts), one arm on the stopped cart, tweezer, slow mode, 50 butts and 100 look-alikes, three layouts:
+  - body camera sees every butt: 50, 50 and 49 in the tin, about 14 minutes
+  - detector as measured on simulated street pictures: 34, 32 and 30, with 20 wrong things in the tin over the three
+  - detector as measured on real photos: 22, 27 and 29, with 84 wrong things
+- **So the detector is now the weakest link, not the arm.** Two fixes: train it on a GPU and on local clips, and let the tip camera check that a thing is a butt before the hand closes.
 - **If the camera sees the butt perfectly**, same 100 butts on paving stones, first try / within three / seconds per pick, without driving and picture processing:
   - full arm: tweezer 97 / 99 / 9.9, needles 90 / 96 / 10.7
   - cheaper arm (chosen): tweezer 96 / 100 / 10.1, needles 92 / 98 / 10.4
