@@ -154,6 +154,7 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
   - cheaper arm (chosen): tweezer 96 / 100 / 10.1, needles 92 / 98 / 10.4
   - cheaper arm with play in the shoulder too: tweezer 98 / 100 / 9.9, needles 77 / 86 / 12.7
 - First runs on real hardware use a slow mode, at most 0.25 m/s at the hand. It adds about 2 s per butt.
+- **Rake on general trash**, second elbow servo, camera assumed perfect, 30 of each per ground, first try: can, cup, bag and empty bottle 120 of 120 on concrete and 118 of 120 on paving stones, 16 s each. Short load peaks on paving reach 238% of the all-day rating (stall is about 300%), when wires catch on a raised stone. Items weighed 5 to 58 g, and bags are rigid in the simulation, so bags are the least certain.
 - Servo lag is assumed to be 0.1 s. If it is 0.05 s and the software isn't told, the needles drop to 42 of 80 and the tweezer to 72 of 80. So it is measured on the first servo and then set. Nothing has run on a real servo.
 - Tip error (95%) 5.8 mm. Most of it is the servos' dead band plus sag: with a dead band of 0.2 degrees it drops to 3.5 mm. Correcting sag with the joint sensors is essential. The first servo has to confirm the dead band.
 - One look at 25 mm, then down by feel, is the default. Correcting all the way down did worse, but both were run with faults that are now fixed, so it isn't proven.
