@@ -10,6 +10,7 @@ from typing import Callable, Protocol
 import numpy as np
 
 from .follow import Follower
+from .ground import Ground, Raised
 from .hand import Foot, Locked
 from .servos import Tripped
 
@@ -30,6 +31,7 @@ class Arm:
     holds: Callable[[], bool | None]                      # does the tip camera see a butt in the hand? None: can't tell
     drop: list                                            # joint poses: on the way, then over the tin
     home: np.ndarray | None = None                        # None: stay at drop[0], ready for the next butt
+    ground: Ground | None = None                          # remembers felt heights from pick to pick. Use one, and share it with TipEye
     by_joints: bool = False                               # True: aim already goes by the joint readings, as TipEye does
 
 
@@ -94,6 +96,8 @@ def pick(arm: Arm, x: float, y: float, yaw: float, set: Settings = Settings(), l
     gap: width of the crack it lies in [m], along yaw."""
     out = Report(seconds=arm.follow.spent)
     arm.follow.spent.clear()
+    known = arm.ground.at(x, y) if arm.ground else 0.0
+    arm = replace(arm, kinematics=Raised(arm.kinematics, known))
     try:
         arm.hand.fit(gap)
         for turn, aside in [(t, 0.0) for t in set.turns[:set.tries]] if gap is None else [(0.0, a) for a in set.asides[:set.tries]]:
@@ -147,6 +151,7 @@ def _try(arm: Arm, x, y, yaw, turn, set: Settings, low: float, aside: float | No
         x, y = x - aside * np.sin(yaw), y + aside * np.cos(yaw)
     f.phase = "feel for the ground"
     height = _down(arm, x, y, yaw, set, low) if arm.hand.feels else _lower(arm, x, y, yaw, set)
+    felt = arm.kinematics.forward(f.seen)[2] + arm.foot.travel() - arm.hand.foot if arm.hand.feels else None
     f.phase = "grab"
     if arm.hand.feels:
         arm.hand.grab()
@@ -157,6 +162,8 @@ def _try(arm: Arm, x, y, yaw, turn, set: Settings, low: float, aside: float | No
     _line(arm, x, y, yaw, height, set.lift, set.up, set)
     if arm.holds() is False:
         raise Failed("nothing in the hand")
+    if arm.ground is not None and felt is not None and not low:       # only now: the foot may have stood on the butt
+        arm.ground.felt(x, y, felt + arm.kinematics.height)
     f.phase = "carry"
     f.go(_solve(arm, x, y, set.above, yaw), *arm.drop, **_pace(arm, set) | dict(hurry=set.gentle))
     f.arrive(within=np.radians(3), still=np.radians(1), most=1.0)

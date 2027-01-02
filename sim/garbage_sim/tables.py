@@ -139,7 +139,18 @@ def cracks() -> str:
         ", ".join(f"{k} {v.pop()}" for k, v in made.items()) + f", seeds {seeds[0]} to {seeds[-1]}."
 
 
-TABLES = {"cracks": cracks, "trash": trash, "camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
+def ground_height() -> str:
+    """The same butts with and without the ground height felt at the butts before."""
+    rows, out = load("ground_height"), []
+    ok = lambda r: r["binned"] and r["tries"] == 1  # noqa: E731
+    for g, what in (("pavers", "paving stones"), ("sidewalk", "flat concrete")):
+        a, b = ({r["seed"]: r for r in rows if r["ground"] == g and r["remember"] == m} for m in (False, True))
+        out.append([what, sum(map(ok, a.values())), sum(map(ok, b.values())), sum(ok(a[k]) and not ok(b[k]) for k in a),
+                    sum(ok(b[k]) and not ok(a[k]) for k in a), len(a)])
+    return table(["Ground", "First try, height unknown", "First try, height remembered", "Lost by remembering", "Gained", "Butts"], out)
+
+
+TABLES = {"ground_height": ground_height, "cracks": cracks, "trash": trash, "camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
 
 
 def fill(text: str) -> str:

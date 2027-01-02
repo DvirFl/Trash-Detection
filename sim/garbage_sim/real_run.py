@@ -10,6 +10,7 @@ import numpy as np
 from rover_control.follow import Follower
 from rover_control.hand import NeedleLock, Needles, Tweezer
 from rover_control.eye import TipEye
+from rover_control.ground import Ground
 from rover_control.pick import FAST, Arm, Report, Settings, pick
 
 from . import needle, scenes, tip_camera
@@ -146,10 +147,11 @@ class SimArm:
 
 def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise = Noise(), settings: Settings = FAST, on_step=None,
         series: bool = True, rendered: bool = False, mount: tip_camera.Mount = tip_camera.Mount(), on_eye=None,
-        eye: dict | None = None, depth: str = "two looks", **params) -> tuple[Report, SimArm]:
+        eye: dict | None = None, depth: str = "two looks", who: int | None = None, ground: Ground | None = None, **params) -> tuple[Report, SimArm]:
     """series: start and end in front of the tin, as between two butts, instead of in the parked pose.
     rendered: look with rover_control.eye at rendered pictures, instead of with a made-up camera error. Needs rover_vision.
     eye: settings for that camera code, such as search. depth: how a crack's depth was measured, a key of CRACK.
+    who: number of the arm, for several butts with the same one. ground: what that arm remembers from earlier butts.
     fx.add_up and the fixes that control the way down are not used: that is rover_control's part."""
     def modify(spec):
         soften(spec, fx)
@@ -159,7 +161,7 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
             tip_camera.add(spec, tool == "needles", mount)
     s = scenes.make(scene, seed, stand=True, modify=modify, **(dict(tool=needle.GRIPPER) if tool == "needles" else {}), **params)
     fx = replace(fx, add_up=False)
-    p = needle.NeedlePicker(s, fx, noise, on_step=on_step) if tool == "needles" else RealPicker(s, fx, noise, on_step)
+    p = needle.NeedlePicker(s, fx, noise, on_step=on_step, who=who) if tool == "needles" else RealPicker(s, fx, noise, on_step, who)
     sim = SimArm(p)
     sim.crack, sim.info = None if tool == "needles" else s.crack, s.info
     jaw = SimpleNamespace(write=sim.jaw)
@@ -168,10 +170,10 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
     over = ik.solve(sim.arm, tips, tool=p.tool.gripper)
     front = ik.solve(sim.arm, tips + AHEAD, tool=p.tool.gripper)          # clear of the tin's front wall
     pose = lambda d: np.array([d[n] for n in p.names])  # noqa: E731
-    arm = Arm(Follower(sim, sim.wait), sim, hand, sim, sim.aim, sim.holds, [pose(front), pose(over)], None if series else p.q.copy())
+    arm = Arm(Follower(sim, sim.wait), sim, hand, sim, sim.aim, sim.holds, [pose(front), pose(over)], None if series else p.q.copy(), ground)
     if rendered:
         camera = tip_camera.TipCamera(sim, mount)
-        sim.eye = TipEye(mount.nominal(tool == "needles"), sim, camera.take, arm.follow, clock=lambda: p.d.time, height=settings.aim_at,
+        sim.eye = TipEye(mount.nominal(tool == "needles"), sim, camera.take, arm.follow, clock=lambda: p.d.time, height=settings.aim_at, ground=ground,
                          **{"part": "filter" if tool == "needles" else "middle"} | (eye or {}))
         if on_eye:
             on_eye(sim.eye)

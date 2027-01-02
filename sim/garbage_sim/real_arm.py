@@ -100,9 +100,10 @@ class FlatPlanner(Planner):
 
 
 class RealPicker(Picker):
-    def __init__(self, scene, fx: Effects, noise: Noise = Noise(), on_step=None):
+    def __init__(self, scene, fx: Effects, noise: Noise = Noise(), on_step=None, who: int | None = None):
+        """who: number of the arm, for several butts with the same one. None: a new arm for every scene."""
         super().__init__(scene, replace(noise, z=0.0), None, on_step=on_step)
-        rng = np.random.default_rng([scene.seed, 99])
+        rng = np.random.default_rng([scene.seed if who is None else who, 99])
         self.fx = fx
         self.phase = rng.uniform(0, 2 * np.pi, len(self.names))
         a = rng.uniform(0, 2 * np.pi)

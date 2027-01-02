@@ -92,7 +92,7 @@ class Tweezer:
     """grab and let_go for the tweezer. wide: how far it opens for a butt, as a share. span: m between the tips when fully open.
     blade: m, thickness of one blade with its rubber. spare: m left between each blade and the wall of a crack,
     less if it would then open by less than `least`, what a butt needs."""
-    feels = True
+    feels, foot = True, 0.0
 
     def __init__(self, jaw: Jaw, wide: float = 1.0, span: float = .030, blade: float = .0014, spare: float = .0025, least: float = .010):
         self.jaw, self.wide, self.full, self.span, self.blade, self.spare, self.least = jaw, wide, wide, span, blade, spare, least
@@ -140,13 +140,14 @@ class Rake:
 
 
 class Needles:
+    """foot: m, how far the foot with its V guide stands below the height that the kinematics give for the tips. Measure it on the real hand."""
     feels = True
 
     def fit(self, gap: float | None) -> None:
         """The needles can't be made narrower."""
 
-    def __init__(self, lock: NeedleLock):
-        self.lock = lock
+    def __init__(self, lock: NeedleLock, foot: float = .0065):
+        self.lock, self.foot = lock, foot
 
     def ready(self) -> None:
         self.lock.pull_in()

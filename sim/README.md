@@ -48,17 +48,17 @@ Needs arms v1.1 or later, read from `../arms` or `$ROVER_ARMS_DIR`. `Effects(gli
 
 ## Main figure: whole picks with the camera in the loop
 
-The vision thread's picker finds the butt in rendered pictures, the real arm's code moves the arm, and the arm has play, bending and sag. One elbow servo, no cords. Butts that nothing was tuned on, in `results/camera_loop.jsonl`:
+The vision thread's picker finds the butt in rendered pictures, the real arm's code moves the arm, and the arm has play, bending and sag. One elbow servo, no cords. Each arm picks five butts in a row and remembers how high it felt the ground. Butts that nothing was tuned on, in `results/camera_loop.jsonl`:
 
 <!-- table camera_loop -->
 | Hand | Ground | First try | Within 3 | Butts | Mean time |
 | --- | --- | --- | --- | --- | --- |
-| tweezer | paving stones | 49 | 49 | 50 | 9.5 s |
-| tweezer | flat concrete | 47 | 47 | 50 | 10.1 s |
-| needles | paving stones | 45 | 45 | 50 | 10.5 s |
-| needles | flat concrete | 42 | 45 | 50 | 10.9 s |
+| tweezer | paving stones | 50 | 50 | 50 | 9.4 s |
+| tweezer | flat concrete | 49 | 50 | 50 | 9.5 s |
+| needles | paving stones | 45 | 48 | 50 | 10.5 s |
+| needles | flat concrete | 48 | 49 | 50 | 9.6 s |
 
-Made with: model printed arm, arms 8276f3cedb, look 0.04, search 0.02, code 4949293c84, seeds 8000 to 8049.
+Made with: model printed arm, arms 8276f3cedb, look 0.04, search 0.02, code 6fc07bc76f, seeds 12000 to 12049.
 <!-- end -->
 
 ```bash
@@ -66,7 +66,7 @@ export PYTHONPATH=../vision ROVER_HANDS_DIR=.../models      # rover_vision whose
 python -m garbage_sim.camera_loop --hand tweezer needles --look 0.04 -n 40 --misses out_dir
 ```
 
-`--look`, `--search`, `--lens` and `--ahead` set the look height, the search radius, the camera's place and where it points. Tune on `--first 6000`, and test only the final choice on seeds that nobody has used. Used up so far: 7000 to 7049 and 8000 to 8049.
+`--look`, `--search`, `--lens` and `--ahead` set the look height, the search radius, the camera's place and where it points. Tune on `--first 6000`, and test only the final choice on seeds that nobody has used. Used up so far: 7000 to 7049, 8000 to 8049, 8100 to 8249 (cracks), 9000 to 9049, 10000 to 10049, 11000 to 11049 and 12000 to 12049.
 
 - **Camera place:** the lens stays where it is drawn (45 mm off the tool, 87 mm above the tips), but points 45 mm beyond the tips, so 18.8 instead of 27 degrees from the tool. Aimed at the tips, the butt lies near the picture's lower edge. These tuning runs pointed it 50 mm beyond, with the picker's first version. First tries on 64 butts per hand, hand painted dark grey:
 
@@ -81,7 +81,16 @@ python -m garbage_sim.camera_loop --hand tweezer needles --look 0.04 -n 40 --mis
 
 - **The needle hand sits a quarter turn from the tweezer on the roll joint,** because its needles stab along the butt and the jaws grip across it. So its lens looks at the butt from the side. An earlier version had this wrong.
 - **Where to grip:** the tweezer aims at the middle of the butt, the needles at its filter. Before, both aimed at the filter, and the tweezer got 86 of 100 first tries.
-- **What still goes wrong:** with the needles, all 13 first misses were "nothing in the hand", and 7 of those butts were bent. The tweezer's 4 misses have mixed causes.
+- **Remembering the ground height helps the needles.** The arm is wrong about the height by about 4 mm, which moves the camera's aim sideways. The foot measures that error at each pick, and it hardly changes on one arm: 0.3 to 0.6 mm on flat concrete, 1.8 mm on paving stones. The same 100 butts, needles (`results/ground_height.jsonl`):
+
+<!-- table ground_height -->
+| Ground | First try, height unknown | First try, height remembered | Lost by remembering | Gained | Butts |
+| --- | --- | --- | --- | --- | --- |
+| paving stones | 42 | 48 | 1 | 7 | 50 |
+| flat concrete | 40 | 45 | 0 | 5 | 50 |
+<!-- end -->
+
+  `rover_control/ground.py` counts touches within 20 cm, forgets everything when a touch differs by more than 6 mm, and must be told when the base drives (`moved`), because the tilt changes then. The simulation gives each arm one fixed height error and the base never drives, so a real rover will gain less at the first butt of each stop. The needles' foot stands 6.5 mm below the tips' nominal height (`Needles.foot`): measure it on the real hand.
 - **The tin** has the size and place of the drawn one, 70 x 82 mm straight ahead of the turret. Before, these runs used a much wider one, with 95 and 86 first tries on the same butts.
 - Light, butts and ground are still simple models, so a real camera may do better or worse. Nothing has run on a real arm.
 
@@ -232,6 +241,7 @@ A controller that corrects the joints until they arrive is a must, and lowering 
 | `follow.py` | moves the joints without stopping at corners, and corrects them until they arrive |
 | `pick.py` | approach, aim, go down until the foot feels the ground, grab, lift, check, drop, retry up to 3 times |
 | `eye.py` | the vision thread's picker as the tip camera (needs `rover_vision` with `pick.py`) |
+| `ground.py` | remembers the felt ground height for the next butts |
 | `hand.py` | tweezer, needles, rake, foot sensor, and the lock that lets the needles out only when the foot is pressed |
 | `pico/` | the same lock for a separate board, which pulls the needles in if the main computer goes silent |
 

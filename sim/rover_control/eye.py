@@ -11,6 +11,7 @@ from typing import Callable
 import numpy as np
 
 from .follow import Follower
+from .ground import Ground
 from .pick import Settings
 
 LOOK, SEARCH = .040, .020      # m: look height and how far off the butt may be; best of 25 to 80 mm and 15 to 25 mm in rendered pictures
@@ -29,18 +30,21 @@ class TipEye:
     """
 
     def __init__(self, camera, kinematics, take: Callable[[], tuple[np.ndarray, float]], follow: Follower, looks: int = 3,
-                 clock: Callable[[], float] = time.monotonic, patience: float = 2.0, height: float = LOOK, search: float = SEARCH, **settings):
+                 clock: Callable[[], float] = time.monotonic, patience: float = 2.0, height: float = LOOK, search: float = SEARCH, ground: Ground | None = None, **settings):
         """patience: s without a usable picture before it gives up. height: the same as the pick's Settings.aim_at.
-        settings: for rover_vision.pick.Settings."""
+        ground: the same as Arm.ground, so that it looks from the height felt before. settings: for rover_vision.pick.Settings."""
         from rover_vision.pick import Picker, State
         from rover_vision.pick import Settings as Looks
         self.take, self.follow, self.clock, self.patience, self.arm = take, follow, clock, patience, kinematics
         self.gave_up, self.set = State.GAVE_UP, Looks(looks=looks, height=height, search=search, controller=True, **settings)
         self.picker = lambda start: Picker(camera, kinematics, start, self.set)
+        self.ground = ground
         self.why = ""                                     # why the last look found nothing
 
     def aim(self, x: float, y: float, yaw: float) -> tuple[float, float, float] | None:
         picker, begin, last, joints = self.picker((x, y, yaw)), self.clock(), -np.inf, []
+        if self.ground:
+            picker.floor = self.ground.at(x, y)
         while (now := self.clock()) - begin < self.patience:
             self.follow.hold(self.follow.dt)              # the arm keeps correcting itself meanwhile
             joints.append((now, self.follow.seen))        # read at the start of that step

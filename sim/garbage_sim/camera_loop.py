@@ -22,7 +22,14 @@ os.environ.setdefault("MUJOCO_GL", "egl")
 ARM = "no cords, one elbow"          # the arm to build
 
 
-def one(job: dict) -> dict:
+def series(job: dict) -> list[dict]:
+    """Several butts in a row with the same arm, which remembers the ground height if job["remember"]."""
+    from rover_control.ground import Ground
+    ground = Ground() if job["remember"] else None
+    return [one(job | dict(seed=k), ground) for k in job["seeds"]]
+
+
+def one(job: dict, ground=None) -> dict:
     import cv2
 
     from rover_control.eye import looking
@@ -46,11 +53,11 @@ def one(job: dict) -> dict:
             return got
         eye.aim = spy
     r, sim = real_run.run(job["seed"], job["ground"], budget.CASES[ARM], job["hand"], budget.MAST, settings, rendered=True, mount=mount, on_eye=watch,
-                          eye=dict(search=job["search"]))
+                          eye=dict(search=job["search"]), who=job["who"], ground=ground)
     if job["misses"]:
         for k, (why, image) in enumerate(missed):
             cv2.imwrite(str(Path(job["misses"]) / f"{job['hand']}_{job['ground']}_{job['seed']}_{k}_{why.replace(' ', '_')}.png"), image)
-    return {k: job[k] for k in ("hand", "ground", "look", "search", "seed")} | dict(
+    return {k: job[k] for k in ("hand", "ground", "look", "search", "seed", "who", "remember")} | dict(
         kind=sim.p.item.kind, binned=bool(sim.p.in_bin()), tries=r.tries, reasons=r.reasons, stopped=r.stopped, unseen=[w for w, _ in missed],
         time=round(sum(r.seconds.values()), 1), mount=asdict(mount)) | origin(budget.CASES[ARM], job["ground"])
 
@@ -72,6 +79,8 @@ def main() -> None:
     p.add_argument("--lens", nargs=3, type=float, default=[.017, 0., .045], help="m in the drawn hand's frame: along the tool, sideways, off the tool")
     p.add_argument("--ahead", type=float, default=.045, help="m beyond the tips at which the lens points")
     p.add_argument("--light", action="store_true", help="the hand's printed parts light instead of matt dark grey")
+    p.add_argument("--forget", action="store_true", help="don't carry the felt ground height over to the next butt")
+    p.add_argument("--per-arm", type=int, default=5, help="butts in a row with the same arm")
     p.add_argument("-n", type=int, default=40)
     p.add_argument("--first", type=int, default=6000, help="first seed")
     p.add_argument("-o", type=Path, help="add the rows to this .jsonl file")
@@ -80,11 +89,11 @@ def main() -> None:
     a = p.parse_args()
     if a.misses:
         a.misses.mkdir(parents=True, exist_ok=True)
-    jobs = [dict(hand=h, ground=g, look=z, search=w, seed=k, lens=a.lens, grey=not a.light, ahead=a.ahead, misses=str(a.misses) if a.misses else "")
-            for h in a.hand for g in a.ground for z in a.look for w in a.search for k in range(a.first, a.first + a.n)]
+    jobs = [dict(hand=h, ground=g, look=z, search=w, who=k, remember=not a.forget, seeds=list(range(k, min(k + a.per_arm, a.first + a.n))), lens=a.lens, grey=not a.light, ahead=a.ahead, misses=str(a.misses) if a.misses else "")
+            for h in a.hand for g in a.ground for z in a.look for w in a.search for k in range(a.first, a.first + a.n, a.per_arm)]
     rows = []
-    with ProcessPoolExecutor(a.workers, max_tasks_per_child=8) as pool:
-        for r in pool.map(one, jobs):
+    with ProcessPoolExecutor(a.workers, max_tasks_per_child=2) as pool:
+        for r in (r for rs in pool.map(series, jobs) for r in rs):
             rows.append(r)
             if a.o:
                 with a.o.open("a") as f:
