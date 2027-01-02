@@ -131,10 +131,11 @@ A controller that corrects the joints until they arrive is a must, and lowering 
 | `bus.py`, `servos.py`, `fake.py`, `bench.py` | ST3215 bus; limits on load, heat, speed and angle; fake servos; bench tests |
 | `follow.py` | moves the joints without stopping at corners, and corrects them until they arrive |
 | `pick.py` | approach, aim at 25 mm, go down until the foot feels the ground, grab, lift, check, drop, retry up to 3 times |
+| `eye.py` | the vision thread's picker as the tip camera (needs `rover_vision` with `pick.py`) |
 | `hand.py` | tweezer, needles, foot sensor, and the lock that lets the needles out only when the foot is pressed |
 | `pico/` | the same lock for a separate board, which pulls the needles in if the main computer goes silent |
 
-100 butts on paving stones that no setting was tuned on, same arm errors as above (`ROVER_ARM=field python -m garbage_sim.real_run`, rows in `results/real_arm_code.jsonl`):
+100 butts on paving stones that no setting was tuned on, same arm errors as above (`ROVER_ARM=field python -m garbage_sim.real_run real_arm_code`, rows in `results/real_arm_code.jsonl`):
 
 <!-- table pick_code -->
 | Hand | Elbow servos | Cords | Joints with open play | First try | Within 3 | Butts | Mean time |
@@ -159,7 +160,26 @@ Made with: model printed arm, arms 3c91246cce, ground pavers, code 8b2866b56c, s
 
 *Corrected on 2 January 2027.* A table here showed the needles level with the tweezer (95 and 98 of 100). Those runs simulated the stronger v1.1 arm by mistake. The study now refuses to run on it, every row stores its settings, and `python -m garbage_sim.tables` builds all tables in this section and the two before it from the result files.
 
-Not done: `pico/main.py` has never run on a board and refuses to start until the foot table and needle positions are measured. The circuit that joins its UART to the one-wire servo bus is not drawn. In the simulation the camera sees the butt's true place with a small error; vision's picker is not connected yet.
+Not done: `pico/main.py` has never run on a board and refuses to start until the foot table and needle positions are measured. The circuit that joins its UART to the one-wire servo bus is not drawn. In the runs above the camera sees the butt's true place with a small error.
+
+**Slow mode is the default.** `Settings()` keeps the hand at 0.25 m/s or less. The runs above use `FAST`. It costs about 2 s per butt, see the table below.
+
+**Servo lag:** `python -m rover_control.bench lag` measures it on one servo, apart from the dead band. Tried only on a fake servo.
+
+**With rendered pictures** (`real_run.run(..., rendered=True)`) the vision thread's picker finds the butt itself. Cheaper arm:
+
+<!-- table more_picks -->
+| Run | Ground | Hand | First try | Within 3 | Butts | Mean time |
+| --- | --- | --- | --- | --- | --- | --- |
+| slow mode | paving stones | tweezer | 46 | 49 | 50 | 12.3 s |
+| slow mode | paving stones | needles | 45 | 48 | 50 | 12.5 s |
+| rendered pictures | paving stones | tweezer | 33 | 37 | 40 | 11.8 s |
+| rendered pictures | paving stones | needles | 13 | 24 | 40 | 21.2 s |
+| rendered pictures | flat concrete | tweezer | 33 | 33 | 40 | 11.6 s |
+| rendered pictures | flat concrete | needles | 21 | 32 | 40 | 21.0 s |
+<!-- end -->
+
+Most misses are "butt not found" or a wrong aim. In the pictures I looked at, the needle hand hides part of the butt, and the tweezer's blades or the hand's shadow touch its outline. The pictures are not photorealistic, and the hand in them is a simple model, not the drawn one. So this tests the connection, and says little about how often a real camera will find a butt.
 
 ## Two or four arms: no result
 

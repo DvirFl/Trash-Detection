@@ -9,9 +9,10 @@ import numpy as np
 
 from rover_control.follow import Follower
 from rover_control.hand import NeedleLock, Needles, Tweezer
-from rover_control.pick import Arm, Report, Settings, pick
+from rover_control.eye import TipEye
+from rover_control.pick import FAST, Arm, Report, Settings, pick
 
-from . import needle, scenes
+from . import needle, scenes, tip_camera
 from .control import Noise
 from .planner import ARMS
 from .real_arm import Effects, RealPicker, soften
@@ -92,6 +93,18 @@ class SimArm:
         q = ik.solve(a, np.array([x, y, z]), np.pi / 2, (turret - yaw + np.pi / 2) % np.pi - np.pi / 2, p.tool.gripper)
         return np.array([q[n] for n in p.names])
 
+    def joints(self) -> np.ndarray:
+        """Where the joints really are."""
+        return self.p.d.qpos[self.p.adr]
+
+    def forward(self, q) -> tuple[float, float, float, float]:
+        """The opposite of solve. For a tool that points straight down the height is that of the tips."""
+        p, a, g = self.p, self.arm, self.p.tool.gripper
+        t, u, f, w, roll = q
+        r = a.upper * np.cos(u) + a.fore * np.cos(u + f) + a.tool(g) * np.cos(u + f + w)
+        z = a.mount[2] + a.h_shoulder - a.upper * np.sin(u) - a.fore * np.sin(u + f) - a.tool(g) * np.sin(u + f + w)
+        return a.mount[0] + r * np.cos(t), a.mount[1] + r * np.sin(t), z + design.BASE_Z - p.plane - p.tool.extension(g.open_cmd), t - roll
+
     def spot(self) -> tuple[np.ndarray, float]:
         """Where to grab the butt, and its heading."""
         pos, yaw = self.p.item_pose()[:2]
@@ -119,14 +132,17 @@ class SimArm:
         return bool(np.linalg.norm(p.d.body(p.body).xpos - p.d.site(p.tool.site).xpos) < p.item.length / 2 + .005)
 
 
-def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise = Noise(), settings: Settings = Settings(), on_step=None,
-        series: bool = True, **params) -> tuple[Report, SimArm]:
+def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise = Noise(), settings: Settings = FAST, on_step=None,
+        series: bool = True, rendered: bool = False, **params) -> tuple[Report, SimArm]:
     """series: start and end in front of the tin, as between two butts, instead of in the parked pose.
+    rendered: look with rover_control.eye at rendered pictures, instead of with a made-up camera error. Needs rover_vision.
     fx.add_up and the fixes that control the way down are not used: that is rover_control's part."""
     def modify(spec):
         soften(spec, fx)
         if tool == "needles":
             needle.prepare(spec)
+        if rendered:
+            tip_camera.add(spec)
     s = scenes.make(scene, seed, stand=True, modify=modify, **(dict(tool=needle.GRIPPER) if tool == "needles" else {}), **params)
     fx = replace(fx, add_up=False)
     p = needle.NeedlePicker(s, fx, noise, on_step=on_step) if tool == "needles" else RealPicker(s, fx, noise, on_step)
@@ -138,42 +154,56 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
     front = ik.solve(sim.arm, tips + AHEAD, tool=p.tool.gripper)          # clear of the tin's front wall
     pose = lambda d: np.array([d[n] for n in p.names])  # noqa: E731
     arm = Arm(Follower(sim, sim.wait), sim, hand, sim, sim.aim, sim.holds, [pose(front), pose(over)], None if series else p.q.copy())
+    if rendered:
+        from rover_vision.servo import HandCamera
+        camera = tip_camera.TipCamera(sim)
+        nominal = HandCamera(tip_camera.F, (tip_camera.WIDTH / 2, tip_camera.HEIGHT / 2), tuple(tip_camera.LENS), tip_camera.TILT)
+        sim.eye = TipEye(nominal, sim, camera.take, arm.follow, clock=lambda: p.d.time, height=settings.aim_at)
+        arm.aim, arm.by_joints = sim.eye.aim, True
     if series:
         arm.follow.go(arm.drop[0])
     at, yaw = sim.spot()
     at = at + p.calib + p.rng.normal(0, noise.xy, 2)
-    return pick(arm, *at, yaw + p.rng.normal(0, noise.yaw), settings), sim
+    try:
+        return pick(arm, *at, yaw + p.rng.normal(0, noise.yaw), settings), sim
+    finally:
+        if rendered:
+            camera.close()
 
 
-def _case(a):
+def _case(a) -> dict:
     from . import budget
     from .origin import origin
-    tool, arm, seed = a
-    r, sim = run(seed, "pavers", budget.CASES[arm], tool, budget.MAST)
-    return dict(tool=tool, arm=arm, seed=seed, binned=bool(sim.p.in_bin()), time=round(sum(r.seconds.values()), 1), **(vars(r) | dict(seconds={k: round(v, 2) for k, v in r.seconds.items()})),
-                **origin(budget.CASES[arm], "pavers"))
+    tool, arm, seed, ground, eye, pace = a
+    r, sim = run(seed, ground, budget.CASES[arm], tool, budget.MAST, FAST if pace == "fast" else Settings(), rendered=eye == "rendered")
+    return dict(tool=tool, arm=arm, seed=seed, eye=eye, pace=pace, binned=bool(sim.p.in_bin()), time=round(sum(r.seconds.values()), 1),
+                **(vars(r) | dict(seconds={k: round(v, 2) for k, v in r.seconds.items()})), **origin(budget.CASES[arm], ground))
 
 
-CASES = ("field arm", "no cords, one elbow", "no cords, one elbow, shoulder play open")
+CHEAP = "no cords, one elbow"
+STUDIES = {                              # name of the result file: butts, (arm, ground, eye, pace) cases
+    "real_arm_code": (100, [(a, "pavers", "made up", "fast") for a in ("field arm", CHEAP, CHEAP + ", shoulder play open")]),
+    "slow_mode": (50, [(CHEAP, "pavers", "made up", "slow")]),
+    "rendered_eye": (40, [(CHEAP, g, "rendered", "fast") for g in ("pavers", "sidewalk")]),
+}
 
 
-def main(n=100, first=5000, out="results/real_arm_code.jsonl"):
-    """The real arm's code on n butts, with both tools, on the full and the cheaper arm."""
+def main(name: str, first: int = 5000) -> None:
+    """The real arm's code with both hands. rendered_eye needs rover_vision, and takes 5 minutes on 4 cores."""
     import json
     import os
+    from concurrent.futures import ProcessPoolExecutor
     if os.environ.get("ROVER_ARM") != "field":
         raise SystemExit("Set ROVER_ARM=field. Without it the stronger v1.1 arm is simulated, not the printed one")
-    from concurrent.futures import ProcessPoolExecutor
-    todo = [(t, c, k) for t in ("tweezer", "needles") for c in CASES for k in range(first, first + n)]
-    with ProcessPoolExecutor() as pool:
-        rows = list(pool.map(_case, todo))
-    with open(out, "w") as f:
-        f.writelines(json.dumps(r) + "\n" for r in rows)
-    for t, c, _ in todo[::n]:
-        x = [r for r in rows if (r["tool"], r["arm"]) == (t, c)]
-        print(f"{t}, {c}: first try {sum(r['binned'] and r['tries'] == 1 for r in x)}, within 3 {sum(r['binned'] for r in x)} of {n}, "
-              f"wrong reports {sum(r['binned'] != r['picked'] for r in x)}, mean {np.mean([r['time'] for r in x]):.1f} s")
+    n, cases = STUDIES[name]
+    todo = [(t, arm, k, *rest) for t in ("tweezer", "needles") for arm, *rest in cases for k in range(first, first + n)]
+    with ProcessPoolExecutor(4, max_tasks_per_child=8 if name == "rendered_eye" else None) as pool, open(f"results/{name}.jsonl", "w") as f:
+        for r in pool.map(_case, todo):
+            f.write(json.dumps(r) + "\n")
+            f.flush()
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    for study in sys.argv[1:] or ["real_arm_code"]:
+        main(study)

@@ -17,6 +17,7 @@ class FakePort:
         self.load = {i: 0 for i in ids}                  # tenths of a percent, set by tests
         self.heat = {i: 30.0 for i in ids}
         self.hunts_below = 0                             # with a smaller dead band than this it swings to and fro
+        self.lag = 0.0                                   # s, how late it follows a moving target
         self.broken = 0                                  # so many answers will be damaged
         self.last = clock()
         for i in ids:
@@ -39,7 +40,8 @@ class FakePort:
         for i in self.memory:
             off = self.get(i, "goal") - self.pos[i]
             if self.get(i, "torque_on") and abs(off) > self.get(i, "dead_cw"):
-                self.pos[i] += max(-SPEED * dt, min(SPEED * dt, off))
+                part = min(dt / self.lag, 1) if self.lag else 1
+                self.pos[i] += max(-SPEED * dt, min(SPEED * dt, off * part))
             if self.get(i, "torque_on") and self.get(i, "dead_cw") < self.hunts_below:
                 self.pos[i] = self.get(i, "goal") + (4 if int(now / .04) % 2 else -4)
             self.heat[i] += dt * abs(self.load[i]) / 1000 * .5
