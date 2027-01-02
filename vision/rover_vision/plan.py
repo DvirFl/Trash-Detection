@@ -120,6 +120,24 @@ def follow(pose, path, v_max=0.25, lookahead=0.35) -> Command:
     return steer(float(wrap(np.arctan2(dy, dx) - pose[2])), float(np.hypot(dx, dy)), v_max)
 
 
+def go_to(pose, goal, v_max=0.25, near=0.03, square=np.radians(2)) -> Command | None:
+    """Turn, drive straight forwards or backwards, turn: the move that crew.Motion times. None once there."""
+    d = np.asarray(goal[:2]) - pose[:2]
+    dist, last = float(np.hypot(*d)), float(wrap(goal[2] - pose[2]))
+
+    def spin(a):
+        return Command(spin=float(np.clip(1.5 * a, -0.5, 0.5) + 0.04 * np.sign(a)))
+    if dist < near:
+        return None if abs(last) < square else spin(last)
+    ahead = float(wrap(np.arctan2(d[1], d[0]) - pose[2]))
+    back = float(wrap(ahead + np.pi))
+    way, a = (1, ahead) if abs(ahead) <= abs(back) else (-1, back)
+    if abs(a) > (np.radians(6) if dist > 0.15 else np.radians(12)):
+        return spin(a)
+    v = float(np.clip(0.8 * dist, 0.04, v_max))
+    return Command(v=way * v, w=float(v * np.clip(2 * np.sin(a) / max(dist, 0.1), -1 / MIN_RADIUS, 1 / MIN_RADIUS)))
+
+
 @dataclass(frozen=True)
 class PickZone:
     """Rectangle on the ground in base_link: centre and half sizes."""

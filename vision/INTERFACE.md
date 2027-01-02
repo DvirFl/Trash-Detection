@@ -1,4 +1,4 @@
-# Vision interface (v0.2)
+# Vision interface (v0.3)
 
 Python types: `rover_vision/types.py`. On the wire: the same fields as JSON. SI units, radians.
 Frame `base_link`: OSR URDF, 0.273745 m above flat ground, x forward, y left, z up (same as `rover_arms`).
@@ -6,8 +6,9 @@ Frame `base_link`: OSR URDF, 0.273745 m above flat ground, x forward, y left, z 
 ## Vision -> arms: `GraspBatch`
 
 One message per stop: `id`, `stamp` and `targets`, a list of `GraspTarget` for everything in reach.
-The arms decide who takes what, in which order and with which gripper. The rover stays still until every
-target has a `GraspResult`.
+Vision proposes an arm for each target, and the order of `targets` is the proposed order. The arm controller may
+reassign items within a stop, and picks the gripper. The rover stays still until every target has a `GraspResult`, or until the
+arms call `on_arms_clear(stamp)`: none is at the ground any more, so the rover may drive on while they empty their grippers.
 
 ### `GraspTarget`
 
@@ -15,6 +16,9 @@ target has a `GraspResult`.
 |---|---|
 | `id`, `stamp` | track id (string), seconds |
 | `label`, `confidence` | type (below), 0..1 |
+| `p_trash` | chance that it is trash at all, 0..1. Calibrated on real photos (`models/litter.json`) |
+| `look_first` | true when the mast camera is unsure: look with the arm camera, and answer `not_trash` if it isn't |
+| `arm` | proposed arm (`fl`, `fr`, `rl`, `rr`), or empty |
 | `position` | centre of the item's **top-down footprint, on the supporting surface** (x, y, z) |
 | `yaw` | long axis in the x-y plane, range [-pi/2, pi/2). Close the jaws **perpendicular** to it |
 | `length`, `width`, `height` | footprint and height above the surface, m. `width` is the shorter side seen from above |
@@ -27,6 +31,7 @@ target has a `GraspResult`.
 
 Types: `cigarette_butt`, `bottle_cap`, `can`, `bottle`, `cup`, `wrapper` (film, packets, foil, paper, tissue),
 `stick` (straws, cutlery), `carton` (boxes, food containers), `bag`, `glass_shard`, `other`.
+`dog_poop` is reserved: it is never sent as a target, and the wheels keep off it. Treat unknown labels as `other`.
 `rover_vision/taxonomy.py` maps the TACO names to them. Vision names no grippers.
 
 Sent only when the rover is stopped. Accuracy to design for (95 %): 5 mm in x-y, 7 mm in z, 15 deg in yaw.
@@ -34,8 +39,10 @@ Sent only when the rover is stopped. Accuracy to design for (95 %): 5 mm in x-y,
 
 ## Arms -> vision: `GraspResult`, one per target
 
-`target_id`, `outcome` (`success | missed | dropped | unreachable`), `stamp`.
-Vision uses it to clear the map, retry after a new look, and label training images.
+`target_id`, `outcome` (`success | missed | dropped | unreachable | not_trash`), `stamp`.
+Answer `not_trash` after a close look that says so, and also when the item does not lift with light force: it may be rooted. Let go of it.
+`not_trash` removes the item for good. An item missed from memory is seen by the mast camera again before the next try.
+Vision uses results to clear the map, retry after a new look, and label training images.
 
 ## Camera for the simulation
 

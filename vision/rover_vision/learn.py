@@ -40,6 +40,10 @@ class SampleLog:
                 self.recent.append(now)
                 break
 
+    def left(self, image, det, dets=(), now=None):
+        """An item the rover was not sure enough to pick up. These are the most useful ones to label."""
+        self._save(image, det, "left", dets or [det], time.time() if now is None else now)
+
     def grasp(self, image, det, outcome: Outcome, dets=(), now=None):
         reason = "picked" if outcome == Outcome.SUCCESS else str(outcome)
         self._save(image, det, reason, dets or [det], time.time() if now is None else now)
