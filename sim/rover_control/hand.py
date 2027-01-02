@@ -90,15 +90,16 @@ class NeedleLock:
 
 class Tweezer:
     """grab and let_go for the tweezer. wide: how far it opens for a butt, as a share. span: m between the tips when fully open.
-    blade: m, thickness of one blade with its rubber. spare: m left between each blade and the wall of a crack."""
+    blade: m, thickness of one blade with its rubber. spare: m left between each blade and the wall of a crack,
+    less if it would then open by less than `least`, what a butt needs."""
     feels = True
 
-    def __init__(self, jaw: Jaw, wide: float = 1.0, span: float = .030, blade: float = .0014, spare: float = .001):
-        self.jaw, self.wide, self.full, self.span, self.blade, self.spare = jaw, wide, wide, span, blade, spare
+    def __init__(self, jaw: Jaw, wide: float = 1.0, span: float = .030, blade: float = .0014, spare: float = .0025, least: float = .011):
+        self.jaw, self.wide, self.full, self.span, self.blade, self.spare, self.least = jaw, wide, wide, span, blade, spare, least
 
     def fit(self, gap: float | None) -> None:
         """Open only so far that the blades go into a crack `gap` wide. None: as wide as usual."""
-        self.wide = self.full if gap is None else float(np.clip((gap - 2 * (self.blade + self.spare)) / self.span, .1, self.full))
+        self.wide = self.full if gap is None else float(np.clip((max(gap - 2 * (self.blade + self.spare), min(self.least, gap - 2 * self.blade - .0008))) / self.span, .1, self.full))
 
     def ready(self) -> None:
         self.jaw.write(self.wide)

@@ -55,6 +55,9 @@ class Settings:
     near: float = .010                   # m, height of the last look over a crack
     creep: float = .008                  # m/s, from there into the crack. Faster, the joints lag and the tip swings out by 5 mm
     fine: float = .0006                  # m, good enough there
+    shifts: tuple = (.0015, -.0015, .003, -.003, .0045, -.0045)      # m across the crack, tried in turn when a blade stands on its edge
+    hop: float = .005                    # m up before each shift. More than `touch`, for the slide must come free
+    slide: float = .02                   # m/s sideways
     edge: float = .012                   # m: ground felt this much higher than a crack's floor, or half its depth, is its edge
     touch: float = .002                  # m of slide travel that counts as on the ground
     press: float = .003                  # m of travel to stand on while grabbing. More than NeedleLock.pressed
@@ -196,21 +199,39 @@ def _ahead(arm: Arm, x, y, yaw, height) -> np.ndarray:
     return np.linalg.lstsq(np.column_stack([slope, lift]), q - arm.follow.seen, rcond=None)[0][:3]
 
 
-def _down(arm: Arm, x, y, yaw, set: Settings, low: float = 0.0) -> float:
-    """Straight down until the foot stands on the ground. Nothing moves sideways after the first touch."""
-    f, h = arm.follow, set.aim_at
-    _line(arm, x, y, yaw, h, set.pause, set.down, set)
+def _down(arm: Arm, x, y, yaw, set: Settings, low: float | None = 0.0) -> float:
+    """Straight down until the foot stands on the ground. Nothing moves sideways after the first touch, except over a crack: if a blade
+    stands on its edge, lift a little, shift across the crack and feel again. low: see pick."""
+    f, crack = arm.follow, low is not None and low < 0
+    _line(arm, x, y, yaw, set.aim_at, set.pause, set.down, set)
     f.arrive(most=.6)
-    h = set.pause
+    h, low = set.pause, low or 0.0
+    edge = low + min(set.edge, max(-low / 2, .004))       # ground felt above this is not where the butt lies
+    shifts = list(set.shifts) if crack else []
+    at = x, y
     while not (t := arm.foot.travel()) >= set.press:
         if np.isnan(t):
             raise Locked("the foot sensor gives no reading")
         if h <= low + set.deepest:
             raise Failed("no ground felt")
         touching = t >= set.touch
+        if touching and h > edge and crack:
+            if not shifts:
+                raise Failed("stands on the edge of the crack")
+            d = shifts.pop(0)
+            h += set.hop
+            for _ in range(round(.1 / f.dt)):             # off the edge
+                f.step(_solve(arm, *at, h, yaw), freeze=True)
+            to = x - d * np.sin(yaw), y + d * np.cos(yaw)
+            n = max(round(np.hypot(to[0] - at[0], to[1] - at[1]) / set.slide / f.dt), 5)
+            for k in range(1, n + 1):
+                f.step(_solve(arm, at[0] + (to[0] - at[0]) * k / n, at[1] + (to[1] - at[1]) * k / n, h, yaw), gain=set.firm)
+            f.arrive(most=.3)
+            at = to
+            continue
         h -= (set.feel if h < low + .005 or touching else set.down) * f.dt       # slowly where the ground is expected
-        f.step(_solve(arm, x, y, h, yaw), freeze=touching, gain=set.firm)
-    if h > low + min(set.edge, max(-low / 2, .004)) and low < 0:
+        f.step(_solve(arm, *at, h, yaw), freeze=touching, gain=set.firm)
+    if crack and h > edge:
         raise Failed("stands on the edge of the crack")
     return h
 
