@@ -23,6 +23,7 @@ class HandCamera:
     tilt: float = np.radians(24)     # towards the jaws
     turn: float = 0.0                # about the tool
     lean: float = 0.0                # sideways
+    hand: np.ndarray | None = field(default=None, compare=False, repr=False)      # True where the hand covers the picture, see hand_mask
 
     def _axes(self):
         """Columns: the camera's x (right), y (down) and z (forward) in the hand frame."""
