@@ -20,10 +20,12 @@ PLAY = .87
 ONE_ELBOW = dict(stiff=(47., 94., 47., 47., 47.), play=(0., 0., PLAY, 0., PLAY))
 SIMPLE = replace(ONE, stiff=ONE_ELBOW["stiff"], play=(PLAY, 0., PLAY, PLAY, PLAY), preload=0., tip_camera=False, settle=.5, touch=False, press=.006)
 BASE = replace(ONE, settle=.5)
+PLAIN = replace(BASE, stiff=ONE_ELBOW["stiff"], play=(PLAY, 0., PLAY, PLAY, PLAY), preload=0.)      # the arm thread's next version
 PARTS = {
     "field arm": BASE,
     "one elbow servo": replace(BASE, **ONE_ELBOW),
     "no cords": replace(BASE, play=(PLAY, 0., 0., PLAY, PLAY), preload=0.),
+    "no cords, one elbow": PLAIN,
     "no tip camera": replace(BASE, tip_camera=False),
     "no foot: feel by load": replace(BASE, by_load=True),
     "no foot: 6 mm deeper": replace(BASE, touch=False, press=.006),

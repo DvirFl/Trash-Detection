@@ -3,6 +3,7 @@
     python -m rover_control.bench info  --port /dev/ttyUSB0          # or --port fake, without hardware
     python -m rover_control.bench hold  --minutes 30 -o heat.csv     # holds still and logs: push the stick, or hang the weight
     python -m rover_control.bench steps                              # 0.1 degree steps until the servo moves
+    python -m rover_control.bench tune                               # with the weight on: smallest dead band without hunting
     python -m rover_control.bench dead-band 2                        # new dead band, in steps of 0.088 degrees
 
 Play behind the gears doesn't show in the servo's own sensor: measure it at the end of the stick.
@@ -62,6 +63,40 @@ def steps(s: BusServos, size: float = .1, most: int = 30, settle: float = .3) ->
     return None
 
 
+def hunting(s: BusServos, seconds: float = 4.0, every: float = .02) -> tuple[float, int]:
+    """Hold still. Returns how far the sensor wanders, in degrees, and how often it turned round."""
+    q = []
+    for _ in range(round(seconds / every)):
+        q.append(s.read()[0])
+        time.sleep(every)
+    way = np.sign(np.diff(q))
+    way = way[way != 0]
+    return float(np.degrees(np.ptp(q))), int((way[1:] != way[:-1]).sum())
+
+
+def tune(bus: Bus, servo: int, values=None) -> list[dict]:
+    """Hold, then small steps, for each dead band from the present one down to 0. Listen for humming too. Puts the present one back."""
+    first, rows = bus.read(servo, "dead_cw"), []
+    try:
+        for v in values if values is not None else range(first, -1, -1):
+            dead_band(bus, servo, v)
+            s = one(bus, servo)
+            s.start()
+            wander, turns = hunting(s)
+            row = dict(dead_band=v, wander_deg=round(wander, 2), turns=turns, step_deg=steps(s), load_percent=s.states[servo]["load"] / 10,
+                       deg_c=s.states[servo]["temperature"])
+            row["hunts"] = turns > 8 and wander > .1          # sensor noise alone stays within one step, 0.09 degrees
+            rows.append(row)
+            print(row)
+            if row["hunts"]:
+                break
+    except Tripped as e:
+        print("Stopped:", e)
+    finally:
+        dead_band(bus, servo, first)
+    return rows
+
+
 def dead_band(bus: Bus, servo: int, value: int) -> None:
     """Stored in the servo for good."""
     bus.write(servo, "lock", 0)
@@ -75,7 +110,7 @@ def dead_band(bus: Bus, servo: int, value: int) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(prog="rover_control.bench", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("info", "hold", "steps", "dead-band"):
+    for name in ("info", "hold", "steps", "tune", "dead-band"):
         q = sub.add_parser(name)
         q.add_argument("--port", default="/dev/ttyUSB0")
         q.add_argument("--id", type=int, default=1)
@@ -93,6 +128,9 @@ def main() -> None:
     elif a.cmd == "steps":
         d = steps(one(bus, a.id))
         print("no motion within 3 degrees" if d is None else f"moved after {d:.1f} degrees")
+    elif a.cmd == "tune":
+        good = [r["dead_band"] for r in tune(bus, a.id) if not r["hunts"]]
+        print("smallest dead band that held still:", min(good) if good else "none", "- the old one is back in place")
     else:
         dead_band(bus, a.id, a.value)
         print("dead band is now", bus.read(a.id, "dead_cw"), "and", bus.read(a.id, "dead_ccw"))

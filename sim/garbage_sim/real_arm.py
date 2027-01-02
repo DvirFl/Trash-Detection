@@ -21,7 +21,7 @@ from .rover import arms_version, design, ik
 from .trials import wilson
 
 LAG = .1                    # s, how late a servo follows; the vision thread's estimate
-WINDOW = radians(2)         # add_up works only this close to the target
+WINDOW = radians(2)         # add_up works only this close to the target, or once the target has stood still
 NEAR, TOUCH = .004, .002       # m: height of the second look; how far the ground must push the sprung tip in
 AXES = {"turret": (0, 0, 1), "upper": (0, 1, 0), "fore": (0, 1, 0), "wrist": (0, 1, 0), "roll": (1, 0, 0)}
 
@@ -117,6 +117,7 @@ class RealPicker(Picker):
         self.m.actuator_biasprm[self.act, 2] = np.where(self.soft, -LAG * self.kp, self.m.actuator_biasprm[self.act, 2])
         self.adr = np.array([self.m.joint(n).qposadr[0] for n in self.names])
         self.stop = np.zeros(len(self.names))   # rad, where the servos happen to stop
+        self.asked, self.rest = self.q.copy(), 0.0             # last target, and s since it changed
         self.extra, self.tick = np.zeros(len(self.names)), 0   # rad, added up by fx.add_up
         self.push = np.array([1., 0, 0, 0, 0]) * fx.preload
         self.tip: list[tuple] = []              # mm, tip error along and across the item's first position
@@ -138,7 +139,10 @@ class RealPicker(Picker):
             if self.tick % 20 == 0:                        # 50 Hz, as a servo bus allows
                 seen = at - radians(self.fx.read) * np.sin(self.q + self.phase)
                 off = self.q - seen
-                still = np.abs(off) < WINDOW                   # not while the joint lags behind a move, or the sum runs away
+                self.rest = self.rest + .02 if np.allclose(self.q, self.asked, atol=1e-5) else 0.0
+                self.asked = self.q.copy()
+                # not while the joint lags behind a move, or the sum runs away
+                still = (np.abs(off) < WINDOW) | (self.rest > 3 * LAG)
                 self.extra = np.clip(self.extra + self.fx.gain * off * still, -.05, .05)
             goal = goal + self.extra
         off = goal - at
@@ -192,6 +196,7 @@ class RealPicker(Picker):
                 break
             g = better
             yield from self.move(q, speed=.3)
+        yield from self._arrive()
         return g
 
     def refine(self, g, pos_b, yaw_b):

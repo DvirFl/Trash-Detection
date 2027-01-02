@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from rover_control import bench
 from rover_control.bus import Bus, BusError, decode, encode, packet
 from rover_control.fake import FakePort
 from rover_control.servos import BusServos, Limits, Motor, Tripped
@@ -92,3 +93,15 @@ def test_a_damaged_answer_is_asked_again_and_silence_is_an_error():
     s.read()
     with pytest.raises(BusError):
         s.bus.read(9, "position")
+
+
+def test_tune_finds_hunting_and_restores_the_dead_band(monkeypatch):
+    c = Clock()
+    monkeypatch.setattr(bench.time, "sleep", lambda s: setattr(c, "t", c.t + s))
+    monkeypatch.setattr(bench, "one", lambda bus, i: BusServos(bus, [Motor(i, 0)], Limits(np.array([-2.]), np.array([2.])), c))
+    port = FakePort([1], c)
+    port.hunts_below = 3
+    rows = bench.tune(Bus(port), 1)
+    assert [r["hunts"] for r in rows] == [False] * 7 + [True]          # 9 down to 3, then 2
+    assert rows[6]["step_deg"] < rows[0]["step_deg"]
+    assert port.get(1, "dead_cw") == port.get(1, "dead_ccw") == 9

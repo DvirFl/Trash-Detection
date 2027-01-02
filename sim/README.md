@@ -17,11 +17,10 @@ python -m rover_control.bench info --port fake        # one real servo, or a fak
 python -m garbage_sim sweep crack                     # or: sweep aim --scene crack
 python -m garbage_sim frames out_dir -n 20            # labelled mast-camera images
 python -m garbage_sim video crack 3 out.mp4
-python -m garbage_sim collect --setups two_passes two_roam -n 2     # whole areas, minutes per run
 pytest
 ```
 
-Needs arms v1.1 or later, read from `../arms` or `$ROVER_ARMS_DIR`. The `*_roam` crews also need the vision package, from `../vision` or `$ROVER_VISION_DIR`. Each result row stores a hash of the arm model.
+Needs arms v1.1 or later, read from `../arms` or `$ROVER_ARMS_DIR`. `Effects(glide=True)` also needs the vision package on the Python path. Each result row stores a hash of the arm model.
 
 | Module | Purpose |
 |---|---|
@@ -35,8 +34,7 @@ Needs arms v1.1 or later, read from `../arms` or `$ROVER_ARMS_DIR`. The `*_roam`
 | `needle.py`, `needle_hand.py` | stabbing with two needles, and the hand that does it |
 | `tools_study.py`, `budget.py` | needles against tweezers; which arm errors matter |
 | `guard.py`, `reach.py` | keeps arms apart; where each arm can work |
-| `field.py`, `collect.py`, `dispatch.py`, `roam.py` | areas of litter; crews that drive and share the work, in lanes or with the vision thread's stop planner |
-| `quick.py`, `throughput.py` | fast timing model; rate comparison in physics |
+| `field.py` | areas of litter |
 | `trials.py` | parallel batches, sweeps, confidence intervals |
 | `render.py`, `dataset.py`, `video.py` | cameras, labelled frames, MP4 |
 | `../rover_control/` | the real arm: servo bus, limits, bench tests. Tried only on a fake servo so far |
@@ -62,12 +60,12 @@ Field arm with the sizes, masses and tweezer of `arms-field/`, all servos ST3215
 
 | Butt | Tweezer | Needles with V guide | Tweezer, play open | Needles, play open |
 |---|---|---|---|---|
-| Flat concrete | 50 / 50 | 49 / 50 | 46 / 49 | 35 / 47 |
-| On a brick | 49 / 50 | 45 / 49 | 47 / 50 | 35 / 46 |
-| Across a joint | 47 / 49 | 44 / 47 | 42 / 50 | 32 / 46 |
-| In a joint (of 35) | 33 / 34 | 29 / 34 | 32 / 34 | 26 / 30 |
+| Flat concrete | 49 / 50 | 46 / 49 | 48 / 49 | 30 / 38 |
+| On a brick | 48 / 50 | 44 / 50 | 45 / 50 | 28 / 39 |
+| Across a joint | 47 / 49 | 41 / 49 | 42 / 49 | 26 / 37 |
+| In a joint (of 35) | 32 / 33 | 29 / 33 | 31 / 34 | 21 / 26 |
 
-- **The tweezer is a little better, and much more tolerant.** With play closed it got 179 of 185 at the first try, the needles 167. With play open, 167 against 128. Play is "closed" by cords and by servo pairs that push against each other. The roll joint always has play.
+- **The tweezer is a little better, and much more tolerant.** With play closed it got 176 of 185 at the first try, the needles 160. With play open, 166 against 105. The needles depend on small details of the controller: versions of it that differ only in when they wait gave them 160 to 167 and 105 to 128, and the tweezer 176 to 179 and 166 to 167. Play is "closed" by cords and by servo pairs that push against each other. The roll joint always has play.
 - **Aim error that each tool survives** (perfect arm, one try, on a brick, across the butt): tweezer as drawn, 30 mm open, 38 of 40 at 8 mm, 37 at 10 mm, 28 at 12 mm. Needles with guide 17 of 20 at 4 mm, 10 of 20 at 6 mm. Needles without guide 20 of 20 at 2 mm, 6 of 20 at 4 mm.
 - **A V twice as wide is worse** at the same depth: 25 of 40 at 4 mm and 2 of 40 at 6 mm, against 35 and 19. Its flanks are flatter, so the butt doesn't slide to the middle.
 - **The needles with guide never touched brick** in these runs.
@@ -75,7 +73,7 @@ Field arm with the sizes, masses and tweezer of `arms-field/`, all servos ST3215
 
 **Assumed, not simulated:** the needles go into the filter without pushing the butt away. A butt is held if both needles are 3 mm or more inside the filter, up to a pull of 0.2 N. Butts are dry, and the camera can tell the filter from the tobacco end. Only a test with real needles can confirm this. Structure stiffness and the reading, calibration and ground-height errors are guesses.
 
-*Corrected on 2 January 2027.* The first version of this table gave the needles 142 of 185. My simulated controller ran away during fast moves, and the arm started down before it had stopped. Both are fixed. The vision thread's `Glide` has not been run again since.
+*Corrected on 2 January 2027.* The first version of this table gave the needles 142 of 185 and the tweezer 174. Those numbers were wrong: my simulated controller ran away during fast moves, the arm started down before it had stopped, and it used the older, heavier-loaded arm. `tests/test_real_arm.py` now checks that the arm has stopped and arrived before it goes down. The vision thread's `Glide` has not been run again since.
 
 15 of 50 butts meant for a joint are not counted: they rolled out before the pick. Data: `results/needles.jsonl`; perfect arm: `needles_perfect_arm.jsonl`, `needles_aim_error.jsonl` (older 38 mm tweezer). Video: `results/needles_on_bricks.mp4`.
 
@@ -85,35 +83,33 @@ Field arm with the sizes, masses and tweezer of `arms-field/`, all servos ST3215
 
 | Arm | Picked of 85 | Tip error, 95% |
 |---|---|---|
-| Field arm | 80 | 5.6 mm |
+| Field arm | 81 | 5.8 mm |
 | No sag and no dead band | 82 | 2.5 mm |
-| No dead band | 80 | 3.4 mm |
-| Dead band 0.2 instead of 0.8 degrees | 83 | 3.4 mm |
-| Play open on all joints | 79 | 7.4 mm |
-| Structure doesn't bend | 81 | 5.5 mm |
-| Right ground height, and the planner sees each stone | 72 (23 of 35 in joints) | 5.1 mm |
-| **Sag not corrected by the controller** | **65** | **14.6 mm** |
-| One elbow servo instead of two | 82 | 7.1 mm |
-| No cords | 83 | 6.3 mm |
+| No dead band | 83 | 2.3 mm |
+| Dead band 0.2 instead of 0.8 degrees | 83 | 3.5 mm |
+| Play open on all joints | 78 | 7.6 mm |
+| Structure doesn't bend | 82 | 5.8 mm |
+| Right ground height, and the planner sees each stone | 70 | 5.3 mm |
+| **Sag not corrected by the controller** | 65 | 14.2 mm |
+| One elbow servo instead of two | 83 | 7.1 mm |
+| No cords | 81 | 6.5 mm |
+| **No cords and one elbow servo** | 83 | 6.8 mm |
 | No tip camera | 78 | 9.1 mm |
-| No foot switch, feels the ground by servo load | 81 | 5.6 mm |
-| No foot switch, goes 6 mm deeper blindly | 79 | 9.6 mm |
-| **All four left out, feels by load** | **71** | 11.8 mm |
+| No foot switch, feels the ground by servo load | 83 | 5.8 mm |
+| No foot switch, goes 6 mm deeper blindly | 79 | 8.7 mm |
+| **No cords, one elbow servo, no tip camera, no foot switch; feels by load** | 71 | 11.8 mm |
 
 I have not looked into why a planner that sees the stones does worse in joints.
 
-Within three tries the simplest arm gets 80 of 85, and the full one 83. So a controller that corrects the joints until they arrive is a must, and lowering the servos' dead band helps the aim most. Cords, the second elbow servo, the foot switch and the tip camera can each be left out, but not all together without losing first tries. Feeling by load is my guess of what an ST3215 reports: 1% of stall as noise, and no friction in the gears, which could hide the touch.
+Within three tries the simplest arm got 80 of 85 and the full one 83, before the last small change to the controller.
+
+**Cheaper arm, no cords and one elbow servo** (`results/cheaper_arm.jsonl`), first try / within 3 tries, of 85: tweezer 83 / 84, full arm 81 / 84. Needles with guide 64 / 80, full arm 72 / 82. So the tweezer doesn't need the cords or the second servo. The needles probably do.
+
+A controller that corrects the joints until they arrive is a must, and lowering the servos' dead band helps the aim most. Cords, the second elbow servo, the foot switch and the tip camera can each be left out, but not all together without losing first tries. Feeling by load is my guess of what an ST3215 reports: 1% of stall as noise, and no friction in the gears, which could hide the touch.
 
 ## Two or four arms: no result
 
-An earlier version of this page said that a second pair of arms adds little. **That conclusion is withdrawn.** The test was unfair: strips at most 0.8 m wide, a rover that drove straight ahead without sharing the work out, and rear arms limited to about a seventh of their true reach.
-
-The fair comparison was stopped before any scored run, because the project now plans for two arms. What the test runs showed, unscored, one run each, on 4 x 3.6 m with 72 mixed items:
-
-- Two arms, stops chosen by the vision thread's planner: 6.1 items per minute, 71 of 72 binned. In lanes: 5.3 per minute, 68 of 72.
-- Four arms with the same planner: 4.8 per minute, 62 of 72. In this run arms touched each other, and the cause was not found, so it says nothing about what four arms could do.
-- Problems that were fixed: arms that waited for each other for up to 30 s, resting arms in the way to the container, and space reserved without the shoulder and the held item.
-- Known fault: a resting front arm blocks a rear arm's gripper change, so `four_passes` stops with an error.
+An early claim that a second pair of arms adds little was **withdrawn**: the test was unfair. The fair comparison stopped before a scored run, because the project now plans for two arms on a simpler base. Its code, test runs and known faults are in pull request #9. `guard.py`, which keeps arms from touching, stays for two arms side by side.
 
 ## What is not real yet
 
