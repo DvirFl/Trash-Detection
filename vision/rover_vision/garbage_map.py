@@ -8,6 +8,9 @@ import numpy as np
 from .types import GarbageReport, GraspTarget, Outcome, ReportState
 
 
+MISS = np.log(.02 / .98)           # what a picture says that shows the place but not the item
+
+
 def to_map(pose, xy) -> np.ndarray:
     """base_link -> map for pose = (x, y, heading)."""
     c, s = np.cos(pose[2]), np.sin(pose[2])
@@ -35,6 +38,7 @@ class Track:
     target: GraspTarget | None = None                # last sighting, and the rover pose it came from
     pose: np.ndarray | None = None
     votes: dict = field(default_factory=dict)        # label -> summed confidence
+    said: list = field(default_factory=list)         # log odds of the detector's confidence, one per picture that showed the place
     seen_at: float = 0.0             # m the rover had driven when it last saw the item
 
     def vote(self, label, weight):
@@ -45,6 +49,11 @@ class Track:
     @property
     def probability(self) -> float:
         return float(1 / (1 + np.exp(-self.odds)))
+
+    @property
+    def average(self) -> float:
+        """The detector's confidence averaged over all pictures of the place, as log odds. Pictures that missed it count too."""
+        return float(1 / (1 + np.exp(-np.mean(self.said)))) if self.said else 0.0
 
     @property
     def open(self) -> bool:
@@ -64,7 +73,9 @@ def recall(t: Track, pose, drift=0.02) -> GraspTarget:
 
 
 class GarbageMap:
-    def __init__(self, name="rover1", gate=0.05, odom_std=0.01, max_attempts=3):
+    def __init__(self, name="rover1", gate=0.05, odom_std=0.01, max_attempts=3, patient=False):
+        """patient: keep what was missed a few times, to judge it by its `average`. For a detector with a low limit, such as 0.05."""
+        self.patient, self.past = patient, []           # past: pose and field of view of the last pictures
         self.name, self.gate, self.odom_std, self.max_attempts = name, gate, odom_std, max_attempts
         self.tracks: dict[str, Track] = {}
         self._n = 0
@@ -124,6 +135,7 @@ class GarbageMap:
             t = self._match(xy, cov, seen)
             if t is None:
                 t = self._new(g.label, xy, cov)
+                t.said += [MISS for p, v in self.past if v(to_base(p, xy[None]))[0]]         # earlier pictures showed the place, but nothing there
             elif t.state == ReportState.COLLECTED:
                 if stamp - t.last_seen < 5:
                     continue
@@ -137,13 +149,18 @@ class GarbageMap:
             t.vote(g.label, g.confidence)
             t.odds = min(6.0, t.odds + 2.0 * (g.confidence - 0.15))
             t.looks, t.last_seen, t.remote = t.looks + 1, stamp, False
+            c = min(max(g.confidence, .02), .98)
+            t.said.append(np.log(c / (1 - c)))
             seen[t.id] = g
+        if self.patient:
+            self.past = [*self.past[-29:], (np.array(pose, float), visible)]
         rest = [t for t in self.tracks.values() if t.id not in seen and t.open]
         if rest:
             for t, v in zip(rest, visible(to_base(pose, np.array([t.xy for t in rest])))):
                 if v:
                     t.odds -= 0.5
-                    if t.odds < -1.5:
+                    t.said.append(MISS)
+                    if t.odds < -1.5 and not self.patient:
                         t.state = ReportState.NOT_FOUND
         for t in [t for t in rest if t.state == ReportState.NOT_FOUND and not t.sources]:
             del self.tracks[t.id]
@@ -158,6 +175,10 @@ class GarbageMap:
             t.state, t.last_seen = ReportState.COLLECTED, stamp
         elif outcome == Outcome.NOT_TRASH or t.attempts >= self.max_attempts:
             t.state = ReportState.NOT_FOUND
+
+    def likely(self, least=0.1, min_looks=2) -> list[Track]:
+        """Items whose average over all pictures is at least `least`. Use it with `patient`, and pictures about 10 cm apart."""
+        return [t for t in self.tracks.values() if t.open and len(t.said) >= min_looks and t.average >= least]
 
     def confirmed(self, min_looks=2, min_p=0.7) -> list[Track]:
         """Items worth driving to. A remote report qualifies for a visit, never for a grasp."""

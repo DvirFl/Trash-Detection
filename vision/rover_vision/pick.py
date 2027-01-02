@@ -17,6 +17,7 @@ from typing import Callable, Iterator, Protocol
 import cv2
 import numpy as np
 
+from .butt_check import Answer, Limits
 from .outline import Follow, filter_part, find
 from .servo import Glide, HandCamera, Look
 
@@ -101,10 +102,15 @@ class Step:
 
 
 class Picker:
-    def __init__(self, camera: HandCamera, kinematics: Kinematics, start, settings=Settings(), second_opinion: Callable | None = None):
+    def __init__(self, camera: HandCamera, kinematics: Kinematics, start, settings=Settings(), second_opinion: Callable | None = None,
+                 check: Callable | None = None, before: float | None = None, limits=Limits()):
         """start: x, y, yaw of the butt as the body camera gave it. Bring the tool to `first()` and let it rest before the first step.
-        second_opinion(image, px, px_per_mm) -> corners or None: for example the litter detector, asked when the outline is unclear."""
+        second_opinion(image, px, px_per_mm) -> corners or None: for example the litter detector, asked when the outline is unclear.
+        check: a `butt_check.ButtCheck`. Then it gives up on what is not a butt, and when unsure, with `reason` Answer.UNSURE. In that case look again
+        from the other side (yaw + 180 deg) with a new Picker, and pass this one's `score` as `before`."""
         self.cam, self.arm, self.set, self.ask = camera, kinematics, settings, second_opinion
+        self.check, self.before, self.limits = check, before, limits
+        self.score = None                              # how much the first picture looks like a butt
         self.start = np.array(start, float)
         self.state, self.reason = State.FIND, ""
         self.glide = Glide(self.start[:2], self.start[2], settings.height, speed=settings.speed, gate=settings.land,
@@ -149,6 +155,8 @@ class Picker:
             return self._stop("butt not found" if self.follow is None else "butt lost", seen)
         if self.follow is None:
             return self._same(seen)
+        if "butt" in seen and (answer := self.limits.answer(self.score, self.before)) != Answer.YES:
+            return self._stop(answer.value, seen)
         if not self.glide.sent:                                      # the first picture was taken at the start pose
             self.glide.sent = [(taken, self.start[:2].copy(), self.start[2])]
         self.state = State.DOWN if self.state == State.FIND else self.state
@@ -257,6 +265,10 @@ class Picker:
             seen["second"] = other is not None
         if corners is None:
             return None, seen
+        if self.check:
+            e = corners[1] - corners[0] if np.linalg.norm(corners[1] - corners[0]) > np.linalg.norm(corners[2] - corners[1]) else corners[2] - corners[1]
+            self.score = self.check(image, corners.mean(0), float(np.arctan2(e[1], e[0])), mm, self.cam.hand)
+            seen["butt"] = round(self.score, 2)
         part = filter_part(image, corners, self.cam.hand)
         long_first = np.linalg.norm(corners[1] - corners[0]) > np.linalg.norm(corners[2] - corners[1])
         a, b = ((corners[0] + corners[3]) / 2, (corners[1] + corners[2]) / 2) if long_first else \
