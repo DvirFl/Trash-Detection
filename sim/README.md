@@ -49,22 +49,22 @@ The vision thread's picker finds the butt in rendered pictures, the real arm's c
 <!-- table camera_loop -->
 | Hand | Ground | First try | Within 3 | Butts | Mean time |
 | --- | --- | --- | --- | --- | --- |
-| tweezer | paving stones | 42 | 45 | 50 | 11.2 s |
-| tweezer | flat concrete | 44 | 46 | 50 | 10.7 s |
-| needles | paving stones | 44 | 48 | 50 | 11.0 s |
-| needles | flat concrete | 44 | 47 | 50 | 10.5 s |
+| tweezer | paving stones | 47 | 49 | 50 | 10.7 s |
+| tweezer | flat concrete | 48 | 49 | 50 | 10.2 s |
+| needles | paving stones | 44 | 48 | 50 | 11.1 s |
+| needles | flat concrete | 42 | 44 | 50 | 12.0 s |
 
-Made with: model printed arm, arms 3c91246cce, look 0.04, search 0.02, code 860d1a6d0a, seeds 7000 to 7049.
+Made with: model printed arm, arms 3c91246cce, look 0.04, search 0.02, code b7df22dd29, seeds 8000 to 8049.
 <!-- end -->
 
 ```bash
-export PYTHONPATH=../vision ROVER_HANDS_DIR=.../models      # rover_vision with pick.py, and the folder with field_arm_tweezer.xml and field_arm_needle.xml
+export PYTHONPATH=../vision ROVER_HANDS_DIR=.../models      # rover_vision whose picker knows `part`, and the folder with field_arm_tweezer.xml and field_arm_needle.xml
 python -m garbage_sim.camera_loop --hand tweezer needles --look 0.04 -n 40 --misses out_dir
 ```
 
-`--look`, `--search`, `--lens` and `--ahead` set the look height, the search radius, the camera's place and where it points. Tune on `--first 6000`, and test only the final choice on `--first 7000`.
+`--look`, `--search`, `--lens` and `--ahead` set the look height, the search radius, the camera's place and where it points. Tune on `--first 6000`, and test only the final choice on seeds that nobody has used. Used up so far: 7000 to 7049 and 8000 to 8049.
 
-- **Camera place:** the lens stays where it is drawn (45 mm off the tool, 87 mm above the tips), but points 50 mm beyond the tips, so 18 instead of 27 degrees from the tool. Aimed at the tips, the butt lies near the picture's lower edge. First tries on 64 tuning butts per hand, hand painted dark grey:
+- **Camera place:** the lens stays where it is drawn (45 mm off the tool, 87 mm above the tips), but points 45 mm beyond the tips, so 18.8 instead of 27 degrees from the tool. Aimed at the tips, the butt lies near the picture's lower edge. These tuning runs pointed it 50 mm beyond, with the picker's first version. First tries on 64 butts per hand, hand painted dark grey:
 
   | Lens | Points at | Look from | Tweezer | Needles |
   |---|---|---|---|---|
@@ -76,7 +76,8 @@ python -m garbage_sim.camera_loop --hand tweezer needles --look 0.04 -n 40 --mis
   | 30 mm further out, 13 mm lower | 50 mm beyond | 60 mm | 55 | 44 |
 
 - **The needle hand sits a quarter turn from the tweezer on the roll joint,** because its needles stab along the butt and the jaws grip across it. So its lens looks at the butt from the side. An earlier version had this wrong.
-- **What still goes wrong with the tweezer:** mostly the butt is seen but the picker's aim along it is off. On 64 tuning butts (an earlier setting), correcting only that raised the first tries from 56 to 60. Correcting the height of the ground did not help.
+- **Where to grip:** the tweezer aims at the middle of the butt, the needles at its filter. Before, both aimed at the filter, and the tweezer got 86 of 100 first tries.
+- **What still goes wrong:** with the needles, all 14 first misses were "nothing in the hand", and half of those butts were bent. The tweezer's 5 misses have mixed causes.
 - Light, butts and ground are still simple models, so a real camera may do better or worse. Nothing has run on a real arm.
 
 ## General trash with the rake hand, if the camera sees the item perfectly
