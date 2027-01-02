@@ -17,6 +17,7 @@ from .servos import Tripped
 class Kinematics(Protocol):
     """The same as in rover_vision.pick. Tool straight down, x and y in the arm's ground frame."""
     def solve(self, x: float, y: float, height: float, yaw: float) -> np.ndarray: ...
+    def forward(self, q: np.ndarray) -> tuple[float, float, float, float]: ...
 
 
 @dataclass
@@ -29,6 +30,7 @@ class Arm:
     holds: Callable[[], bool | None]                      # does the tip camera see a butt in the hand? None: can't tell
     drop: list                                            # joint poses: on the way, then over the tin
     home: np.ndarray | None = None                        # None: stay at drop[0], ready for the next butt
+    by_joints: bool = False                               # True: aim already goes by the joint readings, as TipEye does
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,7 @@ class Settings:
     still: float = np.radians(.5)        # most movement in 0.1 s while the camera looks
     trust: float = .004                  # m: after a smaller correction, go down without another look
     speed: float = 1.2                   # rad/s, limit of every joint. BusServos must allow it
+    hand_speed: float = .25              # m/s. Slow, for the first runs on real hardware. FAST lifts it
     hurry: float = 6.0                   # rad/s2
     gentle: float = 3.0                  # rad/s2, while it carries something
     down: float = .08                    # m/s
@@ -55,6 +58,9 @@ class Settings:
     open_time: float = .3                # s
     tries: int = 3
     turns: tuple = (0., np.pi / 9, -np.pi / 9)           # heading added in each try
+
+
+FAST = Settings(hand_speed=np.inf)       # only the joint limits count: the hand moves at up to about 0.6 m/s
 
 
 @dataclass
@@ -93,7 +99,7 @@ def pick(arm: Arm, x: float, y: float, yaw: float, set: Settings = Settings()) -
                 _retreat(arm, set)
         arm.follow.phase = "home"
         if arm.home is not None:
-            arm.follow.go(arm.home, speed=set.speed, hurry=set.hurry)
+            arm.follow.go(arm.home, **_pace(arm, set))
     except (Tripped, Locked) as e:
         out.stopped = str(e)
         arm.hand.safe()                                   # needles in first, then hold still
@@ -112,11 +118,15 @@ def _solve(arm: Arm, *at) -> np.ndarray:
         raise Failed(f"out of reach: {e}") from None
 
 
+def _pace(arm: Arm, set: Settings) -> dict:
+    return dict(speed=set.speed, hurry=set.hurry, hand=lambda q: np.array(arm.kinematics.forward(q)[:3]), hand_speed=set.hand_speed)
+
+
 def _try(arm: Arm, x, y, yaw, turn, set: Settings) -> None:
     f = arm.follow
     f.phase = "go there"
     arm.hand.ready()                                      # needles: in, and the foot sensor must read "up"
-    f.go(_solve(arm, x, y, set.above, yaw), _solve(arm, x, y, set.aim_at, yaw), speed=set.speed, hurry=set.hurry)
+    f.go(_solve(arm, x, y, set.above, yaw), _solve(arm, x, y, set.aim_at, yaw), **_pace(arm, set))
     f.phase = "aim"
     x, y, yaw = _aim(arm, x, y, yaw, turn, set)
     f.phase = "feel for the ground"
@@ -129,14 +139,14 @@ def _try(arm: Arm, x, y, yaw, turn, set: Settings) -> None:
     if arm.holds() is False:
         raise Failed("nothing in the hand")
     f.phase = "carry"
-    f.go(_solve(arm, x, y, set.above, yaw), *arm.drop, speed=set.speed, hurry=set.gentle)
+    f.go(_solve(arm, x, y, set.above, yaw), *arm.drop, **_pace(arm, set) | dict(hurry=set.gentle))
     f.arrive(within=np.radians(3), still=np.radians(1), most=1.0)
     lost = arm.holds() is False
     f.phase = "let go"
     arm.hand.let_go()
     f.hold(set.open_time)
     f.phase = "home"
-    f.go(*arm.drop[-2::-1], speed=set.speed, hurry=set.hurry)
+    f.go(*arm.drop[-2::-1], **_pace(arm, set))
     if lost:
         raise Lost("butt lost on the way to the tin")
 
@@ -151,13 +161,13 @@ def _aim(arm: Arm, x, y, yaw, turn, set: Settings):
         if better is None:
             raise Failed("butt not seen from above")
         bx, by, byaw = better
-        dx, dy, dyaw = _ahead(arm, x, y, yaw, set.aim_at)
+        dx, dy, dyaw = (0, 0, 0) if arm.by_joints else _ahead(arm, x, y, yaw, set.aim_at)
         bx, by, byaw = bx - dx, by - dy, byaw - dyaw
         byaw = yaw + (byaw + turn - yaw + np.pi / 2) % np.pi - np.pi / 2      # the butt looks the same after half a turn
         step = np.hypot(bx - x, by - y)
         if step > set.close:
             x, y, yaw = bx, by, byaw
-            f.go(_solve(arm, x, y, set.aim_at, yaw), speed=set.speed, hurry=set.hurry)
+            f.go(_solve(arm, x, y, set.aim_at, yaw), **_pace(arm, set))
         if step < set.trust:
             break
     f.arrive()
@@ -201,4 +211,4 @@ def _retreat(arm: Arm, set: Settings) -> None:
     arm.follow.phase = "retreat"
     arm.hand.safe()
     arm.follow.hold(.3, freeze=True)
-    arm.follow.go(arm.drop[0], speed=set.speed, hurry=set.hurry)
+    arm.follow.go(arm.drop[0], **_pace(arm, set))

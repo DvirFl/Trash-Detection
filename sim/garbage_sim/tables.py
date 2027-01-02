@@ -76,7 +76,20 @@ def cheaper_arm() -> str:
         for c, n in (("field arm", "Field arm"), ("no cords, one elbow", "No cords, one elbow servo"))])
 
 
-TABLES = {"pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
+def more_picks() -> str:
+    """Slow mode, and the butt found in rendered pictures."""
+    out = []
+    for name, what in (("slow_mode", "slow mode"), ("rendered_eye", "rendered pictures")):
+        rows = load(name)
+        for g in dict.fromkeys(r["ground"] for r in rows):
+            for t in ("tweezer", "needles"):
+                x = [r for r in rows if (r["ground"], r["tool"]) == (g, t)]
+                out.append([what, {"pavers": "paving stones", "sidewalk": "flat concrete"}[g], t, sum(r["binned"] and r["tries"] == 1 for r in x),
+                            sum(r["binned"] for r in x), len(x), f"{np.mean([r['time'] for r in x]):.1f} s"])
+    return table(["Run", "Ground", "Hand", "First try", "Within 3", "Butts", "Mean time"], out)
+
+
+TABLES = {"more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
 
 
 def fill(text: str) -> str:
