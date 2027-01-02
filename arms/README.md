@@ -54,6 +54,8 @@ Goal: 3 mm in 95% of picks without the guide. Calculated, not measured, for eigh
 | Software nudges each joint until its sensor reads right | 3.6 mm |
 | Colour camera at the tip, good to 1 mm | **2.6 mm** |
 
+**The physics simulation is less optimistic:** 5.6 mm with the dead band at 0.8 degrees, and 3.4 mm at 0.2. So the 3 mm goal depends on how small the real servo's dead band can be set, which [step 2 of the test plan](TEST_PLAN.md) measures.
+
 The cords alone gain nothing, because sag dominates at that point. Later they matter: without pushing the paired servos against each other, the last row is 3.7 mm. Close to the cart, the weight on the shoulder and elbow changes direction, so gravity does not hold their play closed.
 
 | Servos | Extra cost with VAT | Camera 1 mm | Camera 2 mm |
@@ -67,7 +69,7 @@ The cords alone gain nothing, because sag dominates at that point. Later they ma
 
 ## If the tweezer wins: a simpler arm
 
-Loads calculated with the tweezer. Not drawn.
+Loads calculated with the tweezer.
 
 **Simulated, one try each on 85 butts on and between bricks.** A difference of 5 is within chance.
 
