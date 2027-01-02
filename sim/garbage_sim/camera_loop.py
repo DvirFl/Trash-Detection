@@ -32,7 +32,7 @@ def one(job: dict) -> dict:
     from .origin import origin
     from .tip_camera import Mount
     cv2.setNumThreads(1)
-    look, mount = job["look"], Mount(lens=tuple(job["lens"]))
+    look, mount = job["look"], Mount(lens=tuple(job["lens"]), grey=job["grey"], ahead=job["ahead"])
     settings = looking(FAST, look)
     missed = []
 
@@ -67,9 +67,11 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--hand", nargs="+", default=["tweezer"], choices=["tweezer", "needles"])
     p.add_argument("--ground", nargs="+", default=["pavers", "sidewalk"])
-    p.add_argument("--look", nargs="+", type=float, default=[.06], help="m above the ground")
+    p.add_argument("--look", nargs="+", type=float, default=[.04], help="m above the ground")
     p.add_argument("--search", nargs="+", type=float, default=[.02], help="m around the expected place in which the butt may be")
     p.add_argument("--lens", nargs=3, type=float, default=[.017, 0., .045], help="m in the drawn hand's frame: along the tool, sideways, off the tool")
+    p.add_argument("--ahead", type=float, default=.05, help="m beyond the tips at which the lens points")
+    p.add_argument("--light", action="store_true", help="the hand's printed parts light instead of matt dark grey")
     p.add_argument("-n", type=int, default=40)
     p.add_argument("--first", type=int, default=6000, help="first seed")
     p.add_argument("-o", type=Path, help="add the rows to this .jsonl file")
@@ -78,7 +80,7 @@ def main() -> None:
     a = p.parse_args()
     if a.misses:
         a.misses.mkdir(parents=True, exist_ok=True)
-    jobs = [dict(hand=h, ground=g, look=z, search=w, seed=k, lens=a.lens, misses=str(a.misses) if a.misses else "")
+    jobs = [dict(hand=h, ground=g, look=z, search=w, seed=k, lens=a.lens, grey=not a.light, ahead=a.ahead, misses=str(a.misses) if a.misses else "")
             for h in a.hand for g in a.ground for z in a.look for w in a.search for k in range(a.first, a.first + a.n)]
     rows = []
     with ProcessPoolExecutor(a.workers, max_tasks_per_child=8) as pool:

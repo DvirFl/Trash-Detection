@@ -16,28 +16,35 @@ import numpy as np
 
 NAME = "tip_eye"
 HANDS = Path(os.environ.get("ROVER_HANDS_DIR", Path(__file__).resolve().parents[2] / "arms/models"))
-LIGHT, STEEL, DARK = (.85, .85, .83, 1), (.6, .6, .62, 1), (.08, .08, .09, 1)
+LIGHT, GREY, STEEL, DARK = (.85, .85, .83, 1), (.2, .2, .21, 1), (.6, .6, .62, 1), (.08, .08, .09, 1)
 COLOURS = {"servo": DARK, "camera": DARK, "foot_sensor": DARK, "blade_pad": DARK, "blade": STEEL, "needle_l": STEEL, "needle_r": STEEL,
            "needle_pin": STEEL, "needle_nose": DARK, "needle_cover": DARK, "guide_rods": STEEL, "slide_screws": STEEL, "magnet": STEEL}      # the rest is light ASA. The needle hand's front will be painted dark; pad colour is a guess
 
 
 @dataclass(frozen=True)
 class Mount:
-    """Where the lens sits, in the drawn hand's frame: x along the tool, z to the lens's side. It looks at `tip`."""
+    """Where the lens sits, in the drawn hand's frame: x along the tool, z to the lens's side. It looks at a point `ahead` beyond `tip`.
+    Both hands are drawn with y from one jaw or needle to the other. The tweezer grips across the butt, the needles stab along it: so the
+    needle hand sits turned by a quarter on the roll joint, and its lens beside the butt."""
     lens: tuple[float, float, float] = (.017, 0., .045)
     tip: float = .104                    # m along the tool: blade tips, and lower edge of the needles' V guide
+    ahead: float = .05                   # m along the tool, from the tip to where the middle of the picture meets the tool's axis
+    grey: bool = True                    # printed parts in matt dark grey instead of light
     width: int = 960                     # px: half the resolution of the 1920 x 1080 picture, to save time
     height: int = 540
     f: float = 739.0                     # px at this width: 66 degrees across, the IMX219's figure in rover_vision
 
     @property
     def tilt(self) -> float:
-        return float(np.arctan2(self.lens[2], self.tip - self.lens[0]))
+        return float(np.arctan2(self.lens[2], self.tip + self.ahead - self.lens[0]))
 
-    def nominal(self):
-        """The same as a rover_vision.servo.HandCamera. Its x is the hand's heading, and the lens sits ahead of the tool: turned by 180 degrees."""
+    def nominal(self, needles: bool = False):
+        """The same as a rover_vision.servo.HandCamera. Its x is the heading of the butt. The lens sits ahead of the
+        tweezer, which turns the camera by 180 degrees, and to the right of the needles, by 90."""
         from rover_vision.servo import HandCamera
-        return HandCamera(self.f, (self.width / 2, self.height / 2), (self.lens[2], self.lens[1], self.tip - self.lens[0]), self.tilt, turn=np.pi)
+        out, side, up = self.lens[2], self.lens[1], self.tip - self.lens[0]
+        x, y, turn = (side, -out, np.pi / 2) if needles else (out, side, np.pi)
+        return HandCamera(self.f, (self.width / 2, self.height / 2), (x, y, up), self.tilt, turn=turn)
 
 
 def _drawn(needles: bool) -> Path:
@@ -61,7 +68,7 @@ def add(spec: mujoco.MjSpec, needles: bool, mount: Mount = Mount()) -> None:
     meshes = {m.get("name"): m.get("vertex") for m in ET.parse(path).iter("mesh")}
     for n in _parts(path):
         spec.add_mesh(name=f"drawn_{n}", uservert=np.array(meshes[n].split(), float))
-        colour = next((c for k, c in COLOURS.items() if n.startswith(k)), LIGHT)
+        colour = next((c for k, c in COLOURS.items() if n.startswith(k)), GREY if mount.grey else LIGHT)
         spec.worldbody.add_geom(name=f"drawn_{n}", type=mujoco.mjtGeom.mjGEOM_MESH, meshname=f"drawn_{n}", contype=0, conaffinity=0, mass=0,
                                 rgba=colour, group=0, pos=[0, 0, -5])
 
@@ -80,7 +87,8 @@ class TipCamera:
         self.parts = [(self.hand.geom(n).id, m.geom(f"drawn_{n}").id) for n in _parts(path)]
         self.local = {mine: self._own_frame(m, mine, drawn) for drawn, mine in self.parts}
         self._hide_simple_hand(m)
-        # the drawn hand lies in the simulated roll body with the same axes, moved along the tool so that both reach equally low
+        # the drawn hand lies in the simulated roll body with the same axes or a quarter turn, moved along the tool so that both reach equally low
+        self.turned = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]]) if sim.needles else np.eye(3)         # a quarter turn about the tool
         float_body = m.site(p.tool.site).bodyid[0]
         self.roll = p.d.body(m.body(m.body_parentid[float_body]).name)      # does not slide with the tips
         site = p.d.site(p.tool.site)
@@ -130,7 +138,7 @@ class TipCamera:
             share = p.d.ctrl[p.jaw] / p.tool.gripper.open_cmd
             q.joint("fl_jaw_a").qpos = q.joint("fl_jaw_b").qpos = np.clip(share, 0, 1) * h.joint("fl_jaw_a").range[1]
         mujoco.mj_kinematics(h, q)
-        R = self.roll.xmat.reshape(3, 3)
+        R = self.roll.xmat.reshape(3, 3) @ self.turned
         at = self.roll.xpos + R @ self.origin
         base, B = q.body("fl_roll").xpos, q.body("fl_roll").xmat.reshape(3, 3)
         for drawn, mine in self.parts:
