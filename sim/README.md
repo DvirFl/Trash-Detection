@@ -37,7 +37,8 @@ Needs arms v1.1 or later, read from `../arms` or `$ROVER_ARMS_DIR`. `Effects(gli
 | `field.py` | areas of litter |
 | `trials.py` | parallel batches, sweeps, confidence intervals |
 | `render.py`, `dataset.py`, `video.py` | cameras, labelled frames, MP4 |
-| `../rover_control/` | the real arm: servo bus, limits, bench tests. Tried only on a fake servo so far |
+| `real_run.py` | runs `rover_control`'s pick sequence on the simulated arm |
+| `../rover_control/` | the real arm, see below. Tried only on fake servos and in this simulation so far |
 
 ## Single pickups with an ideal arm (arms v1.1)
 
@@ -106,6 +107,29 @@ Within three tries the simplest arm got 80 of 85 and the full one 83, before the
 **Cheaper arm, no cords and one elbow servo** (`results/cheaper_arm.jsonl`), first try / within 3 tries, of 85: tweezer 83 / 84, full arm 81 / 84. Needles with guide 64 / 80, full arm 72 / 82. So the tweezer doesn't need the cords or the second servo. The needles probably do.
 
 A controller that corrects the joints until they arrive is a must, and lowering the servos' dead band helps the aim most. Cords, the second elbow servo, the foot switch and the tip camera can each be left out, but not all together without losing first tries. Feeling by load is my guess of what an ST3215 reports: 1% of stall as noise, and no friction in the gears, which could hide the touch.
+
+## Code for the real arm
+
+`rover_control/` is the code meant to drive the real arm. The simulation runs the same code, with its own servos, foot sensor and camera behind the same interfaces.
+
+| Module | Purpose |
+|---|---|
+| `bus.py`, `servos.py`, `fake.py`, `bench.py` | ST3215 bus; limits on load, heat, speed and angle; fake servos; bench tests |
+| `follow.py` | moves the joints and corrects them until they arrive |
+| `pick.py` | approach, aim at 25 mm, go down until the foot feels the ground, grab, lift, check, drop, retry up to 3 times |
+| `hand.py` | tweezer, needles, foot sensor, and the lock that lets the needles out only when the foot is pressed |
+| `pico/` | the same lock for a separate board, which pulls the needles in if the main computer goes silent |
+
+50 butts on paving stones, same arm errors as above, play closed (`ROVER_ARM=field python -m garbage_sim.real_run`, rows in `results/real_arm_code.jsonl`). First try / within 3 tries:
+
+| Arm | Tweezer | Needles |
+|---|---|---|
+| Field arm | 49 / 50 | 38 / 45 |
+| Without cords, one elbow servo | 50 / 50 | 40 / 47 |
+
+A pick takes about 27 s. Speed has not been tuned. The settings were tuned on these 50 butts. On 50 new ones the cheaper arm got 49 / 49 with the tweezer and 35 / 46 with the needles.
+
+Not done: `pico/main.py` has never run on a board and refuses to start until the foot table and needle positions are measured. The circuit that joins its UART to the one-wire servo bus is not drawn. In the simulation the camera sees the butt's true place with a small error; vision's picker is not connected yet.
 
 ## Two or four arms: no result
 
