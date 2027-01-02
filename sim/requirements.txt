@@ -1,0 +1,7 @@
+mujoco>=4.2
+numpy
+pillow
+imageio
+imageio-ffmpeg
+pytest
+scipy
