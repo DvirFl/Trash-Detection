@@ -133,16 +133,18 @@ class SimArm:
 
 
 def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise = Noise(), settings: Settings = FAST, on_step=None,
-        series: bool = True, rendered: bool = False, **params) -> tuple[Report, SimArm]:
+        series: bool = True, rendered: bool = False, mount: tip_camera.Mount = tip_camera.Mount(), on_eye=None,
+        eye: dict | None = None, **params) -> tuple[Report, SimArm]:
     """series: start and end in front of the tin, as between two butts, instead of in the parked pose.
     rendered: look with rover_control.eye at rendered pictures, instead of with a made-up camera error. Needs rover_vision.
+    eye: settings for that camera code, such as search.
     fx.add_up and the fixes that control the way down are not used: that is rover_control's part."""
     def modify(spec):
         soften(spec, fx)
         if tool == "needles":
             needle.prepare(spec)
         if rendered:
-            tip_camera.add(spec)
+            tip_camera.add(spec, tool == "needles", mount)
     s = scenes.make(scene, seed, stand=True, modify=modify, **(dict(tool=needle.GRIPPER) if tool == "needles" else {}), **params)
     fx = replace(fx, add_up=False)
     p = needle.NeedlePicker(s, fx, noise, on_step=on_step) if tool == "needles" else RealPicker(s, fx, noise, on_step)
@@ -155,10 +157,10 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
     pose = lambda d: np.array([d[n] for n in p.names])  # noqa: E731
     arm = Arm(Follower(sim, sim.wait), sim, hand, sim, sim.aim, sim.holds, [pose(front), pose(over)], None if series else p.q.copy())
     if rendered:
-        from rover_vision.servo import HandCamera
-        camera = tip_camera.TipCamera(sim)
-        nominal = HandCamera(tip_camera.F, (tip_camera.WIDTH / 2, tip_camera.HEIGHT / 2), tuple(tip_camera.LENS), tip_camera.TILT)
-        sim.eye = TipEye(nominal, sim, camera.take, arm.follow, clock=lambda: p.d.time, height=settings.aim_at)
+        camera = tip_camera.TipCamera(sim, mount)
+        sim.eye = TipEye(mount.nominal(), sim, camera.take, arm.follow, clock=lambda: p.d.time, height=settings.aim_at, **(eye or {}))
+        if on_eye:
+            on_eye(sim.eye)
         arm.aim, arm.by_joints = sim.eye.aim, True
     if series:
         arm.follow.go(arm.drop[0])
@@ -184,12 +186,11 @@ CHEAP = "no cords, one elbow"
 STUDIES = {                              # name of the result file: butts, (arm, ground, eye, pace) cases
     "real_arm_code": (100, [(a, "pavers", "made up", "fast") for a in ("field arm", CHEAP, CHEAP + ", shoulder play open")]),
     "slow_mode": (50, [(CHEAP, "pavers", "made up", "slow")]),
-    "rendered_eye": (40, [(CHEAP, g, "rendered", "fast") for g in ("pavers", "sidewalk")]),
 }
 
 
 def main(name: str, first: int = 5000) -> None:
-    """The real arm's code with both hands. rendered_eye needs rover_vision, and takes 5 minutes on 4 cores."""
+    """The real arm's code with both hands. With the camera in the loop: see camera_loop.py."""
     import json
     import os
     from concurrent.futures import ProcessPoolExecutor
@@ -197,7 +198,7 @@ def main(name: str, first: int = 5000) -> None:
         raise SystemExit("Set ROVER_ARM=field. Without it the stronger v1.1 arm is simulated, not the printed one")
     n, cases = STUDIES[name]
     todo = [(t, arm, k, *rest) for t in ("tweezer", "needles") for arm, *rest in cases for k in range(first, first + n)]
-    with ProcessPoolExecutor(4, max_tasks_per_child=8 if name == "rendered_eye" else None) as pool, open(f"results/{name}.jsonl", "w") as f:
+    with ProcessPoolExecutor(4) as pool, open(f"results/{name}.jsonl", "w") as f:
         for r in pool.map(_case, todo):
             f.write(json.dumps(r) + "\n")
             f.flush()

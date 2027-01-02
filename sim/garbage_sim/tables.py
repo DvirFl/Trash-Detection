@@ -77,9 +77,9 @@ def cheaper_arm() -> str:
 
 
 def more_picks() -> str:
-    """Slow mode, and the butt found in rendered pictures."""
+    """Slow mode."""
     out = []
-    for name, what in (("slow_mode", "slow mode"), ("rendered_eye", "rendered pictures")):
+    for name, what in (("slow_mode", "slow mode"),):
         rows = load(name)
         for g in dict.fromkeys(r["ground"] for r in rows):
             for t in ("tweezer", "needles"):
@@ -89,7 +89,23 @@ def more_picks() -> str:
     return table(["Run", "Ground", "Hand", "First try", "Within 3", "Butts", "Mean time"], out)
 
 
-TABLES = {"more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
+def camera_loop() -> str:
+    """The main figure: the picker finds the butt in rendered pictures."""
+    rows = load("camera_loop")
+    made = {k: {str(r[k]) for r in rows} for k in ("model", "arms", "look", "search", "code")}
+    if any(len(v) > 1 for v in made.values()):
+        raise ValueError(f"rows made with different settings: {made}")
+    out = []
+    for t, g in dict.fromkeys((r["hand"], r["ground"]) for r in rows):
+        x = [r for r in rows if (r["hand"], r["ground"]) == (t, g)]
+        out.append([t, {"pavers": "paving stones", "sidewalk": "flat concrete"}[g], sum(r["binned"] and r["tries"] == 1 for r in x),
+                    sum(r["binned"] for r in x), len(x), f"{np.mean([r['time'] for r in x]):.1f} s"])
+    seeds = sorted({r["seed"] for r in rows})
+    return table(["Hand", "Ground", "First try", "Within 3", "Butts", "Mean time"], out) + "\n\nMade with: " + \
+        ", ".join(f"{k} {v.pop()}" for k, v in made.items()) + f", seeds {seeds[0]} to {seeds[-1]}."
+
+
+TABLES = {"camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
 
 
 def fill(text: str) -> str:
