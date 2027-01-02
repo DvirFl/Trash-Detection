@@ -65,7 +65,8 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | D18 | Needles are the main tool for butts, with a foot that sets the depth and a V that centres the butt (Dvir) | they don't need room beside the butt. The first test is free: sewing needles in real dry butts |
 | D19 | The needle lock (needles out only when the foot sensor reads pressed) may run in software for the table test with the cap. Before any test in public, it moves to a separate microcontroller that passes on the needle servo's commands, so a crash of the main computer can't push the needles out | the tips are a hazard to people and dogs; cutting the servo's power would also stop the needles pulling back |
 | D20 | The rake with ST3215 servos lifts up to 70 g: empty cans, cups, bags, empty 0.5 L bottles | calculated, not measured. 300 g with an STS3250 in the shoulder (+$125), 450 g with two and stronger springs (+$250). A full 0.5 L bottle is still too heavy |
-| D21 | Draw a tweezer hand beside the needle hand, test both by hand and on the table, then choose. The simulation favours the tweezer | first try 174 of 185 butts against 142, and it works 10 mm off centre. The needles' hold in a real butt is assumed, so a real test decides |
+| D21 | Draw a tweezer hand beside the needle hand, test both by hand and on the table, then choose. The simulation favours the tweezer | first try 179 of 185 butts against 167, and 167 against 128 with loose gears. The needles' hold in a real butt is assumed, so a real test decides |
+| D22 | Keep the tip camera and the foot sensor. The cords and the second elbow servo may go, if one combined run agrees | without the camera the arm can't tell whether it holds a butt. Leaving out all four cost 9 of 85 first tries; cords or elbow servo alone made no clear difference with the tweezer |
 | D3 | Reach comes from the arm model through `reach(arm, kind, xy)`, never from `design.AREAS` | the small hand-set areas caused D1 |
 | D4 | Both crews use the same v1.1 model; the two-arm crew just has no rear arms. Each uses its own best lanes, stops and grippers, tuned on other layouts than the ones scored | otherwise arm count and arm design are mixed up |
 | D5 | The container becomes at least 30 L | see below |
@@ -144,10 +145,10 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
 - Why it matters: 0.5 degrees of play in the turret alone moves the tip 5 mm at 0.6 m reach. The aim needed on flat ground is about 4 mm.
 - Goal: 95% of tips within 3 mm across the butt. All aim errors are 95% figures. The 4 mm above is a standard deviation, so it allows more.
 - Simulated with an ideal arm on a brick, 20 butts each, tool off centre across the butt by 4 / 6 / 8 mm: tweezer 100 / 100 / 95%, needles with V guide 85 / 50 / 5%, needles alone 30 / 0 / 0%. At 2 mm all reach 100%. So the V guide doesn't allow the 6 mm hoped for. Dry butts only.
-- **Result**, field arm with its errors, same butts, first try: flat concrete tweezer 48 of 50, needles with V 40; on a brick 49 and 42; across a joint 48 and 40; in a joint 29 and 20 of 35. In 10-30 mm cracks both mostly fail, because the arm assumes flat ground.
-- The tip error in these runs was about 7 mm (95%), not the 3 mm hoped for. The tweezer doesn't need 3 mm; the needles do.
-- One look at 25 mm, then down by feel, beat correcting all the way down: 174 against 133 of 185. The 133 was measured with a version that corrected the same error twice. That is fixed but not rerun, so one look is the default, not proven better.
-- Closing the play made no clear difference (174 with, 178 without). Being checked: which arm errors matter, and whether the arm can be simpler.
+- **Result**, field arm with its errors, same 185 butts, first try: tweezer 179, needles with V 167. With the play in the gears open: 167 and 128. An earlier table (174 and 142) was wrong because of a fault in the simulated controller. In 10-30 mm cracks both mostly fail, because the arm assumes flat ground.
+- Tip error (95%), tweezer: 4.3 mm across and 5.3 along. Most of it is the servos' dead band plus sag: with a dead band of 0.2 degrees it drops from 5.6 to 3.4 mm in total. Correcting sag with the joint sensors is essential (14.6 mm without). The first servo has to confirm the dead band.
+- One look at 25 mm, then down by feel, is the default. Correcting all the way down did worse, but both were run with faults that are now fixed, so it isn't proven.
+- Being checked: no cords and one elbow servo together, for both hands.
 - Any aim correction stops once the foot feels the ground, and only one controller corrects at a time.
 - Calculated tip error, 95%: 12.2 mm with no fixes, 2.6 to 3.4 mm with cords, paired servos pushed against each other, a controller that waits until the joint has moved, and the tip camera. Real servos have to confirm it.
 - Ground: flat pavement, and a brick sidewalk with sandy joints.
