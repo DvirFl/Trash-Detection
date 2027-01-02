@@ -156,11 +156,11 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
   - body camera sees every butt: 50, 50 and 49 in the tin, about 14 minutes
   - detector as measured on simulated street pictures: 34, 32 and 30, with 20 wrong things in the tin over the three
   - detector as measured on real photos: 22, 27 and 29, with 84 wrong things
-- **Repeated with the tip camera's butt check**, three unused layouts, in the tin of 50, then wrong things over the three:
-  - real-photo rates, one picture (main case): 29, 30 and 27, and 23 wrong things instead of 98. Without the check 30, 31 and 29
-  - averaging 7 pictures while rolling up, rendered pictures: 35, 37 and 38, with 11 wrong things
-  - body camera sees every butt: 45, 47 and 47, because the check turns away 6% of butts
-- The check alone, on unseen real photos: turns away 1.6% of butts, lets through 4.8% of ordinary ground, but 34% of the things that already fooled the body camera (only 13 photos). The goal there was 10%, so it is missed. One look decides, because a second one took 7 s and hardly helped. The field test figures above used a slightly stricter limit and the second look.
+- **Repeated with the tip camera's butt check, one look**, three new layouts, in the tin of 50, then wrong things over the three. Layouts differ more than versions of the software do:
+  - real-photo rates, one picture (main case): 35, 23 and 26, and 22 wrong things. Without the check 36, 25 and 30, and 101 wrong things
+  - averaging 7 pictures while rolling up, rendered pictures: 40, 36 and 43, with 7 wrong things
+  - body camera sees every butt: 50, 44 and 45, because the check turned away 10 of 150
+- The check alone, on unseen real photos: turns away 1.6% of butts, lets through 4.8% of ordinary ground, but 34% of the things that already fooled the body camera (only 13 photos). The goal there was 10%, so it is missed. One look decides, because a second one took 7 s and hardly helped.
 - **So the body camera's detector is the weakest link, not the arm.** The goal of 45 needs the GPU training and local clips.
 - **If the camera sees the butt perfectly**, same 100 butts on paving stones, first try / within three / seconds per pick, without driving and picture processing:
   - full arm: tweezer 97 / 99 / 9.9, needles 90 / 96 / 10.7
