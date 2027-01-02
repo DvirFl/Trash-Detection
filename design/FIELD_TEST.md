@@ -16,7 +16,7 @@ Each step has a check that must pass before money is spent on the next.
 | 3b | Needles by hand in 60 dry butts (`TEST_PLAN.md` in `arms`, step 1) | | holds 18 of 20 of each kind, and comes off cleanly |
 | 4 | One servo with a stick, then one printed joint in the sun (`TEST_PLAN.md`, steps 2 and 3) | $27 plus a 12 V supply (₪128), then about $10 of plastic | play closed to 0.2 degrees; 60 C or less; joint bends 0.5 mm or less |
 | 5 | Camera and computer on a stand 77 cm high | $828 | finds butts live; speed and heat of the computer; depth still right in direct midday sun, which the maker gives no figure for |
-| 6 | Our printed arm on a table, with a camera at the tip, calibrated to the body camera | about $440 in all (estimate, landed) | aim within 3 mm in 19 of 20 tries; 18 of 20 butts and 9 of 10 cans picked |
+| 6 | Our printed arm on a table, with a camera at the tip, calibrated to the body camera | about $440 in all for butts; cans add about $61 for the rake and a second elbow servo (estimates, landed) | aim within 6 mm in 19 of 20 tries with the tweezer, 3 mm with needles; 18 of 20 butts picked, and 9 of 10 empty cans with the rake |
 | 7 | The same arm, camera and computer on a hand cart, stopped for each pick | cart about $220, battery not priced yet | 45 of 50 butts on a real sidewalk, in sun and shade; before going out: needles stay in when the main computer is switched off or restarted (D19) |
 | 8 | Driving base ([needs](DESIGN.md#what-a-base-must-do)) and wireless stop | about $490 to $670 with battery and stop (estimate) | drives straight; drift over 50 m logged; stop works at 30 m with the computer switched off |
 | 9 | Everything together in a yard, then the sidewalk | | goal above |
