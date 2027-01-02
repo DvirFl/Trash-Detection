@@ -140,6 +140,16 @@ def test_one_look_corrects_once_and_hands_over_up_there(controller, tmp_path):
     assert pick(b, (0.495, 0.204, 0.2), looks=4, height=0.025).reason == "butt not found"
 
 
+def test_tweezer_takes_the_middle_and_waits_until_the_arm_is_near():
+    b = Bench((0.50, 0.20), 0.3, controller=True)
+    picker = Picker(CAM, Gantry(), (0.495, 0.204, 0.2), Settings(looks=4, height=0.03, controller=True, part="middle"))
+    b.start(picker.first() + [0.03, 0.02, 0, 0])                     # still on its way
+    b.write(picker.first())
+    end = run(picker, b.take, b, clock=lambda: b.t)
+    assert end.state == State.READY, end.reason
+    assert np.linalg.norm(b.tool()[:2] - [0.50, 0.20]) < 0.003
+
+
 def test_lifts_before_it_corrects_a_landing_that_slipped():
     b = Bench((0.50, 0.20), 0.3, kick=(-0.0018, 0.0057))            # 6 mm across the butt
     end = pick(b, (0.495, 0.204, 0.3), foot=True)

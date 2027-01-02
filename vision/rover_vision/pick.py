@@ -67,7 +67,8 @@ class State(str, Enum):
 @dataclass
 class Settings:
     looks: int = 0                   # 0: correct all the way down. n: average n pictures at `height`, correct once and hand over up there
-    height: float = 0.030            # m, where it starts; 0.025 for one look
+    height: float = 0.030            # m, where it starts; 0.060 for one look
+    near: float = 0.004              # m: one look with `controller`: pictures count from this distance to the start on, or once the arm has stopped
     still: float = np.radians(0.3)   # one look: a joint that moves less than this in `rest` seconds has stopped
     rest: float = 0.25               # s
     land: float = 0.003              # m across the butt accepted on the ground: 0.003 for needles with a V guide, 0.002 for jaws
@@ -86,6 +87,7 @@ class Settings:
     timeout: float = 10.0            # s
     item_height: float = 0.008       # m; the outline is seen at half of it
     size: tuple = (27.0, 8.0)        # mm, butt
+    part: str = "filter"             # where to take it: "filter" for needles, "middle" for a tweezer, which would hold only the end otherwise
 
 
 @dataclass
@@ -136,6 +138,8 @@ class Picker:
         self.glide.low = 0.0 if pressed is None else -self.set.deep
         height = max(self.arm.forward(joints)[2] - self.floor, 0.0)
         yaw = self._heading(taken)
+        if self.set.looks and self.goal is None and self._coming(joints, taken):
+            return self._same({"waiting": True})
         hidden = self.follow is not None and height < self.set.blind
         look, seen = (None, {"hidden": True}) if hidden else \
             self._find(image, height, yaw) if self.follow is None else self._track(image, height, yaw, taken)
@@ -183,6 +187,14 @@ class Picker:
             return self._stop(f"out of reach: {e}", seen)
         return self._go(goal, dt, seen)
 
+    def _coming(self, joints, taken) -> bool:
+        """Still moving towards the start, and not near it yet. From there the hand may hide the butt."""
+        self.readings = [r for r in self.readings if r[0] > taken - self.set.rest - 0.1] + [(taken, joints)]
+        if self.pose is None or np.hypot(*(self.pose[0] - self.start[:2])) < self.set.near:
+            return False
+        old = [q for t, q in self.readings if t <= taken - 0.1]
+        return not old or np.abs(joints - old[-1]).max() > self.set.still / 3
+
     def _once(self, look, seen, joints, taken, dt) -> Step:
         """Average, correct once, wait for the joints. The way down is the pick sequence's."""
         if self.goal is None:
@@ -193,6 +205,7 @@ class Picker:
                 self.found.append([*(xy + [c * look.xy[0] - s * look.xy[1], s * look.xy[0] + c * look.xy[1]]), look.yaw, yaw])
             if len(self.found) < self.set.looks:
                 return self._same(seen)
+            self.readings = []
             x, y, turn, yaw = np.median(self.found, axis=0)
             if np.hypot(*(np.array([x, y]) - self.start[:2])) > self.set.wander:
                 return self._stop("too far from where the butt should be", seen)
@@ -230,7 +243,10 @@ class Picker:
 
     def _find(self, image, h, yaw):
         middle, mm = self._scale(h)
-        o = find(image, middle, mm, self.set.size, 1000 * self.set.search)
+        if self.pose:                                                # the arm is still on its way: look where the butt should be by now
+            d, c, s = self.start[:2] - self.pose[0], np.cos(yaw), np.sin(yaw)
+            middle = self.cam.to_pixel([[c * d[0] + s * d[1], c * d[1] - s * d[0], self.set.item_height / 2 - h]])[0]
+        o = find(image, middle, mm, self.set.size, 1000 * self.set.search, hand=self.cam.hand)
         corners = None if o is None else cv2.boxPoints((tuple(map(float, o.centre)), (o.length, o.width), float(np.degrees(o.yaw))))
         seen = dict(outline=None if o is None else round(o.score, 3))
         if (o is None or o.score < 0.2) and self.ask:
@@ -239,14 +255,14 @@ class Picker:
             seen["second"] = other is not None
         if corners is None:
             return None, seen
-        part = filter_part(image, corners)
+        part = filter_part(image, corners, self.cam.hand)
         long_first = np.linalg.norm(corners[1] - corners[0]) > np.linalg.norm(corners[2] - corners[1])
         a, b = ((corners[0] + corners[3]) / 2, (corners[1] + corners[2]) / 2) if long_first else \
             ((corners[0] + corners[1]) / 2, (corners[2] + corners[3]) / 2)
-        self.at = a + part.at * (b - a)
+        self.at = a + (part.at if self.set.part == "filter" else 0.5) * (b - a)
         ga, gb, aim = self._ground(np.array([a, b, self.at]), h)
         self.item_yaw = yaw + np.arctan2(*(gb - ga)[::-1])
-        self.follow, self.made_at = Follow(image, self.at, mm), yaw
+        self.follow, self.made_at = Follow(image, self.at, mm, hand=self.cam.hand), yaw
         seen |= dict(px=self.at.round(1).tolist(), filter=part.sure, length=round(1000 * float(np.linalg.norm(gb - ga)), 1))
         return self._as_look(aim, yaw), seen
 
@@ -261,7 +277,7 @@ class Picker:
         c, s = np.cos(yaw), np.sin(yaw)
         self.item = self._told_xy(taken) + [c * xy[0] - s * xy[1], s * xy[0] + c * xy[1]]
         if abs(yaw - self.made_at) > np.radians(8):                  # the hand has turned: refresh the picture to compare with
-            self.follow, self.made_at = Follow(image, at, mm), yaw
+            self.follow, self.made_at = Follow(image, at, mm, hand=self.cam.hand), yaw
         return self._as_look(xy, yaw), seen
 
     def _guess(self, h, taken, yaw):

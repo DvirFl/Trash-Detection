@@ -54,3 +54,40 @@ def test_needles_go_to_the_filter():
     along = ((a + f.at * (b - a)) - at) @ u / 5
     assert f.sure and f.end != 0 and abs(along + 8.25) < 1.5
     assert (f.end < 0) == ((a - b) @ u < 0)
+
+
+def street(seed=0):
+    """A butt with a cork end on paving, 6 px per mm, its own shadow beside it, and a dark hand over one end."""
+    rng = np.random.default_rng(seed)
+    img = np.clip(cv2.GaussianBlur(rng.normal(130, 40, (540, 720, 3)), (0, 0), 2) + rng.normal(0, 4, (540, 720, 3)), 0, 255).astype(np.uint8)
+    cv2.rectangle(img, (285, 300), (450, 325), (45, 45, 45), -1)
+    cv2.rectangle(img, (280, 255), (442, 303), (232, 235, 238), -1)
+    cv2.rectangle(img, (280, 255), (370, 303), (70, 140, 205), -1)
+    return img
+
+
+def test_finds_a_butt_beside_its_shadow_and_partly_under_the_hand():
+    from rover_vision.outline import find
+    img = street()
+    o = find(img, (375, 262), 6.0)
+    assert np.hypot(*(o.centre - [361, 279])) < 9 and abs(np.sin(o.yaw)) < 0.15
+    hand = np.zeros(img.shape[:2], bool)
+    hand[:330, 405:470] = True
+    img[hand] = (20, 20, 20)
+    o = find(img, (375, 262), 6.0, hand=hand)
+    assert np.hypot(*(o.centre - [361, 279])) < 15 and abs(np.sin(o.yaw)) < 0.15
+
+
+def test_hand_mask_from_pictures_over_changing_ground():
+    from rover_vision.hand_mask import hand_mask
+    hand = np.zeros((540, 720), bool)
+    hand[:200, 250:470] = True
+    hand[200:330, 250:275] = True
+    pictures = []
+    for k in range(10):
+        p = street(seed=k)
+        p = np.roll(p, 37 * k, axis=1)
+        p[hand] = (40, 90, 200)
+        pictures.append(p)
+    m = hand_mask(pictures)
+    assert m[hand].mean() > 0.97 and m[~hand].mean() < 0.06

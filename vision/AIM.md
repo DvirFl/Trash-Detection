@@ -106,6 +106,25 @@ stopped and reports `ready` up there. The way down by feel belongs to the pick s
 (before the foot sensor and `controller=True`) gripped with the tweezer on the first try in 133 of 185 cases, one look in 174. In that simulation the aim is about 7 mm across,
 so the table above, without sag, is too good. In 200 drawn picks, before the way down (95 %, across): 0.6 mm with a controller, 3.1 mm without; 1 was not found.
 
+**The hand in its own picture.** From 25 mm up the needle hand hides part of the butt. `hand_mask.py` makes a mask of the hand from 10 or more pictures of the
+empty hand over changing ground, in even light; `replace(camera, hand=mask)` leaves those pixels out. Measured with the drawn hands rendered over 117 photos of real
+butts that nothing was tuned on, with hard sun and the hand's shadow. Right means within 3 mm across, 7 mm along and 25 deg:
+
+| | Before | Now, no mask | Now, with mask |
+|---|---|---|---|
+| Tweezer, from 25 / 60 mm | 73 / 70 % | 84 / 84 % | 84 / 84 % |
+| Needles, from 25 / 60 mm | 27 / 74 % | 68 / 85 % | 78 / 85 % |
+
+So look from 40 to 60 mm. The mask is then a safeguard. The other gains: white and cork parts are joined by colour, shadows and joints count less, and the filter is
+still found when a shadow edge crosses it. Most of what is left are butts touching each other or under leaves and reeds.
+
+**What to aim at:** `Settings(part="filter")` for needles, `part="middle"` for the tweezer, which otherwise grips one end. This was the main cause of its misses.
+With it, and all of the above, the tweezer picked 98 of 100 new butts at the first try in the simulation with the camera in the loop (seeds 7000 to 7049, paving and
+concrete), instead of 84. Without mask, and with the lens aimed at the tips, 96. The simulated pictures are not photorealistic.
+
+**Mount.** Aim the lens about 40 mm below the tips, not at them. From 60 mm up the butt is then no longer at the picture's lower edge. On the needle hand the lens sits beside
+the butt: turn `HandCamera` by 90 deg (`lens` and `turn`), so that its x axis runs along the butt. Hand colour: matt dark grey, never orange or white.
+
 **The controller and the aiming must not correct the same error.** Without care they overshoot. With `Settings(controller=True)` the butt is placed
 relative to where the joint readings say the hand was, so the aiming only corrects what the readings cannot see. In 200 drawn picks with
 the butt hidden below 12 mm and the ground up to several mm off (95 %, across): controller and aiming by commands 2.8 mm, by readings 1.1 mm, no controller 2.0 mm.
