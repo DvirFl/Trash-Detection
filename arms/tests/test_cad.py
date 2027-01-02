@@ -8,7 +8,10 @@ pytest.importorskip("fcl")
 from build123d import Pos, Rot  # noqa: E402
 
 from cad import aim, check, needle as n, rake as k, tweezer as z  # noqa: E402
+from cad import joints  # noqa: E402
 from cad.build import PARTS  # noqa: E402
+
+from cad.common import FRONT, HORN, SX0, SX1, SY, SZ, box, rod  # noqa: E402
 
 
 def shared(a, b) -> float:
@@ -65,6 +68,16 @@ def test_foot_sensor_slides_clear_of_its_magnet(pushed):
 def test_open_tweezer_clears_the_magnet():
     d = z.TRAVEL[1] - z.TRAVEL[0]
     assert shared(Pos(0, d, 0) * z.jaw(), z.magnet_ring()) < 0.1
+
+
+def test_elbow_blank_bolts_in_like_a_servo():
+    blank, rotor, bearing = joints.blank(), joints.blank_rotor(), rod(16, (0, 0, joints.RECESS - 5), 5) - rod(8, (0, 0, 0), 30)
+    envelope = box(SX0, SX1, -SY, SY, -SZ, FRONT)
+    assert shared(blank, envelope) == pytest.approx(blank.volume, rel=1e-3)
+    assert shared(blank, rotor) + shared(blank, bearing) + shared(rotor, bearing) + shared(rotor, joints.retainer()) < 0.01
+    assert rotor.bounding_box().max.Z == pytest.approx(HORN)
+    for pose in joints.PAIR[1:]:
+        assert shared(pose * blank, joints.pair_housing(tube=25)) < 0.01
 
 
 def test_tweezer_opens_30_mm_and_its_pads_do_not_meet_first():

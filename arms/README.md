@@ -81,21 +81,24 @@ Loads calculated with the tweezer. Not drawn.
 | All four left out | 71, and 80 within three tries (as drawn: 83) |
 | As drawn, but the software does not correct until the joint sensor shows that the joint arrived | 65 |
 
-So each part can go on its own, but all four together cost picks. The correcting software matters most. The simulation used the weights of the full arm.
+- **Stays:** the tip camera, because without it the arm can't tell if it holds a butt, and the foot sensor.
+- **May go,** if a last check of both together agrees: the cords and the second elbow servo. `elbow_blank` bolts in where that servo goes, so it can be added later.
 
-| | Arm as drawn | Simplest arm |
+Each part can go on its own, but all four together cost picks. The correcting software matters most. The simulation used the weights of the full arm.
+
+| | Arm as drawn | Simpler arm |
 |---|---|---|
-| Servos | 8 | 7: one in the elbow instead of two |
-| Tip camera, foot sensor, Pico board, cords | yes | no |
-| Moving weight | 1.23 kg | 1.12 kg |
-| Shoulder, worst moment | 74% | 66% |
-| Elbow, worst moment | 41% | 78% |
-| Price | about $465 | about $380 |
+| Servos | 8 | 7: a blank replaces the second elbow servo |
+| Cords | yes | no |
+| Tip camera and foot sensor | yes | yes |
+| Moving weight | 1.23 kg | about 1.17 kg |
+| Shoulder, worst moment | 74% | about 71% |
+| Elbow, worst moment | 41% | about 83% |
+| Price | about $465 | about $440 |
 
 - The shoulder needs both servos: one would reach 133%. One STS3250 would do, at 83%, but costs more than two ST3215.
 - The springs stay. Without them the shoulder is far over its rating.
 - It can push paired servos against each other only in the shoulder. That push is software and costs nothing.
-- Without the tip camera, the camera on the mast must aim to about 10 mm in total.
 
 ## Simulation model
 

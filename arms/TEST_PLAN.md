@@ -45,7 +45,7 @@ Your hand aims better than the arm will. So this test shows if a tool can hold a
 1. Clamp the servo to a table and screw a 300 mm stick to its horn. At the end, 1 mm is 0.19 degrees.
 2. **Play:** push the end up and down lightly. Expect about 4.6 mm.
 3. **Play closed:** hang 35 g from the end, which is 0.1 N*m. Push again. Pass: 1 mm or less.
-4. **Small steps:** command 0.1 degree steps until the stick moves. Then lower the servo's dead band setting and repeat. Write down both. This is the most useful number of the whole step: in simulation, going from 0.8 to 0.2 degrees cuts the tip error from 5.6 to 3.4 mm. `rover_control/bench.py` in the simulation's pull request 12 has `steps` and `dead-band` commands for it, so far run only on a simulated servo.
+4. **Dead band under load:** hang 100 g from the end of the stick, about 0.3 N*m. Command 0.1 degree steps until the stick moves, in both directions. Repeat at smaller dead band settings, and find the smallest one at which the servo neither hums nor hunts back and forth. Write down the factory value and that one. About 0.2 degrees would be good. This is the most useful number of the whole step: in simulation, going from 0.8 to 0.2 degrees cuts the tip error from 5.6 to 3.4 mm. `rover_control/bench.py` in the simulation's pull request 12 has `steps` and `dead-band` commands for it, so far run only on a simulated servo.
 5. **Heat:** hang 250 g at 200 mm, half the servo's rating, for 30 minutes. Keep hands and feet clear. Pass: 25 C or less above the room, so 60 C or less on a 35 C day. Stop at 65 C.
 
 If step 3 or 4 fails, repeat with one STS3250 before buying the rest.

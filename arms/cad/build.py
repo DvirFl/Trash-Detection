@@ -20,6 +20,8 @@ ARM = {
     "turret_clamp": (T.clamp, 1, Rot(180, 0, 0), "no"),
     "shoulder_housing": (lambda: J.pair_housing(base=BASE), 1, Rot(90, 0, 0), "lower pocket, foot"),
     "elbow_housing": (lambda: J.pair_housing(tube=TUBE_U), 1, Rot(90, 0, 0), "lower pocket, clamp"),
+    "elbow_blank": (J.blank, 1, UP, "bearing seat"),
+    "elbow_blank_rotor": (J.blank_rotor, 1, Rot(180, 0, 0), "no"),
     "servo_plate": (J.retainer, 4, Rot(0, 0, 0), "no"),
     "cheek": (J.cheek, 4, Rot(-90, 0, 0), "no"),
     "cross_block_25": (lambda: J.cross_block(TUBE_U), 1, Rot(0, -90, 0), "no"),

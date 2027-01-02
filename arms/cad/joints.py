@@ -84,6 +84,27 @@ def retainer() -> Part:
     return p
 
 
+BEARING = (8.0, 16.0, 5.0)               # 688-2RS
+RECESS = 11.0                            # blank: z of the floor below the rotor disc; the bearing sits under it
+
+
+def blank() -> Part:
+    """Takes the place of the second elbow servo, same outline and screws. Servo frame. A bearing carries the other cheek."""
+    b = box(SX0 + 0.2, SX1, -SY, SY, -SZ, FRONT)
+    b -= rod(2 * HORN_R + 1.0, (0, 0, RECESS), 10) + rod(BEARING[1] + 0.1, (0, 0, RECESS - BEARING[2]), 10) + rod(12, (0, 0, -20), 40)
+    b -= box(SX0 + 4, -14.0, -SY + 4, SY - 4, -SZ - 1, FRONT - 8)                      # less weight
+    for x, y in SCREWS:
+        b -= rod(1.7, (x, y, FRONT - 7), 8)
+    return b
+
+
+def blank_rotor() -> Part:
+    """Turns in the blank's bearing and looks like a servo horn to the cheek. An M3 x 12 screw and washer hold it from behind."""
+    r = rod(2 * HORN_R, (0, 0, RECESS + 0.5), HORN - RECESS - 0.5) + rod(11, (0, 0, RECESS), 0.5)
+    r += rod(BEARING[0] - 0.05, (0, 0, RECESS - BEARING[2] + 0.3), BEARING[2])
+    return r - horn_holes(RECESS - 1, HORN + 1, d=2.5) - rod(2.5, (0, 0, 0), 30)
+
+
 def cheek() -> Part:
     """Side plate from a horn to the cross block. Four identical ones. Joint frame, left side."""
     y0 = CHEEK_IN

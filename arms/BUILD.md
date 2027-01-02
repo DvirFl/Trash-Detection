@@ -31,6 +31,8 @@ Print in **ASA**, in white or light grey: 4 walls, 30% infill, 0.2 mm layers.
 | turret_clamp | 1 | 55 x 55 x 2 | 3.5 | no |
 | shoulder_housing | 1 | 42 x 59 x 97 | 74.3 | lower pocket, foot |
 | elbow_housing | 1 | 81 x 59 x 76 | 98.7 | lower pocket, clamp |
+| elbow_blank | 1 | 45 x 25 x 30 | 16.9 | bearing seat |
+| elbow_blank_rotor | 1 | 20 x 20 x 12 | 1.8 | no |
 | servo_plate | 4 | 54 x 42 x 2 | 2.6 | no |
 | cheek | 4 | 124 x 32 x 7 | 13.4 | no |
 | cross_block_25 | 1 | 34 x 84 x 32 | 47.4 | no |
@@ -43,7 +45,7 @@ Print in **ASA**, in white or light grey: 4 walls, 30% infill, 0.2 mm layers.
 | roll_plate | 1 | 52 x 48 x 2 | 3.1 | no |
 | butt_tin | 1 | 73 x 85 x 122 | 52.1 | no |
 
-Together about 619 g, without supports.
+Together about 638 g, without supports.
 
 **Needle hand**
 
@@ -82,7 +84,7 @@ Together about 81 g, without supports.
 
 Together about 10 g, without supports.
 
-"Yes" means normal supports. Print the two housings with one servo pocket facing up. The butt tin can be any box of about 70 x 82 x 120 mm, and the can box any open box of 200 x 400 x 150 mm.
+Print the two `elbow_blank` parts only for an arm with one elbow servo. "Yes" means normal supports. Print the two housings with one servo pocket facing up. The butt tin can be any box of about 70 x 82 x 120 mm, and the can box any open box of 200 x 400 x 150 mm.
 
 **Time:** my guess is 25 hours of your work without the cart, against 30 for the older version. The printer runs for another 30 to 40 hours.
 
@@ -105,6 +107,7 @@ Together about 10 g, without supports.
 3. Turret: bearings and spacer into the ring from below, rotor from above, clamp from below. Screw the servo under the plate, then bolt ring and plate to the deck.
 4. Bolt the shoulder housing to the rotor, then the rotor to the servo horn, with a long key through the hole in the housing. Put in the shoulder servos last.
 5. Cheeks, cross blocks and tubes. Then the elbow, wrist and roll.
+   - **With one elbow servo:** bolt the printed `elbow_blank` in place of servo 5, with the same screws. Press a 688-2RS bearing (8 x 16 x 5 mm) into it and put `elbow_blank_rotor` through, held from behind by an M3 x 12 screw and washer. The cheek screws to the rotor as to a servo horn. Don't remove the servo until the simulation has confirmed it.
 6. Needle hand: servo and pinion first. Then the nose on its two guide rods, holders and crosshead, and the cover last. Slide it by hand: the tips must stay inside the V. Check that the needles do not touch each other.
    - **Foot sensor:** glue the 49E into the pocket in the carriage, wires up, and the magnet into `magnet_ring`. Glue the ring onto the head of the left slide screw. Write down the reading at 0, 2, 7 and 14 mm of travel. If 0 and 2 mm look alike, turn the magnet over or use a stronger one.
    - **Needle servo cable:** run it on its own to the Pico board, not in the chain with the other servos. Ground is shared. The servo bus is one wire for both directions, so the board needs a small joining circuit. That circuit is not drawn yet.
