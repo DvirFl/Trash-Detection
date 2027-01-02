@@ -162,13 +162,15 @@ def street() -> str:
     return table(["Hand", "First try", "Within 3", "Wrong things in the tin", "Butts", "Mean time"], out)
 
 
-def field_test() -> str:
-    rows, out = load("field_test"), []
+def field_test(name: str = "field_test") -> str:
+    rows, out = load(name), []
     if len({r["code"] for r in rows}) > 1:
         raise ValueError("rows made with different code")
     names = {("photos", False): "real photos, one picture", ("photos", True): "real photos, one picture", ("rolling", True): "rendered, 7 pictures averaged",
              ("more", True): "the same, half as many mistakes again", ("perfect", True): "sees every butt, no false alarms"}
     for (c, check), what in names.items():
+        if not any(r["case"] == c and r["check"] == check for r in rows):
+            continue
         runs = [[r for r in rows if r["case"] == c and r["check"] == check and r["run"] == n] for n in sorted({r["run"] for r in rows})]
         x = [r for rs in runs for r in rs]
         butts = [r for r in x if r["kind"].startswith("butt")]
@@ -181,7 +183,11 @@ def field_test() -> str:
                   "Wrong things in the tin", "Minutes"], out)
 
 
-TABLES = {"street": street, "field_test": field_test, "ground_height": ground_height, "cracks": cracks, "trash": trash, "camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
+def two_looks() -> str:
+    return field_test("field_test_two_looks")
+
+
+TABLES = {"two_looks": two_looks, "street": street, "field_test": field_test, "ground_height": ground_height, "cracks": cracks, "trash": trash, "camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
 
 
 def fill(text: str) -> str:

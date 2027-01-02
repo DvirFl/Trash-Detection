@@ -139,9 +139,22 @@ Made with: model printed arm, arms 8276f3cedb, code 7120bb764c, seeds 8100 to 82
 
 ## The first field test
 
-`python -m garbage_sim.field_test`: one arm with the tweezer on a hand cart, 50 butts and 100 look-alikes on 3 x 8.3 m. Every pick is simulated with its tip camera, in slow mode, and a butt that is missed three times gets a second visit. What the body camera misses or mistakes is drawn from the vision thread's measured rates. Before the hand goes down, the tip camera can check that the thing is a butt (`rover_vision.butt_check`), and if unsure it looks again with the hand turned by 145 to 180 degrees. Three layouts that nothing was tuned on, goal 45 of 50. All counts except the third column are for the three together:
+`python -m garbage_sim.field_test`: one arm with the tweezer on a hand cart, 50 butts and 100 look-alikes on 3 x 8.3 m. Every pick is simulated with its tip camera, in slow mode, and a butt that is missed three times gets a second visit. What the body camera misses or mistakes is drawn from the vision thread's measured rates. Before the hand goes down, the tip camera can check that the thing is a butt (`rover_vision.butt_check`). One look decides. Three layouts that nothing was tuned on, goal 45 of 50. All counts except the third column are for the three together:
 
 <!-- table field_test -->
+| Body camera's detector | Butt check | Butts in the tin, of 50 | Not seen | Turned away | Missed by the arm | False alarms | Wrong things in the tin | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| real photos, one picture | no | 36, 25, 30 | 57 | 0 | 2 | 118 | 101 | 22 to 25 |
+| real photos, one picture | yes | 35, 23, 26 | 57 | 7 | 2 | 118 | 22 | 16 to 20 |
+| rendered, 7 pictures averaged | yes | 40, 36, 43 | 21 | 9 | 1 | 19 | 7 | 13 to 14 |
+| sees every butt, no false alarms | yes | 50, 44, 45 | 0 | 10 | 1 | 0 | 1 | 14 to 15 |
+<!-- end -->
+
+- **The check stops most false alarms and costs some butts.** Twigs pass it most often.
+- **What the body camera doesn't see is now the largest loss.**
+- **A second look was tried and dropped.** When unsure, the hand turned by 145 to 180 degrees and looked again (`TWO_LOOKS` in `rover_vision.butt_check`). On tuning seeds that saved 1 of 6 butts, let 3 of 9 look-alikes through and took 7 s. With one look, 76 instead of 71 of 80 butts pass on these seeds, and 18 instead of 12 of 80 look-alikes or bare spots. The field test shows no clear difference. Other layouts, with the second look:
+
+<!-- table two_looks -->
 | Body camera's detector | Butt check | Butts in the tin, of 50 | Not seen | Turned away | Missed by the arm | False alarms | Wrong things in the tin | Minutes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | real photos, one picture | no | 30, 31, 29 | 58 | 0 | 2 | 116 | 98 | 22 to 26 |
@@ -151,9 +164,6 @@ Made with: model printed arm, arms 8276f3cedb, code 7120bb764c, seeds 8100 to 82
 | sees every butt, no false alarms | yes | 45, 47, 47 | 0 | 9 | 2 | 0 | 0 | 15 to 16 |
 <!-- end -->
 
-- **The check stops most false alarms and costs some butts.** Twigs pass it most often.
-- **What the body camera doesn't see is now the largest loss.**
-- **The second look rarely saves a butt:** on tuning seeds 1 of 6, while it let 3 of 9 look-alikes through.
 - **Assumed:** walking at 0.5 m/s and 6 s to place the cart and take a picture, so the minutes are rough. Cart height and tilt change by 3 mm and 0.5 degrees from stop to stop, and the arm forgets the ground height each time. Four look-alikes per m2. The detector misses or mistakes the same thing at every stop.
 - The real-photo case has 54% of butts found and 44% of alarms right, in single pictures. How much averaging helps on real video is not known. The kinds of mistakes are those from rendered pictures.
 - The check was trained on real photos but sees rendered pictures here, so its figures may differ on a real pavement.
