@@ -74,6 +74,18 @@ The tip camera and the foot sensor stay in every version: without the camera the
 
 `models/field_arm_needle.xml` and `models/field_arm_tweezer.xml` are MuJoCo models made from the drawn parts, with their real shapes, weights and springs: `python3 -m cad.mjcf needle`. They have one elbow servo. Play, dead band and cords are not in them. Damping and friction are guesses.
 
+## Tip camera's view
+
+`python3 -m cad.tip_view` renders what the tip camera sees past each hand, and writes the hand's shape and the camera's position. Worst of five ways a butt can lie, butt in view and gap to the hand in a 960 x 540 picture:
+
+| Hand, height above the ground | 25 mm | 40 mm |
+|---|---|---|
+| Tweezer, open | 100%, 36 px | 100%, 53 px |
+| Needles | 60%, touching | 99%, touching |
+| Needles, lens 30 mm further out and 13 mm lower: not drawn | 99%, touching | 100%, 37 px |
+
+The printed parts are orange here, which is close to the colour of a filter. Paint the front of the hand matt black or dark grey. The rest stays light, because of the sun.
+
 ## Loads
 
 Share of the torque the servos can hold all day, worst moment and average over a pick:

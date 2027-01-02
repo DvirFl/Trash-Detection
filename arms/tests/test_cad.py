@@ -101,3 +101,14 @@ def test_rake_jaws_mesh_and_clear_the_frame(angle):
     left, right, frame = turn(k.jaw_left(), 1), turn(k.jaw_right(), -1), k.frame()
     assert shared(left, right) < 0.5 and shared(left, frame) + shared(right, frame) < 0.5
     assert shared(turn(k.wires(True), 1), turn(k.wires(False), -1)) < 0.1
+
+
+def test_open_tweezer_leaves_the_tip_camera_a_free_view(tmp_path):
+    pytest.importorskip("mujoco")
+    from cad import tip_view
+    scene = tip_view.Scene("tweezer", tip_view.parts("tweezer"), tmp_path)
+    try:
+        seen, gap = scene.measure(25)
+    except Exception as e:                                # no graphics on this machine
+        pytest.skip(f"cannot render: {e}")
+    assert seen > 0.99 and gap > 20
