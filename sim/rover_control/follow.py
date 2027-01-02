@@ -55,7 +55,7 @@ class Follower:
             begin += t * (1 - blend)
         if not legs:
             return
-        total = legs[-1][0] + legs[-1][1]
+        total = max(s + n for s, n, _ in legs)                       # a short last leg may end before the one ahead of it
         glide = lambda t: sum(d * (u := np.clip((t - s) / n, 0, 1)) * u * (3 - 2 * u) for s, n, d in legs)  # noqa: E731
         fine = np.array([glide(t) for t in np.linspace(0, total, 100)])
         total_slow = total * max(1.0, np.abs(np.diff(fine, axis=0)).max() / (total / 99) / speed)          # overlapping legs add up

@@ -139,20 +139,20 @@ A controller that corrects the joints until they arrive is a must, and lowering 
 <!-- table pick_code -->
 | Hand | Elbow servos | Cords | Joints with open play | First try | Within 3 | Butts | Mean time |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| tweezer | 2 | yes | roll | 96 | 99 | 100 | 10.1 s |
-| tweezer | 1 | no | turret+elbow+wrist+roll | 97 | 100 | 100 | 10.4 s |
-| tweezer | 1 | no | turret+shoulder+elbow+wrist+roll | 95 | 100 | 100 | 10.7 s |
-| needles | 2 | yes | roll | 85 | 94 | 100 | 11.2 s |
-| needles | 1 | no | turret+elbow+wrist+roll | 91 | 93 | 100 | 11.0 s |
-| needles | 1 | no | turret+shoulder+elbow+wrist+roll | 66 | 77 | 100 | 14.6 s |
+| tweezer | 2 | yes | roll | 97 | 99 | 100 | 9.9 s |
+| tweezer | 1 | no | turret+elbow+wrist+roll | 96 | 100 | 100 | 10.1 s |
+| tweezer | 1 | no | turret+shoulder+elbow+wrist+roll | 98 | 100 | 100 | 9.9 s |
+| needles | 2 | yes | roll | 90 | 96 | 100 | 10.7 s |
+| needles | 1 | no | turret+elbow+wrist+roll | 92 | 98 | 100 | 10.4 s |
+| needles | 1 | no | turret+shoulder+elbow+wrist+roll | 77 | 86 | 100 | 12.7 s |
 
-Made with: model printed arm, arms 3c91246cce, ground pavers, code 3d4686b59d, seeds 5000 to 5099.
+Made with: model printed arm, arms 3c91246cce, ground pavers, code 8b2866b56c, seeds 5000 to 5099.
 <!-- end -->
 
 - **The needles need a shoulder without play**, which its two servos give by pushing against each other. A second elbow servo and cords don't help them here.
 - The first, slow version of this code took about 27 s from the parked pose and back. On the same 100 butts, cheaper arm, it picked 95 / 100 with the tweezer and 78 / 90 with the needles. The time is now from in front of the tin and back to it, as between two butts.
 - Joints turn at up to 1.2 rad/s, a quarter of the servo's no-load speed. Load stayed below 35% of stall.
-- **Measure the servo's lag first.** The code leads each target by 0.1 s, a guess. If the true lag is 0.05 s, the needles drop to 42 of 80 at the first try and the tweezer gets 72. At 0.15 s they get 74 and 77. At 0.1 s the tweezer gets 76 (80 butts used for tuning, cheaper arm).
+- **Measure the servo's lag first.** The code leads each target by 0.1 s, a guess. If the true lag is 0.05 s, the needles drop to 41 of 80 at the first try and the tweezer to 68. At 0.1 s they get 75 and 76, at 0.15 s 78 and 77 (80 butts used for tuning, cheaper arm).
 - The arm settles 14 mm above the ground before it touches down. Without that, the elbow crosses its dead band on the way down and the tip drifts 5 to 10 mm.
 - Not counted: driving, and the time the camera program needs for a picture.
 - The tweezer needs no Pico. Only the needles do.

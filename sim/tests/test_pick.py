@@ -141,6 +141,15 @@ def test_rules_on_the_safety_board():
     assert k.step(1005, 5, "out") and not k.step(1006, 5, "in")
 
 
+def test_path_ends_at_its_last_pose():
+    """Also if the last leg is so short that it is over before the one ahead of it."""
+    w = World()
+    for last in (.301, .35, .8):
+        w.arm.follow.go(np.zeros(5))
+        w.arm.follow.go(np.full(5, .3), np.full(5, last))
+        assert np.allclose(w.arm.follow.q, last)
+
+
 def test_default_speeds_stay_within_the_servo_limit():
     """Else BusServos cuts the targets short, and the arm is not where the sequence thinks it is."""
     w, rates = World("tweezer"), []
