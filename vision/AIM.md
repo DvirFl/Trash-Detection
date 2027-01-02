@@ -116,13 +116,22 @@ butts that nothing was tuned on, with hard sun and the hand's shadow. Right mean
 | Needles, from 25 / 60 mm | 27 / 74 % | 68 / 85 % | 78 / 85 % |
 
 So look from 40 to 60 mm. The mask is then a safeguard. The other gains: white and cork parts are joined by colour, shadows and joints count less, and the filter is
-still found when a shadow edge crosses it. Most of what is left are butts touching each other or under leaves and reeds.
+still found when a shadow edge crosses it.
+
+**Things that touch the butt** are now cut off, and a butt's end is no longer guessed past the finger that hides it. With the lens aimed 45 mm below the tips and the mask,
+average of both hands from 40 and 60 mm: 82 to 87 % right on 59 butts (28 photos) that nothing was tuned on. They are the second half of the 117 above; the misses of the first half were looked at.
+In the camera loop, 100 new butts per hand (seeds 9000 to 9049, look from 40 mm): tweezer 97 first tries, needles 92. What is left: blades and reeds across the butt, two butts side by side,
+and some wrong labels (a cigarette packet, a patch with many butts).
+
+**Needles and height.** Their lens looks from the side, so an error in the arm's height moves the aim across the butt by about 0.35 of it. In the simulation the height is off by 4.4 mm (1 sigma).
+Told the height within 1 mm, first tries went from 86 to 90 of 100. So keep `picker.floor` from one pick to the next instead of starting at 0. Turning the needles along the filter of a
+bent butt was tried and dropped: 40 of 58 first tries, against 44 without.
 
 **What to aim at:** `Settings(part="filter")` for needles, `part="middle"` for the tweezer, which otherwise grips one end. This was the main cause of its misses.
 With it, and all of the above, the tweezer picked 98 of 100 new butts at the first try in the simulation with the camera in the loop (seeds 7000 to 7049, paving and
 concrete), instead of 84. Without mask, and with the lens aimed at the tips, 96. The simulated pictures are not photorealistic.
 
-**Mount.** Aim the lens about 40 mm below the tips, not at them. From 60 mm up the butt is then no longer at the picture's lower edge. On the needle hand the lens sits beside
+**Mount.** Aim the lens about 45 mm below the tips, not at them. From 60 mm up the butt is then no longer at the picture's lower edge. On the needle hand the lens sits beside
 the butt: turn `HandCamera` by 90 deg (`lens` and `turn`), so that its x axis runs along the butt. Hand colour: matt dark grey, never orange or white.
 
 **The controller and the aiming must not correct the same error.** Without care they overshoot. With `Settings(controller=True)` the butt is placed

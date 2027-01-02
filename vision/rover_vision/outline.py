@@ -47,11 +47,12 @@ def find(image, expect, mm: float, size=(27.0, 8.0), reach=15.0, work=6.0, hand=
             masks += unions(x, near, hid)                # a white and a cork part, without the shadow beside them
         for m in masks:
             m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((int(.3 * work) | 1,) * 2, np.uint8))
-            m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(1.5 * work) | 1,) * 2))
+            m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, disc(1.5 * work))
             if hid is not None:                          # parts on both sides of a finger belong together
-                wide = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(7 * work) | 1,) * 2))
+                wide = cv2.morphologyEx(m, cv2.MORPH_CLOSE, disc(7 * work))
                 m = np.where(hid, wide, m)
-            for c in cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
+            cut = cv2.morphologyEx(m, cv2.MORPH_OPEN, disc(size[1] / 2 * work))        # without what only touches: a butt, a leaf, grass
+            for c in (c for t in (m, cut) for c in cv2.findContours(t, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]):
                 o = judge(c, away, half, work, size, reach, hid, x)
                 if o and (best is None or o.score > best.score):
                     best = o
@@ -156,6 +157,18 @@ def unions(x, near, hid=None, k=6, most=2) -> list[np.ndarray]:
     return [np.isin(group, c) for n in range(1, most + 1) for c in combinations(range(k), n)]
 
 
+def disc(size) -> np.ndarray:
+    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(size) | 1,) * 2)
+
+
+def run(hid, start, step) -> float:
+    """How many px the hand covers from `start` on, along the unit vector `step`."""
+    n, p = 0, np.asarray(start, float)
+    while 0 <= p[0] < hid.shape[1] and 0 <= p[1] < hid.shape[0] and hid[int(p[1]), int(p[0])]:
+        n, p = n + 1, p + step
+    return float(n)
+
+
 def judge(c, away, half, work, size, reach, hid=None, x_lab=None) -> Outline | None:
     (x, y), (w, h), a = cv2.minAreaRect(c)
     if w < h:
@@ -163,12 +176,11 @@ def judge(c, away, half, work, size, reach, hid=None, x_lab=None) -> Outline | N
     if hid is not None and w < size[0] * work:           # an end under the hand: the item goes on there, up to its usual length
         u = np.array([np.cos(np.radians(a)), np.sin(np.radians(a))])
         probe = np.array([x, y]) + np.outer([-1, 1], u) * (w / 2 + work)
-        under = [0 <= q < 2 * half and 0 <= p < 2 * half and bool(hid[int(q), int(p)]) for p, q in probe]
-        if any(under):
-            more = size[0] * work - w
-            shift = (int(under[1]) - int(under[0])) * more / 2 * u
-            x, y = x + shift[0], y + shift[1]
-            part, w = w / (w + more), w + more
+        room = np.array([run(hid, p, d * u) for p, d in zip(probe, (-1, 1))])      # no further than the hand covers
+        more = np.minimum(room, (size[0] * work - w) * room / max(room.sum(), 1e-6))
+        if more.any():
+            x, y = np.array([x, y]) + (more[1] - more[0]) / 2 * u
+            part, w = w / (w + more.sum()), w + more.sum()
         else:
             part = 1.0
     else:
