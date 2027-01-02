@@ -31,7 +31,8 @@ class Arm:
     upper: float
     fore: float
     side: int                # +1 left, -1 right
-    balance: tuple           # shoulder spring: (post height, arm attachment, peak N*m)
+    balance: tuple           # shoulder spring: (post length, arm attachment, peak N*m, backward tilt of the post)
+    elbow_balance: tuple     # elbow spring: (bracket ahead of the elbow, forearm attachment, peak N*m at 90 deg)
     swaps: bool              # can reach the tool rack
     links: tuple = field(default_factory=tuple)
 
@@ -42,12 +43,12 @@ class Arm:
 
 SIZES = {  # shoulder height, upper, fore, (elbow width, tube radius), servos, link masses, spring, roll range
     "long": (0.075, 0.32, 0.30, (0.05, 0.0125), (STS3250, STS3250.paired(), STS3250.paired(), STS3215),
-             (0.25, 0.355, 0.13, 0.08), 4.0),
+             (0.25, 0.355, 0.13, 0.08), 4.0, 13, 1.0),
 }
 
 
 def arm(n: str, size: str, xy: tuple, swaps: bool) -> Arm:
-    h, up, fo, (w, r), sv, kg, spring = SIZES[size]
+    h, up, fo, (w, r), sv, kg, spring, tilt, elbow = SIZES[size]
     side = 1 if xy[1] > 0 else -1
     links = (
         Link(f"{n}_turret", "base_link", (0, 0, 0), kg[0], (
@@ -72,7 +73,7 @@ def arm(n: str, size: str, xy: tuple, swaps: bool) -> Arm:
             Geom("box", (0.023, 0.042, 0.042), (CAM[0] - 0.0125, 0, CAM[2] + 0.003), color="servo")),
             axis=(1, 0, 0), range=(rad(-150), rad(150)), servo=STS3215),
     )
-    return Arm(n, size, (*xy, DECK_Z), h, up, fo, side, (0.05, 0.10, spring), swaps, links)
+    return Arm(n, size, (*xy, DECK_Z), h, up, fo, side, (0.05, 0.10, spring, rad(tilt)), (0.05, 0.06, elbow), swaps, links)
 
 
 ARMS = (
@@ -104,10 +105,14 @@ LATCH_TIME, UNLATCH_TIME = 1.0, 0.8   # estimates, s
 # Bins, in base_link: (name, centre, inner size, mass). The front tin hangs between the front wheels, so that
 # front arms with a tweezer need not turn round and stay clear of the rear arms. The others hang behind the body.
 BINS = (
-    ("front_tin", (0.228, 0.0, -0.010), (0.090, 0.260, 0.120), 0.30),
-    ("butt_tin", (-0.220, 0.0, 0.045), (0.060, 0.240, 0.150), 0.35),
-    ("main_bin", (-0.345, 0.0, 0.045), (0.180, 0.240, 0.200), 0.45),
+    ("front_tin", (0.228, 0.0, -0.010), (0.090, 0.082, 0.120), 0.20),
+    ("butt_tin", (-0.220, 0.0, 0.045), (0.060, 0.130, 0.150), 0.30),
+    ("main_bin", (-0.470, 0.0, 0.0575), (0.340, 0.560, 0.315), 1.60),
 )
+# Lower half of the main bin, between the rear wheels: (centre, size, mass). One bag lines both halves.
+# Side profile of the main bin: its front wall is upright up to MAIN_STEP, then slopes forward over the rear wheels, which
+# sweep up to there at full steering and suspension travel (checked with 10 mm clearance). The box in BINS bounds it.
+MAIN_STEP = (-0.495, 0.095)                       # (x, z) where the slope starts
 
 
 def bin_for(a: Arm, g: Gripper) -> str:
@@ -119,21 +124,24 @@ def bin_for(a: Arm, g: Gripper) -> str:
 def drop(a: Arm, bin_name: str) -> tuple:
     """Release point (x, y, z) of the jaw tips above a bin."""
     (x, _, z), (_, _, h) = next((c, d) for n, c, d, _ in BINS if n == bin_name)
-    return x, a.side * 0.070, z + h / 2 + (0.06 if bin_name == "front_tin" else 0.03)
+    if bin_name == "main_bin":
+        return -0.345, a.side * 0.070, 0.245          # near the front edge, which the front arms can reach
+    return x, a.side * (0.032 if bin_name == "front_tin" else 0.035), z + h / 2 + (0.06 if bin_name == "front_tin" else 0.03)
 
 
 # Camera mast (x, y, camera height) in base_link. In front of the rack, so that the arms can turn back to it.
 MAST = (0.165, 0.0, 0.50)
 
-# Carry pose per arm, and the raised pose for turning between the ground, rack and bins. Rear arms park low, so that
-# front arms can carry bottles over them to the main bin.
-_PARK = {"f": (120, -60, 150, -60), "r": (140, -20, 130, -60)}
+# Carry pose per arm, and the raised pose for turning between the ground, rack and bins. The folded carry pose is
+# nearly balanced by the springs, so it takes little holding current, and front arms can carry bottles past rear ones.
+_PARK = {"f": (100, -80, 155, 30), "r": (50, -80, 155, 0)}
 CARRY = {a.name: dict(zip(JOINTS, (a.side * rad(t), rad(u), rad(f), rad(w), 0.0)))
          for a in ARMS for t, u, f, w in [_PARK[a.name[0]]]}
 TRANSIT = {a.name: {"upper": rad(-85), "fore": rad(45),
                     "wrist": rad(110), "roll": 0.0} for a in ARMS}
-# Turret angle at which the other arm on the same side waits during a gripper change: f for a front arm, r for a rear arm.
-ASIDE = {a.name: a.side * rad(30 if a.name[0] == "f" else 130) for a in ARMS}
+# Pose in which the other arm on the same side waits during a gripper change (v1.1 gave only the turret angle).
+ASIDE = {a.name: (CARRY[a.name] | {"turret": 0.0}) if a.name[0] == "f" else
+         (TRANSIT[a.name] | {"turret": a.side * rad(190)}) for a in ARMS}
 # After using the bins, turn back to the CARRY turret angle before waiting, or front and rear arms block each other.
 
 # Default ground area per arm and gripper kind, in base_link: ((x0, x1), (y0, y1)). Right-hand arms mirror these in y.
@@ -150,5 +158,5 @@ FAR = {("fl", "tweezer"): ((0.60, 0.67), (0.06, 0.22)), ("fr", "tweezer"): ((0.6
 
 # Room kept free for soft, dirty waste such as dog poop. Not modelled yet. A scoop or bagging gripper fits the same
 # coupling, docks on the lid of its own sealed bin, away from the clean rack, and is used by the rear arms only.
-WASTE_BIN = ((-0.490, 0.0, 0.045), (0.090, 0.240, 0.150), 0.40)      # centre, inner size, empty mass
+WASTE_BIN = ((-0.700, 0.0, 0.045), (0.090, 0.240, 0.150), 0.40)      # centre, inner size, empty mass
 WASTE_GRIPPER = {"reach": 0.20, "mass": 0.25, "payload": 0.15}       # upper limits for its design
