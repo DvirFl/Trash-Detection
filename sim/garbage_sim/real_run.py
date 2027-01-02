@@ -19,6 +19,7 @@ from .real_arm import Effects, RealPicker, soften
 from .rover import design, ik
 
 
+CRACK = (.0035, .0007)                   # m, standard deviation of a crack's measured depth and width: guesses
 AHEAD = np.array([.12, 0, .02])          # m, from the drop point over the tin to the pose in front of it
 
 
@@ -32,6 +33,7 @@ class SimArm:
         self.goal = picker.q.copy()
         self.job = None                                       # what the jaw is doing
         self.looks = 0
+        self.crack = self.gap = None                          # set for a butt in a crack
         self.bias = picker.rng.normal(0, [.001, .00085])      # the detector's own error, the same in every picture
 
     # Servos
@@ -70,7 +72,7 @@ class SimArm:
             self.job = p.close(SimpleNamespace(jaw=g.open_cmd))
         elif share:
             p._grip_inertia(False)
-            p.d.ctrl[p.jaw] = g.open_cmd
+            p.d.ctrl[p.jaw] = share * g.open_cmd
         elif self.needles:
             p.d.ctrl[p.jaw] = g.open_cmd                      # "open" is in
         else:
@@ -108,6 +110,12 @@ class SimArm:
     def spot(self) -> tuple[np.ndarray, float]:
         """Where to grab the butt, and its heading."""
         pos, yaw = self.p.item_pose()[:2]
+        if self.crack:                                        # the middle of the crack beside the butt: the jaws sweep it from wall to wall
+            c, s = np.cos(self.crack.angle), np.sin(self.crack.angle)
+            d = pos[:2] - self.crack.origin
+            u, e = float(c * d[0] + s * d[1]), self.p.item.length / 2
+            (v0, _, _), (v, self.gap, _), (v1, _, _) = self.crack.at(u - e), self.crack.at(u), self.crack.at(u + e)
+            return self.crack.to_world(u, v), self.crack.angle + np.arctan2(v1 - v0, 2 * e)
         if not self.needles:
             return pos[:2], yaw
         x, y = needle.filter_spot(self.p.item)
@@ -149,6 +157,7 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
     fx = replace(fx, add_up=False)
     p = needle.NeedlePicker(s, fx, noise, on_step=on_step) if tool == "needles" else RealPicker(s, fx, noise, on_step)
     sim = SimArm(p)
+    sim.crack, sim.info = None if tool == "needles" else s.crack, s.info
     jaw = SimpleNamespace(write=sim.jaw)
     hand = Needles(NeedleLock(jaw, sim)) if tool == "needles" else Tweezer(jaw)
     tips = np.array(design.drop(sim.arm, p.bin))
@@ -168,7 +177,13 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
     at, yaw = sim.spot()
     at = at + p.calib + p.rng.normal(0, noise.xy, 2)
     try:
-        return pick(arm, *at, yaw + p.rng.normal(0, noise.yaw), settings), sim
+        low, gap = 0.0, None
+        if "crack_depth" in s.info:                           # what the cameras measure of the crack
+            low = float(np.clip(-s.info["crack_depth"] + p.rng.normal(0, CRACK[0]), -.045, 0))
+            gap = float((sim.gap or s.info["crack_width"]) + p.rng.normal(0, CRACK[1]))
+            if rendered:
+                sim.eye.floor = low
+        return pick(arm, *at, yaw + p.rng.normal(0, noise.yaw), settings, low, gap), sim
     finally:
         if rendered:
             camera.close()

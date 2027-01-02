@@ -4,7 +4,7 @@ Knows nothing about the servo bus, the camera or the simulation. They come in th
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable, Protocol
 
 import numpy as np
@@ -52,6 +52,13 @@ class Settings:
     feel: float = .02                    # m/s, where the ground is expected
     up: float = .15                      # m/s
     deepest: float = -.020               # m: below the expected ground, the search for the ground ends
+    near: float = .010                   # m, height of the last look over a crack
+    creep: float = .008                  # m/s, from there into the crack. Faster, the joints lag and the tip swings out by 5 mm
+    fine: float = .0006                  # m, good enough there
+    shifts: tuple = (.0015, -.0015, .003, -.003, .0045, -.0045)      # m across the crack, tried in turn when a blade stands on its edge
+    hop: float = .005                    # m up before each shift. More than `touch`, for the slide must come free
+    slide: float = .02                   # m/s sideways
+    edge: float = .012                   # m: ground felt this much higher than a crack's floor, or half its depth, is its edge
     touch: float = .002                  # m of slide travel that counts as on the ground
     press: float = .003                  # m of travel to stand on while grabbing. More than NeedleLock.pressed
     grab_time: float = .5                # s
@@ -80,15 +87,17 @@ class Lost(Exception):
     """The butt fell on the way, so it is no longer where it was. The body camera must look again."""
 
 
-def pick(arm: Arm, x: float, y: float, yaw: float, set: Settings = Settings()) -> Report:
-    """x, y, yaw: where the body camera saw the butt."""
+def pick(arm: Arm, x: float, y: float, yaw: float, set: Settings = Settings(), low: float = 0.0, gap: float | None = None) -> Report:
+    """x, y, yaw: where the body camera saw the butt. low: how high it lies against the ground [m], negative in a crack.
+    gap: width of the crack it lies in [m], along yaw."""
     out = Report(seconds=arm.follow.spent)
     arm.follow.spent.clear()
     try:
-        for turn in set.turns[:set.tries]:
+        arm.hand.fit(gap)
+        for turn in (set.turns if gap is None else (0.,) * set.tries)[:set.tries]:
             out.tries += 1
             try:
-                _try(arm, x, y, yaw + turn, turn, set)
+                _try(arm, x, y, yaw + turn, turn, set, low, gap is not None)
                 out.picked = True
                 break
             except Lost as e:
@@ -122,15 +131,19 @@ def _pace(arm: Arm, set: Settings) -> dict:
     return dict(speed=set.speed, hurry=set.hurry, hand=lambda q: np.array(arm.kinematics.forward(q)[:3]), hand_speed=set.hand_speed)
 
 
-def _try(arm: Arm, x, y, yaw, turn, set: Settings) -> None:
+def _try(arm: Arm, x, y, yaw, turn, set: Settings, low: float, crack: bool) -> None:
     f = arm.follow
     f.phase = "go there"
     arm.hand.ready()                                      # needles: in, and the foot sensor must read "up"
     f.go(_solve(arm, x, y, set.above, yaw), _solve(arm, x, y, set.aim_at, yaw), **_pace(arm, set))
     f.phase = "aim"
     x, y, yaw = _aim(arm, x, y, yaw, turn, set)
+    if crack:                                             # look again from close above, for less than a millimetre
+        _line(arm, x, y, yaw, set.aim_at, set.near, set.down, set)
+        set = replace(set, aim_at=set.near, trust=set.fine, close=set.fine, aims=8, pause=set.near, down=set.creep, feel=set.creep)
+        x, y, yaw = _aim(arm, x, y, yaw, turn, set)
     f.phase = "feel for the ground"
-    height = (_down if arm.hand.feels else _lower)(arm, x, y, yaw, set)
+    height = _down(arm, x, y, yaw, set, low) if arm.hand.feels else _lower(arm, x, y, yaw, set)
     f.phase = "grab"
     if arm.hand.feels:
         arm.hand.grab()
@@ -186,20 +199,40 @@ def _ahead(arm: Arm, x, y, yaw, height) -> np.ndarray:
     return np.linalg.lstsq(np.column_stack([slope, lift]), q - arm.follow.seen, rcond=None)[0][:3]
 
 
-def _down(arm: Arm, x, y, yaw, set: Settings) -> float:
-    """Straight down until the foot stands on the ground. Nothing moves sideways after the first touch."""
-    f, h = arm.follow, set.aim_at
-    _line(arm, x, y, yaw, h, set.pause, set.down, set)
+def _down(arm: Arm, x, y, yaw, set: Settings, low: float | None = 0.0) -> float:
+    """Straight down until the foot stands on the ground. Nothing moves sideways after the first touch, except over a crack: if a blade
+    stands on its edge, lift a little, shift across the crack and feel again. low: see pick."""
+    f, crack = arm.follow, low is not None and low < 0
+    _line(arm, x, y, yaw, set.aim_at, set.pause, set.down, set)
     f.arrive(most=.6)
-    h = set.pause
+    h, low = set.pause, low or 0.0
+    edge = low + min(set.edge, max(-low / 2, .004))       # ground felt above this is not where the butt lies
+    shifts = list(set.shifts) if crack else []
+    at = x, y
     while not (t := arm.foot.travel()) >= set.press:
         if np.isnan(t):
             raise Locked("the foot sensor gives no reading")
-        if h <= set.deepest:
+        if h <= low + set.deepest:
             raise Failed("no ground felt")
         touching = t >= set.touch
-        h -= (set.feel if h < .005 or touching else set.down) * f.dt       # slowly where the ground is expected
-        f.step(_solve(arm, x, y, h, yaw), freeze=touching, gain=set.firm)
+        if touching and h > edge and crack:
+            if not shifts:
+                raise Failed("stands on the edge of the crack")
+            d = shifts.pop(0)
+            h += set.hop
+            for _ in range(round(.1 / f.dt)):             # off the edge
+                f.step(_solve(arm, *at, h, yaw), freeze=True)
+            to = x - d * np.sin(yaw), y + d * np.cos(yaw)
+            n = max(round(np.hypot(to[0] - at[0], to[1] - at[1]) / set.slide / f.dt), 5)
+            for k in range(1, n + 1):
+                f.step(_solve(arm, at[0] + (to[0] - at[0]) * k / n, at[1] + (to[1] - at[1]) * k / n, h, yaw), gain=set.firm)
+            f.arrive(most=.3)
+            at = to
+            continue
+        h -= (set.feel if h < low + .005 or touching else set.down) * f.dt       # slowly where the ground is expected
+        f.step(_solve(arm, *at, h, yaw), freeze=touching, gain=set.firm)
+    if crack and h > edge:
+        raise Failed("stands on the edge of the crack")
     return h
 
 

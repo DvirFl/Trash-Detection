@@ -27,6 +27,8 @@ class Scene:
     info: dict = field(default_factory=dict)  # scene parameters, logged with each trial
     items: dict[str, litter.Litter] = field(default_factory=dict)   # body name -> item, target included
 
+    crack: object = None                      # terrain.Crack
+
     def item_pose(self) -> tuple[np.ndarray, float]:
         """Footprint centre and heading of the target's long axis."""
         b = self.data.body("target")
@@ -115,7 +117,7 @@ def make(name: str, seed: int, settle: float = 0.8, distractors: int = 0, kind: 
     if info.get("on_joint") == "along":                   # butts can roll out of their joint while they settle
         e = data.body("target").xpos[:2] - xy
         info["off_joint_mm"] = round(1000 * abs(float(np.cos(along) * e[1] - np.sin(along) * e[0])), 1)
-    return Scene(name, seed, model, data, item, arm, gripper, info, items)
+    return Scene(name, seed, model, data, item, arm, gripper, info, items, crack if name in ("crack", "rough_crack") else None)
 
 
 def set_ready(model, data, loadout: dict[str, str]) -> None:
