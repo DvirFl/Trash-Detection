@@ -6,11 +6,11 @@ from dataclasses import dataclass, field
 import mujoco
 import numpy as np
 
-from . import litter, terrain
+from . import litter, street, terrain
 from .rover import design, load_rover, load_stand, place_gripper
 from .tools import kind_for
 
-SCENES = ("sidewalk", "crack", "curb", "mixed", "shrub", "rough_crack", "pavers")   # order seeds the scenes: append only
+SCENES = ("sidewalk", "crack", "curb", "mixed", "shrub", "rough_crack", "pavers", "street")   # order seeds the scenes: append only
 TIMESTEP = 0.001
 LOADOUT = {"tweezer_fl": "fl", "tines_fr": "fr"}     # single-pickup scenes use the two front arms
 
@@ -26,6 +26,9 @@ class Scene:
     gripper: str
     info: dict = field(default_factory=dict)  # scene parameters, logged with each trial
     items: dict[str, litter.Litter] = field(default_factory=dict)   # body name -> item, target included
+
+    crack: object = None                      # terrain.Crack
+    debris: dict = field(default_factory=dict)                      # body name -> nature.Thing that looks like trash but isn't
 
     def item_pose(self) -> tuple[np.ndarray, float]:
         """Footprint centre and heading of the target's long axis."""
@@ -45,6 +48,7 @@ def make(name: str, seed: int, settle: float = 0.8, distractors: int = 0, kind: 
          stand: bool = False, modify=None, tool: str | None = None, **params) -> Scene:
     """Build and settle a scene. params: crack_width, crack_depth, crack_lip, curb_gap, joint [m], pebbles,
     area (corners of where the item lies), on_joint (butt lies "along" or "across" a joint of the paving).
+    Street: debris (number of look-alikes), decoy (kind, or "nothing": it lies at the spot and the butt 25 cm beside it).
     stand: one arm on a fixed stand, without a rover. modify: called with the spec before it is compiled.
     tool: gripper on the stand's arm, instead of the usual choice."""
     rng, scenery = np.random.default_rng([SCENES.index(name), seed]), np.random.default_rng([7, seed])
@@ -77,13 +81,14 @@ def make(name: str, seed: int, settle: float = 0.8, distractors: int = 0, kind: 
         v, clear, yaw = crack.at(0.0)
         xy, z = crack.to_world(0.0, v), -depth + item.height / 2 + .002
         info = dict(crack_width=float(clear), crack_depth=float(depth), crack_lip=float(lip), pebbles=pebbles)
-    elif name == "pavers":
+    elif name in ("pavers", "street"):
         joint, recess = params.get("joint", rng.uniform(.002, .008)), rng.uniform(.002, .008)
         on = params.get("on_joint")
-        along = terrain.add_pavers(spec, rng, xy, joint, recess, .005, on_joint=bool(on))
+        look = dict(colour=street.STONES[scenery.integers(3)], sand="sand") if name == "street" else {}
+        along = terrain.add_pavers(spec, rng, xy, joint, recess, .005, on_joint=bool(on), **look)
         yaw = along + rng.normal(0, .05) + (np.pi / 2 if on == "across" else 0) if on else yaw
         z += .006
-        info = dict(on_joint=on, joint=float(joint), recess=float(recess))
+        info = dict(on_joint=on, joint=float(joint), recess=float(recess), spot=[float(v) for v in xy])
     else:
         terrain.add_flat(spec, "soil" if name == "shrub" else "concrete")
     if name == "curb":                         # curb straight ahead, butt lying close to it
@@ -95,8 +100,17 @@ def make(name: str, seed: int, settle: float = 0.8, distractors: int = 0, kind: 
     if name == "shrub":
         terrain.add_shrub(spec, rng, xy + np.array([rng.uniform(.10, .16), rng.uniform(-.05, .05)]))
 
+    spot, decoy = np.array(xy, float), params.get("decoy")
+    if decoy:
+        xy = spot + [0, -.25 if spot[1] > 0 else .25]
     body_pos, body_yaw = item.body_pose([*xy, z], yaw)
     item.add_to(spec, "target", body_pos, body_yaw)
+    things = {}
+    if name == "street":
+        street.add_sun(spec, scenery)
+        street.add_sand(spec, scenery, xy, int(scenery.integers(20, 120)))
+        street.add_weeds(spec, scenery, along, joint, int(scenery.integers(0, 4)))
+        things = street.add_debris(spec, scenery, spot, item, yaw, decoy=decoy, n= params.get("debris", int(scenery.integers(3, 11))))
     items = {"target": item}
     for i in range(distractors):
         k = str(rng.choice(litter.BUTTS + litter.MIXED))
@@ -115,7 +129,7 @@ def make(name: str, seed: int, settle: float = 0.8, distractors: int = 0, kind: 
     if info.get("on_joint") == "along":                   # butts can roll out of their joint while they settle
         e = data.body("target").xpos[:2] - xy
         info["off_joint_mm"] = round(1000 * abs(float(np.cos(along) * e[1] - np.sin(along) * e[0])), 1)
-    return Scene(name, seed, model, data, item, arm, gripper, info, items)
+    return Scene(name, seed, model, data, item, arm, gripper, info, items, crack if name in ("crack", "rough_crack") else None, things)
 
 
 def set_ready(model, data, loadout: dict[str, str]) -> None:

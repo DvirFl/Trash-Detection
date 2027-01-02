@@ -187,10 +187,10 @@ class Arm:
         misses items caged by the tines and is fooled by jaws jammed against a curb."""
         return bool(np.linalg.norm(self.d.body(self.body).xpos - self.d.site(self.tool.site).xpos) < .06)
 
-    def in_bin(self) -> bool:
+    def in_bin(self, body: str | None = None) -> bool:
         centre, size = BINS[self.bin]
         base = self.d.body("base_link")
-        p = base.xmat.reshape(3, 3).T @ (self.d.body(self.body).xpos - base.xpos) - centre
+        p = base.xmat.reshape(3, 3).T @ (self.d.body(body or self.body).xpos - base.xpos) - centre
         return bool(np.all(np.abs(p) < np.array(size) / 2 + [.005, .005, .03]))
 
     def _transit(self, turret: float) -> dict[str, float]:

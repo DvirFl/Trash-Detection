@@ -116,13 +116,38 @@ butts that nothing was tuned on, with hard sun and the hand's shadow. Right mean
 | Needles, from 25 / 60 mm | 27 / 74 % | 68 / 85 % | 78 / 85 % |
 
 So look from 40 to 60 mm. The mask is then a safeguard. The other gains: white and cork parts are joined by colour, shadows and joints count less, and the filter is
-still found when a shadow edge crosses it. Most of what is left are butts touching each other or under leaves and reeds.
+still found when a shadow edge crosses it.
+
+**Things that touch the butt** are now cut off, and a butt's end is no longer guessed past the finger that hides it. With the lens aimed 45 mm below the tips and the mask,
+average of both hands from 40 and 60 mm: 82 to 87 % right on 59 butts (28 photos) that nothing was tuned on. They are the second half of the 117 above; the misses of the first half were looked at.
+In the camera loop, 100 new butts per hand (seeds 9000 to 9049, look from 40 mm): tweezer 97 first tries, needles 92. What is left: blades and reeds across the butt, two butts side by side,
+and some wrong labels (a cigarette packet, a patch with many butts).
+
+**Needles and height.** Their lens looks from the side, so an error in the arm's height moves the aim across the butt by about 0.35 of it. In the simulation the height is off by 4.4 mm (1 sigma).
+Told the height within 1 mm, first tries went from 86 to 90 of 100. So keep `picker.floor` from one pick to the next instead of starting at 0.
+On one simulated arm it changes by only 0.3 to 0.6 mm from pick to pick on concrete and 1.8 mm on paving stones; a cart that tilts at each stop is not in that model. With the needles set
+`Settings(foot=0.0065)`: the V guide touches 6.5 mm before the tips would, and the learned ground would otherwise be that much too high. Turning the needles along the filter of a
+bent butt was tried and dropped: 40 of 58 first tries, against 44 without.
+
+**Is it a butt at all?** `Picker(..., check=ButtCheck())` looks at the first picture, before the grab ([butt_check.py](rover_vision/butt_check.py), 3 ms). It gives up with "not a butt", or with
+"not sure that it is a butt". Then look again from the other side with a new `Picker(..., before=old.score)`, which decides on the mean. Real photos behind the drawn hands, kept out of training:
+
+| One look | Real butts turned away (432 pictures) | Other ground let through | The detector's own mistakes let through (13 photos) |
+|---|---|---|---|
+| "no" only | 1.6 % | 4.8 % | 34 % |
+| Middle limit | 2.1 % | 2.6 % | 26 % |
+| "yes" only | 3.5 % | 1.0 % | 17 % |
+
+With a second view of the same photo when unsure: 1.9 %, 1.3 % and 26 %. Two views of one photo are more alike than two real looks.
+White, dirty and crushed butts are among them. The goals were 3 % and 10 %: met on ordinary ground at the middle limit, not on the things that already fooled the detector (road marks, bars on a manhole cover,
+pale bark). In the simulated street, which it was not trained on: of 48 butts 38 yes, 9 unsure, 1 no (a flat, crushed one); of 48 look-alikes 4 yes, 6 unsure, 38 no. The simulated twigs are smooth, brown and rounded, like a filter without paper.
+More real butts would help most: it learned from about 180. Train: `scripts/tip_photos.py`, then `scripts/train_check.py`.
 
 **What to aim at:** `Settings(part="filter")` for needles, `part="middle"` for the tweezer, which otherwise grips one end. This was the main cause of its misses.
 With it, and all of the above, the tweezer picked 98 of 100 new butts at the first try in the simulation with the camera in the loop (seeds 7000 to 7049, paving and
 concrete), instead of 84. Without mask, and with the lens aimed at the tips, 96. The simulated pictures are not photorealistic.
 
-**Mount.** Aim the lens about 40 mm below the tips, not at them. From 60 mm up the butt is then no longer at the picture's lower edge. On the needle hand the lens sits beside
+**Mount.** Aim the lens about 45 mm below the tips, not at them. From 60 mm up the butt is then no longer at the picture's lower edge. On the needle hand the lens sits beside
 the butt: turn `HandCamera` by 90 deg (`lens` and `turn`), so that its x axis runs along the butt. Hand colour: matt dark grey, never orange or white.
 
 **The controller and the aiming must not correct the same error.** Without care they overshoot. With `Settings(controller=True)` the butt is placed

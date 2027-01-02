@@ -91,3 +91,25 @@ def test_hand_mask_from_pictures_over_changing_ground():
         pictures.append(p)
     m = hand_mask(pictures)
     assert m[hand].mean() > 0.97 and m[~hand].mean() < 0.06
+
+
+def test_a_light_leaf_that_touches_the_butt_is_cut_off():
+    at, u = np.array([300.0, 300.0]), np.array([np.cos(0.5), np.sin(0.5)])
+    img, v = scene(at, 0.5), np.array([-u[1], u[0]])
+    middle = at - 3 * 5 * u                                # the drawn butt is 21 mm long
+    cv2.line(img, *(tuple(map(int, middle + 5 * q)) for q in (4 * u + 3 * v, 7 * u + 17 * v)), (222, 228, 232), 12)
+    o = find(img, at, 5.0, size=(21.0, 8.0))
+    d = (o.centre - middle) / 5
+    assert abs(d @ v) < 1.5 and abs(d @ u) < 3 and abs(o.yaw - 0.5) < 0.15
+
+
+def test_a_short_butt_is_not_drawn_past_a_finger():
+    at, u = np.array([300.0, 300.0]), np.array([np.cos(0.5), np.sin(0.5)])
+    hand = np.zeros((600, 600), bool)
+    x = (np.stack(np.meshgrid(np.arange(600), np.arange(600)), -1) - at) @ u / 5
+    hand[(x > 7) & (x < 9)] = True                         # 2 mm wide, over the end of a 21 mm butt: 27 mm would reach past it
+    img = scene(at, 0.5)
+    img[hand] = 40
+    o = find(img, at, 5.0, hand=hand)
+    end = (o.centre - at) @ u / 5 + o.length / 10
+    assert end < 10.5 and abs(o.length / 5 - 22) < 3

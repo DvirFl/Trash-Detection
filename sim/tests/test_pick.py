@@ -187,3 +187,24 @@ def test_same_code_picks_butts_in_physics(tool):
         done.append(r.picked and sim.p.in_bin())
         assert sum(r.seconds.values()) < 12 * r.tries
     assert sum(done) >= 2
+
+
+@pytest.mark.parametrize("butt", [True, False])
+def test_when_unsure_it_looks_from_the_other_side(butt):
+    from rover_control.pick import NotAButt, Unsure
+    w, asked, rolls = World("tweezer"), [], []
+
+    def aim(x, y, yaw):
+        asked.append(yaw)
+        if len(asked) == 1:
+            raise Unsure
+        return .1, .05, yaw
+
+    def again(x, y, roll):
+        rolls.append((roll, w.servos.read()[4]))
+        if not butt:
+            raise NotAButt("not a butt")
+    w.arm.aim, w.arm.again = aim, again
+    r = pick(w.arm, .1, .05, .3, Settings(roll=1.4))
+    assert len(rolls) == 1 and rolls[0][0] == pytest.approx(-1.4) and rolls[0][1] == pytest.approx(-1.4, abs=.1)
+    assert r.picked == butt and (butt or r.reasons == ["not a butt"])

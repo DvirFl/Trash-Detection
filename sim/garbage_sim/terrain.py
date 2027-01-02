@@ -41,9 +41,9 @@ def add_materials(spec: mujoco.MjSpec, rng: np.random.Generator) -> None:
     img = sum(np.kron(rng.normal(size=(n // k, n // k)), np.ones((k, k))) * w
               for k, w in ((1, 7), (2, 6), (8, 3), (64, 3)))
     rgb = np.clip(img[..., None] + np.array([150, 147, 140]) + rng.uniform(-25, 25), 0, 255).astype(np.uint8)
-    for name, tint in (("concrete", (1, 1, 1)), ("soil", (.45, .36, .27))):
+    for name, tint in (("concrete", (1, 1, 1)), ("soil", (.45, .36, .27)), ("sand", (1.25, 1.06, .78))):
         tex = spec.add_texture(name=name, type=mujoco.mjtTexture.mjTEXTURE_2D, width=n, height=n, nchannel=3)
-        tex.data = (rgb * np.array(tint)).astype(np.uint8).tobytes()
+        tex.data = np.clip(rgb * np.array(tint), 0, 255).astype(np.uint8).tobytes()
         mat = spec.add_material(name=name, texrepeat=[2, 2], texuniform=True, specular=.05, shininess=.05)
         mat.textures[mujoco.mjtTextureRole.mjTEXROLE_RGB] = name
     spec.add_texture(name="sky", type=mujoco.mjtTexture.mjTEXTURE_SKYBOX, builtin=mujoco.mjtBuiltin.mjBUILTIN_GRADIENT,
@@ -99,7 +99,7 @@ def add_pebbles(spec, rng, crack: Crack, n: int) -> None:
 
 
 def add_pavers(spec, rng, origin, joint: float, recess: float, raised: float, size=(.20, .10), half=.30,
-               on_joint: bool = False) -> float:
+               on_joint: bool = False, colour=(.95, .55, .45), sand="soil") -> float:
     """Interlocking paving stones in running bond around origin. joint: width of the sandy gaps, recess: sand level below
     the stones, raised: highest step. on_joint: a long joint
     runs through origin. Returns the heading of the long joints. Most stones are within 1 mm of z = 0, one in five stands up by up to `raised`."""
@@ -114,12 +114,12 @@ def add_pavers(spec, rng, origin, joint: float, recess: float, raised: float, si
             if max(abs(u), abs(v)) > half:
                 continue
             top = rng.uniform(.3, 1) * raised if rng.random() < .2 else rng.uniform(-.001, .001)
-            tint = (np.array([.95, .55, .45]) * rng.uniform(.8, 1.1)).clip(0, 1)
+            tint = (np.array(colour) * rng.uniform(.8, 1.1)).clip(0, 1)
             spec.worldbody.add_geom(name=f"stone_{i}_{j}", rgba=[*tint, 1], type=G.mjGEOM_BOX, size=[size[0] / 2, size[1] / 2, .03],
                                     pos=[origin[0] + c * u - s * v, origin[1] + s * u + c * v, top - .03],
                                     quat=[np.cos(a / 2), 0, 0, np.sin(a / 2)], material="concrete", **GROUND)
     spec.worldbody.add_geom(name="ground", type=G.mjGEOM_BOX, size=[2, 1.5, .05], pos=[.5, 0, -recess - .05],
-                            material="soil", **GROUND)
+                            material=sand, **GROUND)
     return a
 
 

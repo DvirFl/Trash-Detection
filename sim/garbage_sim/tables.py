@@ -124,7 +124,64 @@ def trash() -> str:
         ", ".join(f"{k} {v.pop()}" for k, v in made.items()) + f", seeds {seeds[0]} to {seeds[-1]}."
 
 
-TABLES = {"trash": trash, "camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
+def cracks() -> str:
+    rows, out = load("cracks"), []
+    made = {k: {str(r[k]) for r in rows} for k in ("model", "arms", "code")}
+    if any(len(v) > 1 for v in made.values()):
+        raise ValueError(f"rows made with different settings: {made}")
+    names = {"two looks": "tip camera from two places", "body camera": "body camera", "unknown": "not at all"}
+    for d in dict.fromkeys(r["depth"] for r in rows):
+        for lo, hi, what in ((0, 15, "under 15 mm"), (15, 20, "15 to 20 mm"), (20, 99, "over 20 mm")):
+            x = [r for r in rows if r["depth"] == d and lo <= r["width_mm"] < hi]
+            out.append([names[d], what, sum(r["binned"] and r["tries"] == 1 for r in x), sum(r["binned"] for r in x), len(x), f"{np.mean([r['time'] for r in x]):.1f} s"])
+    seeds = sorted({r["seed"] for r in rows})
+    return table(["How the depth is known", "Crack width", "First try", "Within 3", "Butts", "Mean time"], out) + "\n\nMade with: " + \
+        ", ".join(f"{k} {v.pop()}" for k, v in made.items()) + f", seeds {seeds[0]} to {seeds[-1]}."
+
+
+def ground_height() -> str:
+    """The same butts with and without the ground height felt at the butts before."""
+    rows, out = load("ground_height"), []
+    ok = lambda r: r["binned"] and r["tries"] == 1  # noqa: E731
+    for g, what in (("pavers", "paving stones"), ("sidewalk", "flat concrete")):
+        a, b = ({r["seed"]: r for r in rows if r["ground"] == g and r["remember"] == m} for m in (False, True))
+        out.append([what, sum(map(ok, a.values())), sum(map(ok, b.values())), sum(ok(a[k]) and not ok(b[k]) for k in a),
+                    sum(ok(b[k]) and not ok(a[k]) for k in a), len(a)])
+    return table(["Ground", "First try, height unknown", "First try, height remembered", "Lost by remembering", "Gained", "Butts"], out)
+
+
+def street() -> str:
+    """The camera in the loop on the Israeli pavement."""
+    rows, out = load("street"), []
+    if len({r["code"] for r in rows}) > 1:
+        raise ValueError("rows made with different code")
+    for h in ("tweezer", "needles"):
+        x = [r for r in rows if r["hand"] == h]
+        out.append([h, sum(r["binned"] and r["tries"] == 1 for r in x), sum(r["binned"] for r in x), sum(len(r["wrong"]) for r in x), len(x),
+                    f"{np.mean([r['time'] for r in x]):.1f} s"])
+    return table(["Hand", "First try", "Within 3", "Wrong things in the tin", "Butts", "Mean time"], out)
+
+
+def field_test() -> str:
+    rows, out = load("field_test"), []
+    if len({r["code"] for r in rows}) > 1:
+        raise ValueError("rows made with different code")
+    names = {("photos", False): "real photos, one picture", ("photos", True): "real photos, one picture", ("rolling", True): "rendered, 7 pictures averaged",
+             ("more", True): "the same, half as many mistakes again", ("perfect", True): "sees every butt, no false alarms"}
+    for (c, check), what in names.items():
+        runs = [[r for r in rows if r["case"] == c and r["check"] == check and r["run"] == n] for n in sorted({r["run"] for r in rows})]
+        x = [r for rs in runs for r in rs]
+        butts = [r for r in x if r["kind"].startswith("butt")]
+        done = [sum(r["binned"] for r in rs) for rs in runs]
+        away = sum(not r["binned"] and r["reasons"][-1:] == ["not a butt"] for r in butts)
+        minutes = [sum(r["time"] for r in rs) / 60 + rs[0]["drive_s"] / 60 for rs in runs]
+        out.append([what, "yes" if check else "no", ", ".join(map(str, done)), 50 * len(runs) - len(butts), away, len(butts) - sum(done) - away,
+                    len(x) - len(butts), sum(len(r["wrong"]) for r in x), f"{min(minutes):.0f} to {max(minutes):.0f}"])
+    return table(["Body camera's detector", "Butt check", "Butts in the tin, of 50", "Not seen", "Turned away", "Missed by the arm", "False alarms",
+                  "Wrong things in the tin", "Minutes"], out)
+
+
+TABLES = {"street": street, "field_test": field_test, "ground_height": ground_height, "cracks": cracks, "trash": trash, "camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
 
 
 def fill(text: str) -> str:

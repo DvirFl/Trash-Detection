@@ -14,6 +14,7 @@ python -m garbage_sim trials -n 100 -o results/trials.csv
 python -m garbage_sim real-arm -n 100                 # one arm with play, bending, sag and calibration errors
 python -m garbage_sim needles arm -n 50 -o new.jsonl   # needles against tweezers, field arm. Or: needles off
 python -m rover_control.bench info --port fake        # one real servo, or a fake one
+python -m garbage_sim.cracks -n 60 -o new.jsonl        # the real arm's code on cracks
 python -m garbage_sim sweep crack                     # or: sweep aim --scene crack
 python -m garbage_sim frames out_dir -n 20            # labelled mast-camera images
 python -m garbage_sim video crack 3 out.mp4
@@ -41,22 +42,24 @@ Needs arms v1.1 or later, read from `../arms` or `$ROVER_ARMS_DIR`. `Effects(gli
 | `render.py`, `dataset.py`, `video.py` | cameras, labelled frames, MP4 |
 | `tip_camera.py`, `camera_loop.py` | tip camera with the drawn hands in view; whole picks with the vision thread's picker |
 | `rake_hand.py`, `trash.py` | the rake as drawn, and the cart with its can box; picks of cans, cups, bags and bottles |
+| `street.py`, `field_test.py` | pavement with look-alikes; the first field test on it |
+| `cracks.py` | butts in cracks, with three ways of knowing the depth |
 | `real_run.py` | runs `rover_control`'s pick sequence on the simulated arm |
 | `../rover_control/` | the real arm, see below. Tried only on fake servos and in this simulation so far |
 
 ## Main figure: whole picks with the camera in the loop
 
-The vision thread's picker finds the butt in rendered pictures, the real arm's code moves the arm, and the arm has play, bending and sag. One elbow servo, no cords. Butts that nothing was tuned on, in `results/camera_loop.jsonl`:
+The vision thread's picker finds the butt in rendered pictures, the real arm's code moves the arm, and the arm has play, bending and sag. One elbow servo, no cords. Each arm picks five butts in a row and remembers how high it felt the ground. Butts that nothing was tuned on, in `results/camera_loop.jsonl`:
 
 <!-- table camera_loop -->
 | Hand | Ground | First try | Within 3 | Butts | Mean time |
 | --- | --- | --- | --- | --- | --- |
-| tweezer | paving stones | 49 | 49 | 50 | 9.5 s |
-| tweezer | flat concrete | 47 | 47 | 50 | 10.1 s |
-| needles | paving stones | 45 | 45 | 50 | 10.5 s |
-| needles | flat concrete | 42 | 45 | 50 | 10.9 s |
+| tweezer | paving stones | 50 | 50 | 50 | 9.4 s |
+| tweezer | flat concrete | 49 | 50 | 50 | 9.5 s |
+| needles | paving stones | 45 | 48 | 50 | 10.5 s |
+| needles | flat concrete | 48 | 49 | 50 | 9.6 s |
 
-Made with: model printed arm, arms 8276f3cedb, look 0.04, search 0.02, code 4949293c84, seeds 8000 to 8049.
+Made with: model printed arm, arms 8276f3cedb, look 0.04, search 0.02, code 6fc07bc76f, seeds 12000 to 12049.
 <!-- end -->
 
 ```bash
@@ -64,7 +67,7 @@ export PYTHONPATH=../vision ROVER_HANDS_DIR=.../models      # rover_vision whose
 python -m garbage_sim.camera_loop --hand tweezer needles --look 0.04 -n 40 --misses out_dir
 ```
 
-`--look`, `--search`, `--lens` and `--ahead` set the look height, the search radius, the camera's place and where it points. Tune on `--first 6000`, and test only the final choice on seeds that nobody has used. Used up so far: 7000 to 7049 and 8000 to 8049.
+`--look`, `--search`, `--lens` and `--ahead` set the look height, the search radius, the camera's place and where it points. Tune on `--first 6000`, and test only the final choice on seeds that nobody has used. Used up so far: 7000 to 7049, 8000 to 8049, 8100 to 8249 (cracks), 9000 to 9049, 10000 to 10049, 11000 to 11049, 12000 to 12049 and 13000 to 13099.
 
 - **Camera place:** the lens stays where it is drawn (45 mm off the tool, 87 mm above the tips), but points 45 mm beyond the tips, so 18.8 instead of 27 degrees from the tool. Aimed at the tips, the butt lies near the picture's lower edge. These tuning runs pointed it 50 mm beyond, with the picker's first version. First tries on 64 butts per hand, hand painted dark grey:
 
@@ -79,9 +82,82 @@ python -m garbage_sim.camera_loop --hand tweezer needles --look 0.04 -n 40 --mis
 
 - **The needle hand sits a quarter turn from the tweezer on the roll joint,** because its needles stab along the butt and the jaws grip across it. So its lens looks at the butt from the side. An earlier version had this wrong.
 - **Where to grip:** the tweezer aims at the middle of the butt, the needles at its filter. Before, both aimed at the filter, and the tweezer got 86 of 100 first tries.
-- **What still goes wrong:** with the needles, all 13 first misses were "nothing in the hand", and 7 of those butts were bent. The tweezer's 4 misses have mixed causes.
+- **Remembering the ground height helps the needles.** The arm is wrong about the height by about 4 mm, which moves the camera's aim sideways. The foot measures that error at each pick, and it hardly changes on one arm: 0.3 to 0.6 mm on flat concrete, 1.8 mm on paving stones. The same 100 butts, needles (`results/ground_height.jsonl`):
+
+<!-- table ground_height -->
+| Ground | First try, height unknown | First try, height remembered | Lost by remembering | Gained | Butts |
+| --- | --- | --- | --- | --- | --- |
+| paving stones | 42 | 48 | 1 | 7 | 50 |
+| flat concrete | 40 | 45 | 0 | 5 | 50 |
+<!-- end -->
+
+  `rover_control/ground.py` counts touches within 20 cm, forgets everything when a touch differs by more than 6 mm, and must be told when the base drives (`moved`), because the tilt changes then. The simulation gives each arm one fixed height error and the base never drives, so a real rover will gain less at the first butt of each stop. The needles' foot stands 6.5 mm below the tips' nominal height (`Needles.foot`): measure it on the real hand.
 - **The tin** has the size and place of the drawn one, 70 x 82 mm straight ahead of the turret. Before, these runs used a much wider one, with 95 and 86 first tries on the same butts.
 - Light, butts and ground are still simple models, so a real camera may do better or worse. Nothing has run on a real arm.
+
+## Cracks, if the camera sees the butt perfectly
+
+Butts lying in cracks 10 to 30 mm wide and 5 to 30 mm deep, tweezer, arm with play and sag (one elbow servo, no cords). No setting was tuned on these seeds. Rows in `results/cracks.jsonl`:
+
+<!-- table cracks -->
+| How the depth is known | Crack width | First try | Within 3 | Butts | Mean time |
+| --- | --- | --- | --- | --- | --- |
+| tip camera from two places | under 15 mm | 5 | 7 | 41 | 45.5 s |
+| tip camera from two places | 15 to 20 mm | 20 | 26 | 34 | 30.3 s |
+| tip camera from two places | over 20 mm | 63 | 74 | 75 | 21.1 s |
+| body camera | under 15 mm | 5 | 7 | 41 | 43.6 s |
+| body camera | 15 to 20 mm | 17 | 23 | 34 | 33.6 s |
+| body camera | over 20 mm | 58 | 69 | 75 | 22.5 s |
+| not at all | under 15 mm | 4 | 5 | 41 | 47.8 s |
+| not at all | 15 to 20 mm | 14 | 18 | 34 | 39.2 s |
+| not at all | over 20 mm | 53 | 64 | 75 | 25.3 s |
+
+Made with: model printed arm, arms 8276f3cedb, code 7120bb764c, seeds 8100 to 8249.
+<!-- end -->
+
+- **Cracks under about 13 mm are too narrow** for this tweezer: two blades of 1.4 mm and a butt of 8 mm leave almost no room for error. Thinner blades or another tool would be needed.
+- **How it works:** the blades open only as wide as the crack allows, the arm looks again 10 mm above the ground and goes down slowly. If a blade lands on the edge, it lifts, moves 1.5 to 4.5 mm sideways and feels again.
+- **Assumed:** the camera finds the butt and the crack's direction. Width is known to 1 mm. Depth from the tip camera is known to 1.5 mm, from the body camera to 5 mm and 3 mm too shallow. These are the vision thread's estimates, not measurements. The body camera's rows for cracks under 20 mm are too good, because it can't measure those at all.
+- The second picture for the depth is not in the times. It should add about 1 s.
+- In 5 of the 150 picks the hand reported a butt that never reached the tin, counted here as failures.
+- Edges are straight and the crack is clean. No sand, roots or dirt. Needles were not run with this version.
+
+## Israeli pavement
+
+`street.py`: interlocking concrete stones of 10 x 20 cm, sandy joints of 2 to 8 mm, one stone in five raised by up to 5 mm, hard sun, weeds, and look-alikes within a few millimetres of the butt: sunflower shells, olive stones, pine needles, eucalyptus bark, carob pods, dry leaves, butt-sized twigs, pebbles. Camera in the loop, butts that nothing was tuned on (seeds 13000 to 13099, `results/street.jsonl`):
+
+<!-- table street -->
+| Hand | First try | Within 3 | Wrong things in the tin | Butts | Mean time |
+| --- | --- | --- | --- | --- | --- |
+| tweezer | 96 | 99 | 0 | 100 | 9.9 s |
+| needles | 94 | 97 | 0 | 100 | 10.1 s |
+<!-- end -->
+
+- The tweezer's lasting misses on tuning butts came mostly from a pebble or a raised stone right beside the butt, on which a blade lands. Opening the blades less on later tries didn't help.
+- `python -m garbage_sim.camera_loop --ground street --decoy` sends the arm to a look-alike on purpose. Without `--check` the arm does not notice the mistake: the tip camera's finder looks for an outline, not for a butt.
+- Sizes and colours are general knowledge, to be replaced after the first clips. Labelled pictures: `street.make` and `dataset.write(names=("street",))`.
+
+## The first field test
+
+`python -m garbage_sim.field_test`: one arm with the tweezer on a hand cart, 50 butts and 100 look-alikes on 3 x 8.3 m. Every pick is simulated with its tip camera, in slow mode, and a butt that is missed three times gets a second visit. What the body camera misses or mistakes is drawn from the vision thread's measured rates. Before the hand goes down, the tip camera can check that the thing is a butt (`rover_vision.butt_check`), and if unsure it looks again with the hand turned by 145 to 180 degrees. Three layouts that nothing was tuned on, goal 45 of 50. All counts except the third column are for the three together:
+
+<!-- table field_test -->
+| Body camera's detector | Butt check | Butts in the tin, of 50 | Not seen | Turned away | Missed by the arm | False alarms | Wrong things in the tin | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| real photos, one picture | no | 30, 31, 29 | 58 | 0 | 2 | 116 | 98 | 22 to 26 |
+| real photos, one picture | yes | 29, 30, 27 | 58 | 6 | 0 | 116 | 23 | 16 to 20 |
+| rendered, 7 pictures averaged | yes | 35, 37, 38 | 28 | 11 | 1 | 18 | 11 | 12 to 14 |
+| the same, half as many mistakes again | yes | 34, 40, 40 | 28 | 7 | 1 | 24 | 11 | 12 to 15 |
+| sees every butt, no false alarms | yes | 45, 47, 47 | 0 | 9 | 2 | 0 | 0 | 15 to 16 |
+<!-- end -->
+
+- **The check stops most false alarms and costs some butts.** Twigs pass it most often.
+- **What the body camera doesn't see is now the largest loss.**
+- **The second look rarely saves a butt:** on tuning seeds 1 of 6, while it let 3 of 9 look-alikes through.
+- **Assumed:** walking at 0.5 m/s and 6 s to place the cart and take a picture, so the minutes are rough. Cart height and tilt change by 3 mm and 0.5 degrees from stop to stop, and the arm forgets the ground height each time. Four look-alikes per m2. The detector misses or mistakes the same thing at every stop.
+- The real-photo case has 54% of butts found and 44% of alarms right, in single pictures. How much averaging helps on real video is not known. The kinds of mistakes are those from rendered pictures.
+- The check was trained on real photos but sees rendered pictures here, so its figures may differ on a real pavement.
+- Not simulated: wind, people, a full tin, and the cart touching a butt.
 
 ## General trash with the rake hand, if the camera sees the item perfectly
 
@@ -144,7 +220,7 @@ Field arm with the sizes, masses and tweezer of `arms-field/`, all servos ST3215
 - **Aim error that each tool survives** (perfect arm, one try, on a brick, across the butt): tweezer as drawn, 30 mm open, 38 of 40 at 8 mm, 37 at 10 mm, 28 at 12 mm. Needles with guide 17 of 20 at 4 mm, 10 of 20 at 6 mm. Needles without guide 20 of 20 at 2 mm, 6 of 20 at 4 mm.
 - **A V twice as wide is worse** at the same depth: 25 of 40 at 4 mm and 2 of 40 at 6 mm, against 35 and 19. Its flanks are flatter, so the butt doesn't slide to the middle.
 - **The needles with guide never touched brick** in these runs.
-- **Cracks 10 to 30 mm wide:** a perfect arm that knows the ground gets 44 of 50 within 3 tries with the tweezer, and 15 with the guide, which doesn't fit. The field arm believes that the ground is flat and doesn't reach into cracks yet.
+- **Cracks 10 to 30 mm wide:** a perfect arm that knows the ground gets 44 of 50 within 3 tries with the tweezer, and 15 with the guide, which doesn't fit. The printed arm's own code is tested in [Cracks](#cracks-if-the-camera-sees-the-butt-perfectly).
 
 **Assumed, not simulated:** the needles go into the filter without pushing the butt away. A butt is held if both needles are 3 mm or more inside the filter, up to a pull of 0.2 N. Butts are dry, and the camera can tell the filter from the tobacco end. Only a test with real needles can confirm this. Structure stiffness and the reading, calibration and ground-height errors are guesses.
 
@@ -203,6 +279,7 @@ A controller that corrects the joints until they arrive is a must, and lowering 
 | `follow.py` | moves the joints without stopping at corners, and corrects them until they arrive |
 | `pick.py` | approach, aim, go down until the foot feels the ground, grab, lift, check, drop, retry up to 3 times |
 | `eye.py` | the vision thread's picker as the tip camera (needs `rover_vision` with `pick.py`) |
+| `ground.py` | remembers the felt ground height for the next butts |
 | `hand.py` | tweezer, needles, rake, foot sensor, and the lock that lets the needles out only when the foot is pressed |
 | `pico/` | the same lock for a separate board, which pulls the needles in if the main computer goes silent |
 

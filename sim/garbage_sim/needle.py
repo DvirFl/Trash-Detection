@@ -93,8 +93,8 @@ def filter_spot(item) -> tuple[float, float]:
 
 
 class NeedlePicker(RealPicker):
-    def __init__(self, scene, fx: Effects = Effects(), noise: Noise = Noise(), rule: Hold = STRICT, on_step=None):
-        super().__init__(scene, fx, noise, on_step)
+    def __init__(self, scene, fx: Effects = Effects(), noise: Noise = Noise(), rule: Hold = STRICT, on_step=None, who: int | None = None):
+        super().__init__(scene, fx, noise, on_step, who)
         self.rule, self.planner = rule, NeedlePlanner(scene.model)
         self.planner.blind = fx.plane > 0
         self.weld = self.m.equality(WELD).id
