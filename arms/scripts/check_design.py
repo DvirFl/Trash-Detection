@@ -10,7 +10,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rover_arms import ik  # noqa: E402
-from rover_arms.analysis import Statics, check_collect, check_loads, interp, swap_path  # noqa: E402
+from rover_arms.analysis import Statics, check_collect, check_loads, interp, named, swap_path  # noqa: E402
 from rover_arms.design import AREAS, ARMS, ASIDE, BASE_Z, BY_NAME, FAR, SLOTS, START  # noqa: E402
 
 
@@ -49,7 +49,7 @@ def swap_check(job) -> str:
             keep = {k: w for k, w in START.items() if w not in (arm, slot) and k != g} | ({g: arm} if holding else {})
             s = Statics(keep)
             s.carry_all()
-            s.set({f"{OTHER[arm]}_turret": ASIDE[OTHER[arm]]})
+            s.set(named(BY_NAME[OTHER[arm]], ASIDE[OTHER[arm]]))
             for q in interp(swap_path(a, slot, holding)):
                 s.set(q)
                 out |= s.hits(arm)

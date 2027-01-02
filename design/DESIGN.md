@@ -44,8 +44,8 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | Part | Now | State |
 |---|---|---|
 | Base | hand cart first, 700 x 722 mm, deck at 356 mm, about $220. Later two hoverboard motors with added encoders in front and one rear caster | on paper; not bought before the arm works |
-| Arms | our own printed arm with a tweezer, one first, then two; grippers stay swappable | drawn in CAD, nothing printed; about $660 and 30 hours (estimates) |
-| Grippers | tweezer, tines, flat; needles on trial | chosen by item size, not by label |
+| Arms | our own printed arm, all ST3215 servos, colour camera at the tip, one first, then two. Covers a strip of about 0.3 m | drawn in CAD, nothing printed; about $450 and 25 hours (estimates). Full bottles need stronger servos |
+| Grippers | two angled needles for dry butts (Dvir), a hand for cans, tweezer for damp butts | swapped by hand on the first arm; whether needles hold is untested |
 | Container | bag-lined rear bin, 30 L inside, up to 6 kg (arms v1.3 draft); tins of 0.9 and 1.2 L | clears the wheels at full steering and suspension travel |
 | Battery | two 256 Wh packs under the body for four arms (need: 410 Wh), one for two arms | 20 A continuous each, parallel use allowed (seller) |
 | Cameras | one body camera on the mast, one per arm | decided (D12); cheaper arm cameras are being checked |
@@ -61,7 +61,14 @@ Reference cases, flat ground: general garbage (half small, half large) at 1, 5 a
 | D14 | Plan for two arms and stop the two-arm and four-arm physics runs | the timing model gives a net gain of 1.24 with one camera, below D2, and arms blocking each other could only lower it. The body it was run on may change. Provisional: look again if sight improves or a drone supplies the map |
 | D15 | The arm is proven on a table, then on a cart pushed by hand, before a base is bought | separates arm problems from driving problems |
 | D16 | Own flat frame with hoverboard motors instead of the JPL rover | about $490 to $670 for motors, battery, converter and wireless stop, on top of the cart; servo hub motors would be $1,240 and JPL about $1,890 for the base alone. Estimates. No curbs, no wet or steep grass |
-| D17 | Build our own printed arm (Dvir), not a sliding rail or a ready-made arm | the rail was the lead's recommendation because of aim. The printed arm's tip is calculated to be 3 to 5 mm off after tuning, so a camera at the tip must bring it to 3 mm or less |
+| D17 | Build our own printed arm (Dvir), not a sliding rail or a ready-made arm | the rail was the lead's recommendation because of aim. The printed arm's tip is calculated to be 3 to 5 mm off after tuning, so a camera at the tip corrects the aim on the way down |
+| D18 | (main tool: open again, see D21) Needles are the main tool for butts, with a foot that sets the depth and a V that centres the butt (Dvir) | they don't need room beside the butt. The first test is free: sewing needles in real dry butts |
+| D19 | The needle lock (needles out only when the foot sensor reads pressed) may run in software for the table test with the cap. Before any test in public, it moves to a separate microcontroller that passes on the needle servo's commands, so a crash of the main computer can't push the needles out | the tips are a hazard to people and dogs; cutting the servo's power would also stop the needles pulling back |
+| D20 | The rake with ST3215 servos lifts up to 70 g: empty cans, cups, bags, empty 0.5 L bottles | calculated, not measured. 300 g with an STS3250 in the shoulder (+$125), 450 g with two and stronger springs (+$250). A full 0.5 L bottle is still too heavy |
+| D21 | Draw a tweezer hand beside the needle hand, test both by hand and on the table, then Dvir chooses | simulation with the camera in the loop favours the tweezer, 96 against 87 of 100, and it stands play in the shoulder better. The needles' hold in a real butt is assumed, so a real test decides |
+| D22 | The first arm has the tip camera and the foot sensor, no cords and one elbow servo: about $450. The two shoulder servos push against each other. The second elbow servo ($26) is needed only with the rake, which would overload one (119% with an empty can) | 100 butts, first try: tweezer 96 against 97 for the full arm, needles 92 against 90. Without the camera the arm can't tell whether it holds a butt |
+| D23 | Tip camera: lens as drawn, aimed 45 mm below the tips, tilt adjustable by 5 degrees either way, one look from 40 to 60 mm. Hand matt dark grey where the camera sees it | vision found 40 mm best and the simulation 50; moving the lens further out gave no gain |
+| D24 | The tip camera must confirm that a thing is a butt before the hand closes. The body camera may then report more, less certain finds | 102 of 120 look-alikes that the body camera reported ended up in the tin. At a low threshold it finds 81% of butts instead of 59% |
 | D3 | Reach comes from the arm model through `reach(arm, kind, xy)`, never from `design.AREAS` | the small hand-set areas caused D1 |
 | D4 | Both crews use the same v1.1 model; the two-arm crew just has no rear arms. Each uses its own best lanes, stops and grippers, tuned on other layouts than the ones scored | otherwise arm count and arm design are mixed up |
 | D5 | The container becomes at least 30 L | see below |
@@ -138,7 +145,35 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
 
 - Simulate one arm with what is missing so far: play in the gears, bending links, late and wrong joint angles, calibration error, and a planner that doesn't know the exact ground.
 - Why it matters: 0.5 degrees of play in the turret alone moves the tip 5 mm at 0.6 m reach. The aim needed on flat ground is about 4 mm.
-- Goal: tip error of 3 mm or less after correction. Seven mechanisms were compared first, and the printed arm was chosen (D17).
+- Goal: 95% of tips within 3 mm across the butt. All aim errors are 95% figures. The 4 mm above is a standard deviation, so it allows more.
+- Simulated with an ideal arm on a brick, 20 butts each, tool off centre across the butt by 4 / 6 / 8 mm: tweezer 100 / 100 / 95%, needles with V guide 85 / 50 / 5%, needles alone 30 / 0 / 0%. At 2 mm all reach 100%. So the V guide doesn't allow the 6 mm hoped for. Dry butts only.
+- **First comparison**, older pick code, field arm with its errors, same 185 butts, first try / within three: tweezer 176 / 182, needles with V 160 / 181. With the play in the gears open: 166 / 182 and 105 / 140. Two earlier tables were wrong because of faults in the simulated controller, which now has a regression test. In 10-30 mm cracks both mostly fail, because the arm assumes flat ground.
+- **Camera in the loop (the figure that counts)**, drawn hands, final camera holder, newest aim, 100 butts nobody had used, half on paving stones and half on concrete, and the printed arm's real tin, first try / within three: tweezer 96 / 96, needles 87 / 90, 10 to 12 s each. Rendered pictures. Half of the needles' first misses were bent butts.
+- On real photos with the drawn hands rendered in, the aim is right on 87% of 59 butts that nothing was tuned on (82% before the last fixes). Left: blades and reeds across the butt, and two butts side by side. Expect less than the simulated figures on a real street.
+- **Newest aim plus ground height remembered from the last touch** (not merged yet), 100 unused butts per hand, first try / within three: tweezer 99 / 100, needles 93 / 97. A real rover gains less at the first butt of each stop. The height is forgotten whenever it drives.
+- **Cracks**, tweezer, camera assumed perfect, depth measured by the tip camera from two places, within three tries: wider than 20 mm 74 of 75, 15 to 20 mm 26 of 34, narrower 7 of 41, because the blades don't fit beside the butt. 21 to 30 s per pick. Limit: cracks under 15 mm need another tool. Not tested: needles, dirt in the crack.
+- **First field test, simulated** (goal 45 of 50 butts), one arm on the stopped cart, tweezer, slow mode, 50 butts and 100 look-alikes, three layouts:
+  - body camera sees every butt: 50, 50 and 49 in the tin, about 14 minutes
+  - detector as measured on simulated street pictures: 34, 32 and 30, with 20 wrong things in the tin over the three
+  - detector as measured on real photos: 22, 27 and 29, with 84 wrong things
+- **Repeated with the tip camera's butt check**, three unused layouts, in the tin of 50, then wrong things over the three:
+  - real-photo rates, one picture (main case): 29, 30 and 27, and 23 wrong things instead of 98. Without the check 30, 31 and 29
+  - averaging 7 pictures while rolling up, rendered pictures: 35, 37 and 38, with 11 wrong things
+  - body camera sees every butt: 45, 47 and 47, because the check turns away 6% of butts
+- The check alone, on unseen real photos: turns away 1.6% of butts, lets through 4.8% of ordinary ground, but 34% of the things that already fooled the body camera (only 13 photos). The goal there was 10%, so it is missed. One look decides, because a second one took 7 s and hardly helped. The field test figures above used a slightly stricter limit and the second look.
+- **So the body camera's detector is the weakest link, not the arm.** The goal of 45 needs the GPU training and local clips.
+- **If the camera sees the butt perfectly**, same 100 butts on paving stones, first try / within three / seconds per pick, without driving and picture processing:
+  - full arm: tweezer 97 / 99 / 9.9, needles 90 / 96 / 10.7
+  - cheaper arm (chosen): tweezer 96 / 100 / 10.1, needles 92 / 98 / 10.4
+  - cheaper arm with play in the shoulder too: tweezer 98 / 100 / 9.9, needles 77 / 86 / 12.7
+- First runs on real hardware use a slow mode, at most 0.25 m/s at the hand. It adds about 2 s per butt.
+- **Rake on general trash**, second elbow servo, camera assumed perfect, 30 of each per ground, first try: can, cup, bag and empty bottle 120 of 120 on concrete and 118 of 120 on paving stones, 16 s each. Short load peaks on paving reach 238% of the all-day rating (stall is about 300%), when wires catch on a raised stone. Items weighed 5 to 58 g, and bags are rigid in the simulation, so bags are the least certain.
+- Servo lag is assumed to be 0.1 s. If it is 0.05 s and the software isn't told, the needles drop to 42 of 80 and the tweezer to 72 of 80. So it is measured on the first servo and then set. Nothing has run on a real servo.
+- Tip error (95%) 5.8 mm. Most of it is the servos' dead band plus sag: with a dead band of 0.2 degrees it drops to 3.5 mm. Correcting sag with the joint sensors is essential. The first servo has to confirm the dead band.
+- One look at 25 mm, then down by feel, is the default. Correcting all the way down did worse, but both were run with faults that are now fixed, so it isn't proven.
+- Any aim correction stops once the foot feels the ground, and only one controller corrects at a time.
+- Calculated tip error, 95%: 12.2 mm with no fixes, 2.6 to 3.4 mm with cords, paired servos pushed against each other, a controller that waits until the joint has moved, and the tip camera. Real servos have to confirm it.
+- Ground: flat pavement, and a brick sidewalk with sandy joints.
 
 **Round 3, scenes partly built: hard scenes** (Dvir, 1 January).
 

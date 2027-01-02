@@ -1,7 +1,7 @@
 """Write MJCF: arms, grippers, rack and bins on a fixed body or a simplified rolling rover."""
-from math import cos, pi, sin
+from math import atan2, cos, hypot, pi, sin
 
-from .design import (ARMS, BASE_Z, BINS, BY_NAME, CAM, CAM_TILT, DECK_Z, FACE_X, GRIPPERS, MAST, RACK_Z, SLOTS,
+from .design import (ARMS, BASE_Z, BINS, BY_NAME, CAM, CAM_TILT, DECK_Z, FACE_X, GRIPPERS, MAIN_STEP, MAST, RACK_Z, SLOTS,
                      START, Arm)
 from .grippers import Gripper
 from .parts import Geom, Link
@@ -79,10 +79,12 @@ def gripper_xml(g: Gripper, pos, ind: str, attr="", free=False) -> str:
 
 
 def arm_xml(a: Arm, tool: Gripper | None) -> str:
-    post, grip, _ = a.balance
+    post, grip, _, tilt = a.balance
     n = a.name
-    inner = [(f"{n}_turret", f'<site name="{n}_spring_a" pos="0 0 {a.h_shoulder + post:.6g}" size="0.004"/>'),
-             (f"{n}_upper", f'<site name="{n}_spring_b" pos="{grip} 0 0" size="0.004"/>'),
+    inner = [(f"{n}_turret", f'<site name="{n}_spring_a" pos="{-post * sin(tilt):.6g} 0 {a.h_shoulder + post * cos(tilt):.6g}" size="0.004"/>'),
+             (f"{n}_upper", f'<site name="{n}_spring_b" pos="{grip} 0 0" size="0.004"/>'
+                            f'<site name="{n}_elbow_a" pos="{a.upper + a.elbow_balance[0]:.6g} 0 0" size="0.004"/>'),
+             (f"{n}_fore", f'<site name="{n}_elbow_b" pos="{a.elbow_balance[1]} 0 0" size="0.004"/>'),
              (f"{n}_roll", f'<camera name="{n}_cam" pos="{_v(CAM)}" '
                            f'xyaxes="0 -1 0 {sin(CAM_TILT):.6g} 0 {cos(CAM_TILT):.6g}" fovy="58"/>'),
              (f"{n}_roll", f'<site name="{n}_face" pos="{FACE_X} 0 0" size="0.003"/>')]
@@ -98,9 +100,31 @@ def slot_quat(heading: float) -> tuple:
     return r * h, -r * k, r * h, r * k
 
 
+def main_bin_xml(c, size, mass) -> list[str]:
+    """Bin with a front wall that slopes over the rear wheels."""
+    x0, x1, z0, z1 = c[0] - size[0] / 2, c[0] + size[0] / 2, c[2] - size[2] / 2, c[2] + size[2] / 2
+    (xs, zs), b, t = MAIN_STEP, size[1], 0.002
+    slope, angle = hypot(x1 - xs, z1 - zs), atan2(z1 - zs, x1 - xs)
+    low, high, n = (xs - x0), (z1 - zs), 5
+    walls = [((x0 + low / 2, 0, z0 + .005), (low, b, .010), 0), ((x0, 0, c[2]), (t, b, size[2]), 0),
+             ((xs, 0, (z0 + zs) / 2), (t, b, zs - z0), 0),
+             (((xs + x1) / 2, 0, (zs + z1) / 2), (slope, b, t), -angle)]
+    for y in (-b / 2, b / 2):
+        walls.append((((x0 + xs) / 2, y, c[2]), (low, t, size[2]), 0))
+        for k in range(n):                       # stepped side above the slope
+            xa, xb, za = xs + k * (x1 - xs) / n, xs + (k + 1) * (x1 - xs) / n, zs + (k + 1) * high / n
+            walls.append((((xa + xb) / 2, y, (za + z1) / 2 - .001), (xb - xa, t, max(z1 - za, .002)), 0))
+    return [f'<geom class="arm" name="main_bin_{k}" type="box" pos="{_v(p)}" size="{_v(d / 2 for d in s)}" '
+            f'euler="0 {e:.6g} 0" mass="{mass / len(walls):.5g}" rgba="{RGBA["bin"]}" solref="0.005 1" priority="1"/>'
+            for k, (p, s, e) in enumerate(walls)]
+
+
 def deck_xml() -> str:
     out, t = [], 0.002
     for name, (x, y, z), (a, b, c), mass in BINS:
+        if name == "main_bin":
+            out += main_bin_xml((x, y, z), (a, b, c), mass)
+            continue
         walls = [((0, 0, -c / 2 - 0.004), (a, b, 0.010))]
         walls += [((s * a / 2, 0, 0), (t, b, c)) for s in (-1, 1)]
         walls += [((0, s * b / 2, 0), (a, t, c)) for s in (-1, 1)]
@@ -187,7 +211,10 @@ def build(base: str = "fixed", loadout: dict | None = None, swappable: bool = Fa
     nl = "\n"
     springs = nl.join(
         f'    <spatial name="{a.name}_spring" stiffness="{a.balance[2] / (a.balance[0] * a.balance[1]):.6g}" '
-        f'springlength="0" width="0.003"><site site="{a.name}_spring_a"/><site site="{a.name}_spring_b"/></spatial>'
+        f'springlength="0" width="0.003"><site site="{a.name}_spring_a"/><site site="{a.name}_spring_b"/></spatial>\n'
+        f'    <spatial name="{a.name}_elbow_spring" '
+        f'stiffness="{a.elbow_balance[2] / (a.elbow_balance[0] * a.elbow_balance[1]):.6g}" springlength="0" '
+        f'width="0.003"><site site="{a.name}_elbow_a"/><site site="{a.name}_elbow_b"/></spatial>'
         for a in ARMS)
     return f'''<mujoco model="osr_litter_rover">
   <compiler angle="radian" autolimits="true"/>

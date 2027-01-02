@@ -1,125 +1,119 @@
-# Rover arms (v1.1)
+# Collecting arm
 
-Four equal arms with swappable grippers for the JPL Open Source Rover (OSR), for general garbage. Every dimension is in `rover_arms/design.py` and `rover_arms/grippers.py`; the models are generated from them.
+One printed arm with hands that swap by four screws: two angled needles or a tweezer for cigarette butts, and a rake for cans, cups and bags. It bolts to the cart's deck or to any flat plate.
 
-![Front left and front right views](preview.png)
+![Arm on the cart, and the needle hand](cad_arm.png)
 
-## Arms
+**Nothing here has been printed or tested on real hardware.** Start with [TEST_PLAN.md](TEST_PLAN.md). Its first test needs only two sewing needles and some dry butts.
 
-| | Each of `fl`, `fr`, `rl`, `rr` |
+| File | What it is |
 |---|---|
-| Links (upper, fore) | 320, 300 mm |
-| Modelled mass | 0.94 kg, plus 0.13 kg (tweezer) or 0.20 kg (tines) |
-| Ground reach from its turret, tool straight down | 0.14 to 0.57 m (tweezer), 0.59 m (tines) |
-| Ground reach, tool tilted 30 deg from vertical | 0.64 m (tweezer), 0.70 m (tines) |
+| [TEST_PLAN.md](TEST_PLAN.md) | What to test and buy, in which order, with pass limits |
+| [PARTS.md](PARTS.md) | What to buy and what it costs |
+| [BUILD.md](BUILD.md) | Printing, tubes, needles, assembly |
+| `cad/` | The parts, drawn in Python |
+| [docs/](docs/rover_v1.3.md) | Earlier four-arm design for the JPL rover, which `rover_arms/` and `models/` belong to, and the comparison with other machines |
 
-Default work areas are `design.AREAS`: front arms take the inner lanes (\|y\| 0.06 to 0.40 m), rear arms the outer lanes beside the rover (\|y\| 0.40 to 0.60 m, x -0.30 to 0). Together they cover a strip 1.2 m wide. The true reach is larger, so plan with `ik` and `analysis`, not with these boxes.
+```
+pip install build123d python-fcl
+python3 -m cad.build cad_files     # STL turned for printing, and STEP
+python3 -m cad.check               # fit, collisions, loads: about a minute
+python3 -m cad.aim                 # aim error
+```
 
-**Two or four arms is open.** The simulation thread is comparing them with the rover positioned to share the work. The v1.0 result, that the rear pair adds little, came from short rear arms, narrow strips and no such positioning.
+## Hands
 
-**Load limits** (rated torque, flat ground, picking and lifting 15 cm):
-
-| Load | Limit |
-|---|---|
-| 0.1 and 0.25 kg | full reach at every tool angle checked (15 to 90 deg below horizontal) |
-| 0.5 kg, tines | tool at least 60 deg below horizontal, and within 0.68 m of the turret |
-| 0.5 kg, tweezer | tool at least 30 deg below horizontal |
-
-The trip to the bin is included in `analysis.check_loads`. At 0.5 kg it reaches 100% of the elbow's rating.
-
-## Grippers
-
-| Kind | For | Checked in simulation |
+| Hand | For | How |
 |---|---|---|
-| `tweezer` | butts, caps, foil, sticks, items up to 34 mm wide | butt from flat ground |
-| `tines` | cans, bottles, cups, bulky items | can, full 0.5 L bottle |
-| `flat` | trays, cardboard, paper | 10 mm thick tray. **A 2 mm card fails** |
-| `needle` | dry butts in cracks | geometry only, not piercing |
+| Needle | dry butts | A V-shaped guide centres the butt. Two 0.8 mm needles enter the filter 8 mm apart along the butt, each leaning 35 degrees, and meet 5.5 mm deep. Pulling them back through the foot pushes the butt off |
+| Rake | cans, cups, cartons, bags, and damp butts if the test allows | Two combs of spring wire close under the item |
+| Tweezer | dry and damp butts, caps, foil | Two spring steel blades with 0.5 mm of rubber at the tips, opening 30 mm |
 
-`grippers.choose(label, width, height)` picks the kind from size, since the detector's labels are not reliable yet: up to 34 mm wide goes to `tweezer`, otherwise up to 12 mm high to `flat`, and the rest to `tines`. It never picks `needle` yet.
+- **Needles or tweezer is open.** In the final simulation of the standard arm, the tweezer picked 97 of 100 butts at the first try, and the needles 91. That assumed a tip camera that always finds the butt. With rendered pictures of the drawn hands from the tip camera, on 100 new butts, it is 86 and 88, so neither is clearly better. The simulation can't show how well needles hold in a real butt, so [the hand test](TEST_PLAN.md) compares both.
+- The tweezer uses the needle hand's base, slide, servo, pinion and sensor. To change one into the other, swap the front parts, which takes a few minutes. The simulated tweezer has the same 4 x 0.9 mm blades, but opens 38 mm instead of 30, and its blades are free over 50 mm instead of 46, so they are about a fifth softer.
+- The needle tips always stay 1 mm behind the guide's edges, so they never touch flat ground. Without power the servo holds them where they are. Put a cap on the hand whenever it is not working.
+- The software may push the needles out only when the foot rests on something. A small magnetic sensor on the slide measures that. Rules for the software:
+  1. In the air the sensor must read "up". If it does not, stop: the magnet, sensor or wire is broken.
+  2. Push the needles out only between 2 and 12 mm of slide travel.
+  3. A reading outside the calibrated range means "up" and an error.
+- On the table, with the cap on, this lock may run on the main computer. **Before any test in public it moves to the Pico board** that reads the sensor. The needle servo is wired to that board alone, not to the arm's servo bus. The board refuses "out" unless the foot is pressed, and pulls the needles in when the main computer goes silent. Its program is not written yet.
+- The lock is not in the power line. A switch in the servo's power line would also stop the needles from pulling back, which is needed to drop the butt.
+- A spring that pulls the needles in without power does not fit: it would have to turn the servo's gearbox backwards.
+- The V guide is too wide for narrow cracks.
+- The rake picked all seven kinds of litter tried in an earlier simulation on pavement (6 of 6 each), but not a 2 mm thick card (0 of 6). On 30 mm grass it failed with a full bottle.
 
-**Coupling:** push in, then twist 45 deg with the arm's own roll joint, so the swap needs no extra motor. Spring pins carry 12 V and the servo bus. Each gripper has its own servo, whose bus ID tells the rover what is fitted. A swap takes about 13 s, of which 1.8 s is an assumed latch time, so collect one type of garbage before swapping.
+## The standard arm and its options
 
-**Rack:** three slots per side: spare tines for the front arm, a spare tweezer for the rear arm, and one empty slot. The rear arms use the two outer slots only, because the mast is in the way of the inner one. While one arm swaps, the other arm on that side waits at its `ASIDE` turret angle.
+The standard arm has **one servo in the elbow**, and a printed blank with a bearing (`elbow_blank`) where a second one can go. It needs no elastic cords. Simulated first-try picks of 100 butts: tweezer 97, needles 91. With the second elbow servo and cords: 96 and 85.
 
-## Needles against tweezers for dry butts
-
-Two 0.8 mm needles cross inside the filter, 35 deg from the tool axis and 5.5 mm deep.
-
-| One try, 20 mm deep crack, after a close look | 8 mm | 10 mm | 12 mm | 15 mm | 20 mm |
-|---|---|---|---|---|---|
-| Needles, bent butt: both tips land in the filter | 91% | 98% | 99% | 99% | 99% |
-| Tweezers, bent butt: picked up | 0% | 12% | 18% | 15% | 30% |
-| Needles, round butt: both tips land in the filter | 92% | 98% | 99% | 99% | 100% |
-| Tweezers, round butt: picked up | 68% | 92% | 98% | | |
-
-The two measures differ. The needle numbers are an upper limit: they assume that the needles pierce and hold, and that the camera finds the filter. With only the mast camera's aim, needles drop to 39% (bent, 8 mm crack).
-
-| Question | Answer |
-|---|---|
-| Release | The needles retract through the foot, which pushes the butt off |
-| Concrete | The foot rests on the butt and sets the depth; the needles and the gripper are sprung |
-| Where it holds | The filter only. Ash and loose tobacco should crumble |
-| Safety | A spring keeps the needles inside the foot, also without power. They should extend only when the foot is pressed |
-| Precedent | [Schmalz needle grippers](https://www.schmalz.com/en/vacuum-technology-for-automation/vacuum-components/special-grippers/needle-grippers/needle-grippers-sng-v) use 0.8 to 1.5 mm needles at 30 deg for filter material, fleece and foam |
-
-**Bench test, with real dry butts (round, crushed, bent):**
-1. Push-in force per needle, and pull-out force against diameter, angle and depth.
-2. Hold rate in the filter, tobacco and burnt end.
-3. Release rate and tar build-up over a few hundred cycles.
-4. Tip wear after hitting concrete.
-5. The same for slightly damp butts.
-
-## Bins
-
-| Bin | Where | Used by |
+| For | Add | Why |
 |---|---|---|
-| `front_tin`, 2.8 L | between the front wheels | front arms, small items |
-| `butt_tin`, 2.2 L | behind the body | rear arms, small items |
-| `main_bin`, 8.6 L | behind the butt tin | everything else |
+| Tweezer | nothing | |
+| Needles | nothing to buy. **Required in software:** the two shoulder servos push against each other | without that push, the needles drop from 91 to 66 of 100 |
+| Rake | second elbow servo, about $26 | one servo would work at 119% of its rating with an empty can, and 106% on average, so it would overheat |
 
-The front tin keeps front arms with a tweezer clear of the rear arms. `main_bin` is too small for general garbage and will be replaced in v1.2.
+The tip camera and the foot sensor stay in every version: without the camera the arm can't tell if it holds a butt. To fit the second servo, unscrew the blank, then set `ELBOW_SERVOS = 2` in `cad/assembly.py` for the checks.
 
-**Dog poop, reserved only:** `design.WASTE_BIN` keeps room for a sealed 3.2 L bin at the very back, and `WASTE_GRIPPER` sets the limits for a scoop or bagging gripper. It uses the same coupling, docks on its own bin instead of the clean rack, and is for the rear arms only.
+## Aim
 
-## Other limits
-
-- **Deck:** four turrets, the mast and the rack fill the 356 x 254 mm deck, so a fifth arm needs a longer body or a trailer.
-- **Known clash, fixed in the next version:** the front tin and the butt tin reach into the space that JPL's wheels and brackets sweep when they steer and the suspension moves. The wheels themselves stay below the tins on flat ground.
-- **Collisions:** the only frequent clash is a front arm with tines turning to the main bin while the rear arm on that side also turns (23% of random poses). Let one of them pass at a time.
-- **Power:** with one arm moving, all arms together draw 6 to 9 A on average and up to 23 A at 12 V, from torque, without idle draw. Give the arms their own 12 V supply, sized by measurement.
-- **Payload:** the OSR gives no rated payload. The model weighs 18.5 kg, and its rover mass is an estimate.
-
-## Moving the arms
-
-- Turn only in `TRANSIT`, and no further than 35 deg inwards, or the forearm hits the mast head.
-- After using the bins, turn back to the `CARRY` pose before waiting. Rear arms park low so that front arms can carry bottles over them.
-
-## Checks
-
-- Each pickup case ran once, with perfect aim. Butt, can and full 0.5 L bottle, each by a front and a rear arm, and a 10 mm tray reached the bin in 7.4 to 7.9 s. Swaps took 12.4 to 13.7 s.
-- No hits over 30 points per area for front and rear arms with the tweezer, tines and flat gripper.
-- Tipping: 39 deg slope in the worst of the far poses checked, with 0.5 kg in each raised hand, standing still.
-
-**Changed from v1.0:** the elbow has two servos. In v1.0 a full 0.5 L bottle loaded it to 177% of its rating above the main bin, which I had missed because I checked only the pick pose. The modelled mass is 1.4 kg higher, the tipping slope is lower (39 deg, over a wider set of poses than before), and the arms draw more current at rest because the rear arms park low.
-
-## Not proven yet
-
-- Thin flat items. A suction cup is the next thing to try, since rigid jaws slide over them.
-- `flat` and `needle` in random scenes. The simulation thread ran only tweezers and tines: 92 to 100% picked in up to 3 tries on pavement, curbs and cracks, and 65% under a shrub.
-- Four arms moving together in physics, latch wear, dirt on the contacts, and servo backlash.
-- Link masses, STS3215 mass, and STS3250 rated torque and stall current are estimates.
-- No printable or machinable parts exist yet.
-
-## Main parts
-
-| Part | Per pair of arms | Price each |
+| 95% of picks are closer than | Standard arm | With second elbow servo and cords |
 |---|---|---|
-| Feetech STS3250, 12 V, 50 kg.cm | 10 | [EUR 67.18 ex VAT](https://www.welectron.com/Feetech-STS3250-Serial-Bus-Servo-12-V-50-kgcm) |
-| Waveshare ST3215, 12 V, 30 kg.cm, for two arms and four grippers | 8 | [$16.99 to 21.99](https://www.waveshare.com/st3215-servo.htm) |
-| RealSense D405 wrist camera | 2 | $325, from the design lead |
-| Tube, springs, blades, couplings | | about $100 per pair, a guess |
+| My calculation, no fixes | 15.7 mm | 12.8 mm |
+| + software adds the known sag | 7.2 mm | 6.4 mm |
+| + software nudges each joint until its sensor reads right | 4.9 mm | 3.6 mm |
+| + tip camera, good to 1 mm | 4.0 mm | 2.6 mm |
+| Physics simulation, dead band 0.8 degrees | | 5.6 mm |
+| Physics simulation, dead band 0.2 degrees | | 3.4 mm |
 
-A pair weighs about 2.5 kg with a tweezer and tines for each arm, and costs about EUR 670 + $900. That is the same for the front and the rear pair.
+- The simulation is less optimistic than my calculation, so trust it more. The error depends on how small the real servo's dead band can be set, which [step 2 of the test plan](TEST_PLAN.md) measures.
+- In simulation the tweezer still picked 37 of 40 butts at 10 mm off centre, so the standard arm is good enough for it. The needles need about 4 mm.
+- The software that corrects each joint matters most: without it, the tweezer on the full arm got 65 of 85 picks instead of 80.
+- All servos are ST3215. The stronger STS3250 has the same outline and can replace any of them later, for about $63 more each. Play, sag and dead band are published measurements of one [STS3215, the same servo family,](https://robonine.com/testing-of-feetech-sts3215-servomotor-backlash-repeatability-and-torque/) and one [STS3250](https://robonine.com/feetech-sts3250-smart-actuator-evaluation-of-accuracy-torque-and-backlash/).
 
-The needle gripper adds one ST3215.
+## Simulation model
+
+`models/field_arm_needle.xml` and `models/field_arm_tweezer.xml` are MuJoCo models made from the drawn parts, with their real shapes, weights and springs: `python3 -m cad.mjcf needle`. They have one elbow servo. Play, dead band and cords are not in them. Damping and friction are guesses.
+
+## Tip camera's view
+
+`python3 -m cad.tip_view` renders what the tip camera sees past each hand, and writes the hand's shape and the camera's position. Worst of five ways a butt can lie, butt in view and gap to the hand in a 960 x 540 picture:
+
+| Hand, height above the ground | 25 mm | 40 mm |
+|---|---|---|
+| Tweezer, open | 100%, 36 px | 100%, 55 px |
+| Needles | 59%, touching | 99%, touching |
+
+The needle hand's 59 and 99% are for the worst position, a butt lying 6 mm to the side or across. Under the guide it is 96 and 100%.
+
+- **Camera angle:** it points 45 mm beyond the tips, 19 degrees from the tool axis, and can be set 5 degrees either way and locked. The software looks from 40 mm above the ground. In simulation this did best, and a longer holder that moves the lens out did worse. On the rake it points at the tips.
+- **Colour:** everything of the hand that the camera sees is matt dark grey. Orange looks like a filter, and white like cigarette paper.
+- **Every butt direction:** the needles lie along the butt and the tweezer closes across it, so the roll joint stands a quarter turn apart for the two hands. Both reach every direction with the roll between -90 and 90 degrees, and nothing collides there.
+
+## Loads
+
+Share of the torque the servos can hold all day, worst moment and average over a pick:
+
+| Hand and item | Shoulder | Elbow, one servo | Elbow, two servos |
+|---|---|---|---|
+| Tweezer, butt | 72%, 43% | 83%, 50% | 41%, 25% |
+| Needles, butt | 74%, 45% | 89%, 53% | 45%, 27% |
+| Rake, empty can | 88%, 60% | **119%, 106%** | 59%, 53% |
+
+- The moving arm weighs 1.19 kg with the tweezer. The shoulder needs both of its servos, and the springs: without them it is far over its rating.
+- Pushing the two shoulder servos lightly against each other closes their play. It is required for the needles. It is software only, and adds about 25% per servo. Do it only for the last few centimetres down.
+
+What the rake may lift, with two elbow servos and the worst moment at or below 100%:
+
+| Servos | Item up to | Examples, my estimates of weight |
+|---|---|---|
+| All ST3215 | 70 g | empty cans, cups, cartons and 0.5 L bottles, bags, wrappers |
+| STS3250 in the shoulder, about $125 more | 300 g | a can or bottle that is half full |
+| STS3250 in shoulder and elbow, about $250 more, with stronger springs | 450 g | most items. A full 0.5 L bottle still reaches 106% |
+
+## Where it works
+
+- One arm covers a strip about 0.3 m wide, so 3 x 10 m of sidewalk takes about ten passes.
+- Ground 130 to 280 mm ahead of the cart, from 25 mm right of the turret's centre line to 270 mm left of it, further right when further out. The turret can turn 18 degrees right before the arm meets the camera mast. A second, mirrored arm covers the rest, but two arms have not been checked against each other.
+- The rake reaches 370 mm from the turret, the needle hand 445 mm.
+- Deck 356 mm above the ground. Turret 70 mm behind the front edge and 90 mm left of the middle.
+- Software limits: shoulder -190 to 30, elbow 0 to 150, wrist -95 to 110, roll -150 to 150, turret -18 to 200 degrees.
