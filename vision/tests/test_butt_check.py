@@ -4,7 +4,7 @@ from test_outline import scene
 from test_pick import CAM, Bench, Gantry
 from test_vision import targets
 
-from rover_vision.butt_check import Answer, ButtCheck, Limits, chip
+from rover_vision.butt_check import TWO_LOOKS, Answer, ButtCheck, Limits, chip
 from rover_vision.garbage_map import GarbageMap
 from rover_vision.pick import Picker, Settings, State, run
 
@@ -29,11 +29,15 @@ def test_model_tells_a_butt_from_bare_ground():
                                                    (-2.0, -2.0, Answer.YES), (-2.5, -2.0, Answer.NO)])
 def test_picker_stops_at_what_is_not_a_butt(score, before, answer):
     b = Bench((0.50, 0.20), 0.3)
-    picker = Picker(CAM, Gantry(), (0.495, 0.204, 0.3), Settings(), check=lambda *_: score, before=before)
+    picker = Picker(CAM, Gantry(), (0.495, 0.204, 0.3), Settings(), check=lambda *_: score, before=before, limits=TWO_LOOKS)
     b.start(picker.first())
     end = run(picker, b.take, b, clock=lambda: b.t)
-    assert Limits().answer(score, before) == answer and picker.score == score
+    assert TWO_LOOKS.answer(score, before) == answer and picker.score == score
     assert end.state == State.READY if answer == Answer.YES else (end.state, end.reason) == (State.GAVE_UP, answer)
+
+
+def test_one_look_decides_by_default():
+    assert [Limits().answer(s) for s in (-2.0, -3.0)] == [Answer.YES, Answer.NO]
 
 
 def test_patient_map_counts_pictures_that_showed_nothing():

@@ -129,17 +129,18 @@ On one simulated arm it changes by only 0.3 to 0.6 mm from pick to pick on concr
 `Settings(foot=0.0065)`: the V guide touches 6.5 mm before the tips would, and the learned ground would otherwise be that much too high. Turning the needles along the filter of a
 bent butt was tried and dropped: 40 of 58 first tries, against 44 without.
 
-**Is it a butt at all?** `Picker(..., check=ButtCheck())` looks at the first picture, before the grab ([butt_check.py](rover_vision/butt_check.py), 3 ms). It gives up with "not a butt", or with
-"not sure that it is a butt". Then look again from the other side with a new `Picker(..., before=old.score)`, which decides on the mean. Real photos behind the drawn hands, kept out of training:
+**Is it a butt at all?** `Picker(..., check=ButtCheck())` looks at the first picture, before the grab ([butt_check.py](rover_vision/butt_check.py), 3 ms). It gives up with "not a butt".
+One look decides, at the "no" limit below. With `limits=TWO_LOOKS` it can also give up with "not sure that it is a butt": then look again from the other side with a new
+`Picker(..., before=old.score)`, which decides on the mean. In the simulation that took 7 s and turned only 1 of 6 unsure butts into a yes, and 3 of 9 look-alikes, so it is off. Real photos behind the drawn hands, kept out of training:
 
 | One look | Real butts turned away (432 pictures) | Other ground let through | The detector's own mistakes let through (13 photos) |
 |---|---|---|---|
-| "no" only | 1.6 % | 4.8 % | 34 % |
+| **"no" only (in use)** | 1.6 % | 4.8 % | 34 % |
 | Middle limit | 2.1 % | 2.6 % | 26 % |
 | "yes" only | 3.5 % | 1.0 % | 17 % |
 
 With a second view of the same photo when unsure: 1.9 %, 1.3 % and 26 %. Two views of one photo are more alike than two real looks.
-White, dirty and crushed butts are among them. The goals were 3 % and 10 %: met on ordinary ground at the middle limit, not on the things that already fooled the detector (road marks, bars on a manhole cover,
+White, dirty and crushed butts are among them. The goals were 3 % and 10 %: met on ordinary ground, not on the things that already fooled the detector (road marks, bars on a manhole cover,
 pale bark). In the simulated street, which it was not trained on: of 48 butts 38 yes, 9 unsure, 1 no (a flat, crushed one); of 48 look-alikes 4 yes, 6 unsure, 38 no. The simulated twigs are smooth, brown and rounded, like a filter without paper.
 More real butts would help most: it learned from about 180. Train: `scripts/tip_photos.py`, then `scripts/train_check.py`.
 
