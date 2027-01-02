@@ -17,6 +17,7 @@ from typing import Callable, Iterator, Protocol
 import cv2
 import numpy as np
 
+from .butt_check import Answer, Limits
 from .outline import Follow, filter_part, find
 from .servo import Glide, HandCamera, Look
 
@@ -81,6 +82,7 @@ class Settings:
     settle: float = 0.5              # s on the ground before the check; longer than camera delay plus servo lag
     landings: int = 4
     blind: float = 0.0               # m above the ground below which the tool hides the butt, 0.012 for the needles: down without pictures there
+    foot: float = 0.0                # m, height of the closed tips at which the foot first touches: 0.0065 for needles with the V guide
     deep: float = 0.010              # m: with a foot sensor, how far above or below the expected ground it may touch
     controller: bool = False         # the servo code itself makes the joints reach small commands: then go by the joint readings
     stuck: float = np.radians(6)     # a joint this far from its command is blocked
@@ -100,10 +102,15 @@ class Step:
 
 
 class Picker:
-    def __init__(self, camera: HandCamera, kinematics: Kinematics, start, settings=Settings(), second_opinion: Callable | None = None):
+    def __init__(self, camera: HandCamera, kinematics: Kinematics, start, settings=Settings(), second_opinion: Callable | None = None,
+                 check: Callable | None = None, before: float | None = None, limits=Limits()):
         """start: x, y, yaw of the butt as the body camera gave it. Bring the tool to `first()` and let it rest before the first step.
-        second_opinion(image, px, px_per_mm) -> corners or None: for example the litter detector, asked when the outline is unclear."""
+        second_opinion(image, px, px_per_mm) -> corners or None: for example the litter detector, asked when the outline is unclear.
+        check: a `butt_check.ButtCheck`. Then it gives up on what is not a butt, and when unsure, with `reason` Answer.UNSURE. In that case look again
+        from the other side (yaw + 180 deg) with a new Picker, and pass this one's `score` as `before`."""
         self.cam, self.arm, self.set, self.ask = camera, kinematics, settings, second_opinion
+        self.check, self.before, self.limits = check, before, limits
+        self.score = None                              # how much the first picture looks like a butt
         self.start = np.array(start, float)
         self.state, self.reason = State.FIND, ""
         self.glide = Glide(self.start[:2], self.start[2], settings.height, speed=settings.speed, gate=settings.land,
@@ -148,6 +155,8 @@ class Picker:
             return self._stop("butt not found" if self.follow is None else "butt lost", seen)
         if self.follow is None:
             return self._same(seen)
+        if "butt" in seen and (answer := self.limits.answer(self.score, self.before)) != Answer.YES:
+            return self._stop(answer.value, seen)
         if not self.glide.sent:                                      # the first picture was taken at the start pose
             self.glide.sent = [(taken, self.start[:2].copy(), self.start[2])]
         self.state = State.DOWN if self.state == State.FIND else self.state
@@ -156,7 +165,8 @@ class Picker:
         was = self.glide.mode
         if pressed and was == "down":
             x, y, z, head = self.arm.forward(self.told)              # drop what is still to be moved sideways
-            touch = self.arm.forward(joints)[2] - self.floor
+            since = z - self.arm.forward(self._told_at(taken))[2]    # the joints are as old as the picture, and the hand was still going down
+            touch = self.arm.forward(joints)[2] + since - self.set.foot - self.floor          # how much higher the ground is than thought
             if touch > self.set.deep:
                 return self._stop("touched something above the ground", seen)
             self.floor += touch
@@ -255,6 +265,10 @@ class Picker:
             seen["second"] = other is not None
         if corners is None:
             return None, seen
+        if self.check:
+            e = corners[1] - corners[0] if np.linalg.norm(corners[1] - corners[0]) > np.linalg.norm(corners[2] - corners[1]) else corners[2] - corners[1]
+            self.score = self.check(image, corners.mean(0), float(np.arctan2(e[1], e[0])), mm, self.cam.hand)
+            seen["butt"] = round(self.score, 2)
         part = filter_part(image, corners, self.cam.hand)
         long_first = np.linalg.norm(corners[1] - corners[0]) > np.linalg.norm(corners[2] - corners[1])
         a, b = ((corners[0] + corners[3]) / 2, (corners[1] + corners[2]) / 2) if long_first else \

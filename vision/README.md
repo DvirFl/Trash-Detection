@@ -55,6 +55,22 @@ half of the detections are kept. These crops add few new pixels; a real arm came
 
 Typical mistakes: torn dry leaves and bark taken for butts, shells and round stones taken for bottles.
 
+**Rendered Israeli paving** (`scripts/confusion.py <frames>`): 24 frames from the simulation with 120 butts and 768 look-alikes, at confidence 0.25. Found 71 of 120 butts,
+and 71 of 110 things called a butt are one. Taken for butts: 29 of 78 butt-sized twigs, 3 of 89 pieces of bark, 3 of 94 olive stones, 1 of 201 sunflower shells, and no carob pod,
+leaf, pine needle or pebble. The shapes are simple, so this shows what gets confused, not how often it will happen outdoors.
+
+**Several pictures while the cart rolls up** (`scripts/roll_up.py`, 16 simulated streets, 80 butts, a picture every 10 cm): the map averages the log odds over all pictures that show a place, and a picture
+without the item counts against it (`GarbageMap(patient=True)`, detector limit 0.05, then `likely(least)`). These streets hold 6 look-alikes per butt.
+
+| Butts found | False alarms per butt, last picture only | Average of 7 pictures | `least` |
+|---|---|---|---|
+| 60 % | 0.33 | 0.23 | 0.33 |
+| 70 % | 0.46 | 0.34 | 0.20 |
+| 80 % | 1.28 | 0.80 | 0.12 |
+| 90 % | 2.21 | 2.67 | 0.04 |
+
+Use 0.12: 80 % of the butts. Below it, false alarms grow fast. The limits were read off these same streets, and not checked on real video yet.
+
 **Distance:** butts are found as well at 45 px as at 55 px long. At 35 px (about 1 m ahead) 49 % instead of 54 % are found, at 28 px
 (1.3 m ahead) 35 %. So search lanes should be at most 1.3 m apart.
 
@@ -152,4 +168,4 @@ Later: outlines for bent butts, sidewalk/road/grass recognition, more litter cla
 - Dog poop, later: [ScatSpotter](https://arxiv.org/abs/2412.16473), about 9,300 phone photos with 6,600 outlines, CC BY 4.0, mostly one city. Not in the training yet.
 - The public "CigWasteNet" set is described as real photos, but its 2,000 images are the same as a public synthetic set
   (github.com/pavolmarak/mask_rcnn_cig_butts). Only the butt-only model saw some of them.
-- Ultralytics YOLO is AGPL-3.0. Fine for this open project; a closed product needs their paid licence or another model. Only `train.py` imports it.
+- Ultralytics YOLO is AGPL-3.0. Fine for this open project; a closed product needs their paid licence or another model. Only `train.py` and `train_check.py` import it; `butt_check.onnx` started from its YOLO11n-cls weights.

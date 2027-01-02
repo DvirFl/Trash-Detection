@@ -1,6 +1,6 @@
 # Recording test clips with a phone
 
-These clips show the ground as the rover's mast camera will see it. They are used first to test the detector, and to count how much litter there really is. About 12 minutes of video is enough to start.
+These clips show the ground as the rover's mast camera will see it. They are used first to test the detector, and to count how much litter there really is. About 14 minutes of video is enough to start.
 
 The tests are in Israel, so film where the rover will work, and in the light it will work in.
 
@@ -29,9 +29,17 @@ The tests are in Israel, so film where the rover will work, and in the light it 
 - If there is little litter, place some yourself, and take it with you again.
 - Add a short clip in low sun if you can. Wet ground is not needed.
 
-## Close-ups, 1 minute in all
+## Close-ups of butts, 1 minute
 Ten clips of about 5 seconds: start 30 cm above a butt and move the phone slowly down to 10 cm, keeping the butt near the middle. Five in full
 sun, with something thin such as a pen throwing its shadow across the butt, and five in shade. Tap the butt first so that the focus is right.
+
+## Close-ups of look-alikes, 2 minutes
+The arm must not grab these, and we have very few pictures of them. Film about 20 different things in the same way, 5 seconds each, from 30 cm down to 10 cm, half in sun and half in shade:
+
+- twigs the size of a butt (the most important, about 6), pieces of bark, sunflower shells, olive stones, small pale stones
+- road marks and paint spots, joints between paving stones, bars or letters on a manhole cover (only away from traffic)
+
+Keep butts out of these clips, and put "look-alikes" in the note, so that we know that nothing in them is a butt.
 
 ## Privacy
 - Film the ground only. At this height and tilt no faces should appear. Stop when someone walks into the picture.

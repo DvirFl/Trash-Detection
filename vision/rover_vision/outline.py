@@ -49,7 +49,8 @@ def find(image, expect, mm: float, size=(27.0, 8.0), reach=15.0, work=6.0, hand=
             m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((int(.3 * work) | 1,) * 2, np.uint8))
             m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, disc(1.5 * work))
             if hid is not None:                          # parts on both sides of a finger belong together
-                wide = cv2.morphologyEx(m, cv2.MORPH_CLOSE, disc(7 * work))
+                wide = cv2.morphologyEx(cv2.resize(m, None, fx=1 / 3, fy=1 / 3, interpolation=cv2.INTER_AREA), cv2.MORPH_CLOSE, disc(7 / 3 * work))
+                wide = cv2.resize(wide, m.shape[::-1], interpolation=cv2.INTER_NEAREST)          # a third of the size: coarse is enough, and fast
                 m = np.where(hid, wide, m)
             cut = cv2.morphologyEx(m, cv2.MORPH_OPEN, disc(size[1] / 2 * work))        # without what only touches: a butt, a leaf, grass
             for c in (c for t in (m, cut) for c in cv2.findContours(t, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]):
