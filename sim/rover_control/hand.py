@@ -94,7 +94,7 @@ class Tweezer:
     less if it would then open by less than `least`, what a butt needs."""
     feels = True
 
-    def __init__(self, jaw: Jaw, wide: float = 1.0, span: float = .030, blade: float = .0014, spare: float = .0025, least: float = .011):
+    def __init__(self, jaw: Jaw, wide: float = 1.0, span: float = .030, blade: float = .0014, spare: float = .0025, least: float = .010):
         self.jaw, self.wide, self.full, self.span, self.blade, self.spare, self.least = jaw, wide, wide, span, blade, spare, least
 
     def fit(self, gap: float | None) -> None:

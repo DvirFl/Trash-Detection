@@ -124,7 +124,22 @@ def trash() -> str:
         ", ".join(f"{k} {v.pop()}" for k, v in made.items()) + f", seeds {seeds[0]} to {seeds[-1]}."
 
 
-TABLES = {"trash": trash, "camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
+def cracks() -> str:
+    rows, out = load("cracks"), []
+    made = {k: {str(r[k]) for r in rows} for k in ("model", "arms", "code")}
+    if any(len(v) > 1 for v in made.values()):
+        raise ValueError(f"rows made with different settings: {made}")
+    names = {"two looks": "tip camera from two places", "body camera": "body camera", "unknown": "not at all"}
+    for d in dict.fromkeys(r["depth"] for r in rows):
+        for lo, hi, what in ((0, 15, "under 15 mm"), (15, 20, "15 to 20 mm"), (20, 99, "over 20 mm")):
+            x = [r for r in rows if r["depth"] == d and lo <= r["width_mm"] < hi]
+            out.append([names[d], what, sum(r["binned"] and r["tries"] == 1 for r in x), sum(r["binned"] for r in x), len(x), f"{np.mean([r['time'] for r in x]):.1f} s"])
+    seeds = sorted({r["seed"] for r in rows})
+    return table(["How the depth is known", "Crack width", "First try", "Within 3", "Butts", "Mean time"], out) + "\n\nMade with: " + \
+        ", ".join(f"{k} {v.pop()}" for k, v in made.items()) + f", seeds {seeds[0]} to {seeds[-1]}."
+
+
+TABLES = {"cracks": cracks, "trash": trash, "camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
 
 
 def fill(text: str) -> str:

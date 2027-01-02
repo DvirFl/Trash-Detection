@@ -14,6 +14,7 @@ python -m garbage_sim trials -n 100 -o results/trials.csv
 python -m garbage_sim real-arm -n 100                 # one arm with play, bending, sag and calibration errors
 python -m garbage_sim needles arm -n 50 -o new.jsonl   # needles against tweezers, field arm. Or: needles off
 python -m rover_control.bench info --port fake        # one real servo, or a fake one
+python -m garbage_sim.cracks -n 60 -o new.jsonl        # the real arm's code on cracks
 python -m garbage_sim sweep crack                     # or: sweep aim --scene crack
 python -m garbage_sim frames out_dir -n 20            # labelled mast-camera images
 python -m garbage_sim video crack 3 out.mp4
@@ -41,6 +42,7 @@ Needs arms v1.1 or later, read from `../arms` or `$ROVER_ARMS_DIR`. `Effects(gli
 | `render.py`, `dataset.py`, `video.py` | cameras, labelled frames, MP4 |
 | `tip_camera.py`, `camera_loop.py` | tip camera with the drawn hands in view; whole picks with the vision thread's picker |
 | `rake_hand.py`, `trash.py` | the rake as drawn, and the cart with its can box; picks of cans, cups, bags and bottles |
+| `cracks.py` | butts in cracks, with three ways of knowing the depth |
 | `real_run.py` | runs `rover_control`'s pick sequence on the simulated arm |
 | `../rover_control/` | the real arm, see below. Tried only on fake servos and in this simulation so far |
 
@@ -82,6 +84,33 @@ python -m garbage_sim.camera_loop --hand tweezer needles --look 0.04 -n 40 --mis
 - **What still goes wrong:** with the needles, all 13 first misses were "nothing in the hand", and 7 of those butts were bent. The tweezer's 4 misses have mixed causes.
 - **The tin** has the size and place of the drawn one, 70 x 82 mm straight ahead of the turret. Before, these runs used a much wider one, with 95 and 86 first tries on the same butts.
 - Light, butts and ground are still simple models, so a real camera may do better or worse. Nothing has run on a real arm.
+
+## Cracks, if the camera sees the butt perfectly
+
+Butts lying in cracks 10 to 30 mm wide and 5 to 30 mm deep, tweezer, arm with play and sag (one elbow servo, no cords). No setting was tuned on these seeds. Rows in `results/cracks.jsonl`:
+
+<!-- table cracks -->
+| How the depth is known | Crack width | First try | Within 3 | Butts | Mean time |
+| --- | --- | --- | --- | --- | --- |
+| tip camera from two places | under 15 mm | 5 | 7 | 41 | 45.5 s |
+| tip camera from two places | 15 to 20 mm | 20 | 26 | 34 | 30.3 s |
+| tip camera from two places | over 20 mm | 63 | 74 | 75 | 21.1 s |
+| body camera | under 15 mm | 5 | 7 | 41 | 43.6 s |
+| body camera | 15 to 20 mm | 17 | 23 | 34 | 33.6 s |
+| body camera | over 20 mm | 58 | 69 | 75 | 22.5 s |
+| not at all | under 15 mm | 4 | 5 | 41 | 47.8 s |
+| not at all | 15 to 20 mm | 14 | 18 | 34 | 39.2 s |
+| not at all | over 20 mm | 53 | 64 | 75 | 25.3 s |
+
+Made with: model printed arm, arms 8276f3cedb, code 7120bb764c, seeds 8100 to 8249.
+<!-- end -->
+
+- **Cracks under about 13 mm are too narrow** for this tweezer: two blades of 1.4 mm and a butt of 8 mm leave almost no room for error. Thinner blades or another tool would be needed.
+- **How it works:** the blades open only as wide as the crack allows, the arm looks again 10 mm above the ground and goes down slowly. If a blade lands on the edge, it lifts, moves 1.5 to 4.5 mm sideways and feels again.
+- **Assumed:** the camera finds the butt and the crack's direction. Width is known to 1 mm. Depth from the tip camera is known to 1.5 mm, from the body camera to 5 mm and 3 mm too shallow. These are the vision thread's estimates, not measurements. The body camera's rows for cracks under 20 mm are too good, because it can't measure those at all.
+- The second picture for the depth is not in the times. It should add about 1 s.
+- In 5 of the 150 picks the hand reported a butt that never reached the tin, counted here as failures.
+- Edges are straight and the crack is clean. No sand, roots or dirt. Needles were not run with this version.
 
 ## General trash with the rake hand, if the camera sees the item perfectly
 
@@ -144,7 +173,7 @@ Field arm with the sizes, masses and tweezer of `arms-field/`, all servos ST3215
 - **Aim error that each tool survives** (perfect arm, one try, on a brick, across the butt): tweezer as drawn, 30 mm open, 38 of 40 at 8 mm, 37 at 10 mm, 28 at 12 mm. Needles with guide 17 of 20 at 4 mm, 10 of 20 at 6 mm. Needles without guide 20 of 20 at 2 mm, 6 of 20 at 4 mm.
 - **A V twice as wide is worse** at the same depth: 25 of 40 at 4 mm and 2 of 40 at 6 mm, against 35 and 19. Its flanks are flatter, so the butt doesn't slide to the middle.
 - **The needles with guide never touched brick** in these runs.
-- **Cracks 10 to 30 mm wide:** a perfect arm that knows the ground gets 44 of 50 within 3 tries with the tweezer, and 15 with the guide, which doesn't fit. The field arm believes that the ground is flat and doesn't reach into cracks yet.
+- **Cracks 10 to 30 mm wide:** a perfect arm that knows the ground gets 44 of 50 within 3 tries with the tweezer, and 15 with the guide, which doesn't fit. The printed arm's own code is tested in [Cracks](#cracks-if-the-camera-sees-the-butt-perfectly).
 
 **Assumed, not simulated:** the needles go into the filter without pushing the butt away. A butt is held if both needles are 3 mm or more inside the filter, up to a pull of 0.2 N. Butts are dry, and the camera can tell the filter from the tobacco end. Only a test with real needles can confirm this. Structure stiffness and the reading, calibration and ground-height errors are guesses.
 

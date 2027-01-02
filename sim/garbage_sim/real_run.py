@@ -19,7 +19,11 @@ from .real_arm import Effects, RealPicker, soften
 from .rover import design, ik
 
 
-CRACK = (.0035, .0007)                   # m, standard deviation of a crack's measured depth and width: guesses
+CRACK = {                                # m, error of a crack's measured depth (shift, standard deviation) and width. The vision thread's estimates, untested
+    "two looks": (0.0, .0015, .001),     # the tip camera looks from two places 20 mm apart
+    "body camera": (.003, .005, .001),   # blends the ground around it, so it sees cracks too shallow. Too good for cracks under 20 mm
+    "unknown": (None, None, .001),       # only the width is known
+}
 AHEAD = np.array([.12, 0, .02])          # m, from the drop point over the tin to the pose in front of it
 
 
@@ -142,10 +146,10 @@ class SimArm:
 
 def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise = Noise(), settings: Settings = FAST, on_step=None,
         series: bool = True, rendered: bool = False, mount: tip_camera.Mount = tip_camera.Mount(), on_eye=None,
-        eye: dict | None = None, **params) -> tuple[Report, SimArm]:
+        eye: dict | None = None, depth: str = "two looks", **params) -> tuple[Report, SimArm]:
     """series: start and end in front of the tin, as between two butts, instead of in the parked pose.
     rendered: look with rover_control.eye at rendered pictures, instead of with a made-up camera error. Needs rover_vision.
-    eye: settings for that camera code, such as search.
+    eye: settings for that camera code, such as search. depth: how a crack's depth was measured, a key of CRACK.
     fx.add_up and the fixes that control the way down are not used: that is rover_control's part."""
     def modify(spec):
         soften(spec, fx)
@@ -179,8 +183,9 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
     try:
         low, gap = 0.0, None
         if "crack_depth" in s.info:                           # what the cameras measure of the crack
-            low = float(np.clip(-s.info["crack_depth"] + p.rng.normal(0, CRACK[0]), -.045, 0))
-            gap = float((sim.gap or s.info["crack_width"]) + p.rng.normal(0, CRACK[1]))
+            shift, sd, wide = CRACK[depth]
+            low = -.015 if sd is None else float(np.clip(-s.info["crack_depth"] + p.rng.normal(shift, sd), -.045, -.003))
+            gap = float((sim.gap or s.info["crack_width"]) + p.rng.normal(0, wide))
             if rendered:
                 sim.eye.floor = low
         return pick(arm, *at, yaw + p.rng.normal(0, noise.yaw), settings, low, gap), sim

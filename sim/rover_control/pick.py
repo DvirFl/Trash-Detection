@@ -41,6 +41,7 @@ class Settings:
     aims: int = 5                        # looks at most
     close: float = .0015                 # m, good enough
     still: float = np.radians(.5)        # most movement in 0.1 s while the camera looks
+    skew: float = np.inf                 # rad: turn and look again if the heading is off by more. Only over cracks
     trust: float = .004                  # m: after a smaller correction, go down without another look
     speed: float = 1.2                   # rad/s, limit of every joint. BusServos must allow it
     hand_speed: float = .25              # m/s. Slow, for the first runs on real hardware. FAST lifts it
@@ -55,6 +56,7 @@ class Settings:
     near: float = .010                   # m, height of the last look over a crack
     creep: float = .008                  # m/s, from there into the crack. Faster, the joints lag and the tip swings out by 5 mm
     fine: float = .0006                  # m, good enough there
+    asides: tuple = (0., .002, -.002)  # m off the crack's middle in each try: a blade may have stood on the butt
     shifts: tuple = (.0015, -.0015, .003, -.003, .0045, -.0045)      # m across the crack, tried in turn when a blade stands on its edge
     hop: float = .005                    # m up before each shift. More than `touch`, for the slide must come free
     slide: float = .02                   # m/s sideways
@@ -94,10 +96,10 @@ def pick(arm: Arm, x: float, y: float, yaw: float, set: Settings = Settings(), l
     arm.follow.spent.clear()
     try:
         arm.hand.fit(gap)
-        for turn in (set.turns if gap is None else (0.,) * set.tries)[:set.tries]:
+        for turn, aside in [(t, 0.0) for t in set.turns[:set.tries]] if gap is None else [(0.0, a) for a in set.asides[:set.tries]]:
             out.tries += 1
             try:
-                _try(arm, x, y, yaw + turn, turn, set, low, gap is not None)
+                _try(arm, x, y, yaw + turn, turn, set, low, None if gap is None else aside)
                 out.picked = True
                 break
             except Lost as e:
@@ -131,17 +133,18 @@ def _pace(arm: Arm, set: Settings) -> dict:
     return dict(speed=set.speed, hurry=set.hurry, hand=lambda q: np.array(arm.kinematics.forward(q)[:3]), hand_speed=set.hand_speed)
 
 
-def _try(arm: Arm, x, y, yaw, turn, set: Settings, low: float, crack: bool) -> None:
+def _try(arm: Arm, x, y, yaw, turn, set: Settings, low: float, aside: float | None) -> None:
     f = arm.follow
     f.phase = "go there"
     arm.hand.ready()                                      # needles: in, and the foot sensor must read "up"
     f.go(_solve(arm, x, y, set.above, yaw), _solve(arm, x, y, set.aim_at, yaw), **_pace(arm, set))
     f.phase = "aim"
     x, y, yaw = _aim(arm, x, y, yaw, turn, set)
-    if crack:                                             # look again from close above, for less than a millimetre
+    if aside is not None:                                 # over a crack: look again from close above, for less than a millimetre
         _line(arm, x, y, yaw, set.aim_at, set.near, set.down, set)
-        set = replace(set, aim_at=set.near, trust=set.fine, close=set.fine, aims=8, pause=set.near, down=set.creep, feel=set.creep)
+        set = replace(set, aim_at=set.near, skew=np.radians(4), trust=set.fine, close=set.fine, aims=8, pause=set.near, down=set.creep, feel=set.creep)
         x, y, yaw = _aim(arm, x, y, yaw, turn, set)
+        x, y = x - aside * np.sin(yaw), y + aside * np.cos(yaw)
     f.phase = "feel for the ground"
     height = _down(arm, x, y, yaw, set, low) if arm.hand.feels else _lower(arm, x, y, yaw, set)
     f.phase = "grab"
@@ -181,10 +184,11 @@ def _aim(arm: Arm, x, y, yaw, turn, set: Settings):
         bx, by, byaw = bx - dx, by - dy, byaw - dyaw
         byaw = yaw + (byaw + turn - yaw + np.pi / 2) % np.pi - np.pi / 2      # the butt looks the same after half a turn
         step = np.hypot(bx - x, by - y)
-        if step > set.close:
+        skew = abs(byaw - yaw) > set.skew
+        if step > set.close or skew:
             x, y, yaw = bx, by, byaw
             f.go(_solve(arm, x, y, set.aim_at, yaw), **_pace(arm, set))
-        if step < set.trust:
+        if step < set.trust and not skew:
             break
     f.arrive()
     return x, y, yaw
@@ -209,13 +213,14 @@ def _down(arm: Arm, x, y, yaw, set: Settings, low: float | None = 0.0) -> float:
     edge = low + min(set.edge, max(-low / 2, .004))       # ground felt above this is not where the butt lies
     shifts = list(set.shifts) if crack else []
     at = x, y
+    tip = lambda: arm.kinematics.forward(f.seen)[2] + arm.foot.travel()  # noqa: E731   where the blades really are: the joints lag behind h
     while not (t := arm.foot.travel()) >= set.press:
         if np.isnan(t):
             raise Locked("the foot sensor gives no reading")
         if h <= low + set.deepest:
             raise Failed("no ground felt")
         touching = t >= set.touch
-        if touching and h > edge and crack:
+        if touching and crack and tip() > edge:
             if not shifts:
                 raise Failed("stands on the edge of the crack")
             d = shifts.pop(0)
@@ -231,7 +236,7 @@ def _down(arm: Arm, x, y, yaw, set: Settings, low: float | None = 0.0) -> float:
             continue
         h -= (set.feel if h < low + .005 or touching else set.down) * f.dt       # slowly where the ground is expected
         f.step(_solve(arm, *at, h, yaw), freeze=touching, gain=set.firm)
-    if crack and h > edge:
+    if crack and tip() > edge:
         raise Failed("stands on the edge of the crack")
     return h
 
