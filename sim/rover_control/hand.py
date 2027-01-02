@@ -89,11 +89,16 @@ class NeedleLock:
 
 
 class Tweezer:
-    """grab and let_go for the tweezer. wide: how far it opens for a butt, as a share."""
+    """grab and let_go for the tweezer. wide: how far it opens for a butt, as a share. span: m between the tips when fully open.
+    blade: m, thickness of one blade with its rubber. spare: m left between each blade and the wall of a crack."""
     feels = True
 
-    def __init__(self, jaw: Jaw, wide: float = 1.0):
-        self.jaw, self.wide = jaw, wide
+    def __init__(self, jaw: Jaw, wide: float = 1.0, span: float = .030, blade: float = .0014, spare: float = .001):
+        self.jaw, self.wide, self.full, self.span, self.blade, self.spare = jaw, wide, wide, span, blade, spare
+
+    def fit(self, gap: float | None) -> None:
+        """Open only so far that the blades go into a crack `gap` wide. None: as wide as usual."""
+        self.wide = self.full if gap is None else float(np.clip((gap - 2 * (self.blade + self.spare)) / self.span, .1, self.full))
 
     def ready(self) -> None:
         self.jaw.write(self.wide)
@@ -117,6 +122,9 @@ class Rake:
     def __init__(self, jaw: Jaw, below, height: float = 0.0, shut_time: float = 1.0):
         self.jaw, self.below, self.height, self.shut_time = jaw, below, height, shut_time
 
+    def fit(self, gap: float | None) -> None:
+        """Not meant for cracks."""
+
     def ready(self) -> None:
         self.jaw.write(1.0)
 
@@ -132,6 +140,9 @@ class Rake:
 
 class Needles:
     feels = True
+
+    def fit(self, gap: float | None) -> None:
+        """The needles can't be made narrower."""
 
     def __init__(self, lock: NeedleLock):
         self.lock = lock
