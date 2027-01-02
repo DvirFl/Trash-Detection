@@ -1,6 +1,7 @@
 """Runs rover_control's pick sequence on the simulated arm, with all its errors. The same code is to drive the real arm."""
 from __future__ import annotations
 
+from functools import cache
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -156,13 +157,14 @@ class SimArm:
 def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise = Noise(), settings: Settings = FAST, on_step=None,
         series: bool = True, rendered: bool = False, mount: tip_camera.Mount = tip_camera.Mount(), on_eye=None,
         eye: dict | None = None, depth: str = "two looks", who: int | None = None, ground: Ground | None = None, decoy: str | None = None,
-        height: float | None = None, visits: int = 1, **params) -> tuple[Report, SimArm]:
+        height: float | None = None, visits: int = 1, check: bool = False, **params) -> tuple[Report, SimArm]:
     """series: start and end in front of the tin, as between two butts, instead of in the parked pose.
     rendered: look with rover_control.eye at rendered pictures, instead of with a made-up camera error. Needs rover_vision.
     eye: settings for that camera code, such as search. depth: how a crack's depth was measured, a key of CRACK.
     who: number of the arm, for several butts with the same one. ground: what that arm remembers from earlier butts.
     decoy: the body camera mistakes a look-alike of this kind, or "nothing", for a butt and sends the arm there. Street only.
     height: m, how wrong this arm is about the ground here. visits: how often the body camera sends the arm, each time for up to three tries.
+    check: the tip camera also checks that the thing is a butt, with rover_vision.butt_check.
     fx.add_up and the fixes that control the way down are not used: that is rover_control's part."""
     def modify(spec):
         soften(spec, fx)
@@ -183,14 +185,15 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
     over = ik.solve(sim.arm, tips, tool=p.tool.gripper)
     front = ik.solve(sim.arm, tips + AHEAD, tool=p.tool.gripper)          # clear of the tin's front wall
     pose = lambda d: np.array([d[n] for n in p.names])  # noqa: E731
-    arm = Arm(Follower(sim, sim.wait), sim, hand, sim, sim.aim, sim.holds, [pose(front), pose(over)], None if series else p.q.copy(), ground)
+    arm = Arm(Follower(sim, sim.wait), sim, hand, sim, sim.aim, sim.holds, [pose(front), pose(over)], None if series else p.q.copy(), ground=ground)
     if rendered:
         camera = tip_camera.TipCamera(sim, mount)
         sim.eye = TipEye(mount.nominal(tool == "needles"), sim, camera.take, arm.follow, clock=lambda: p.d.time, height=settings.aim_at, ground=ground,
+                         check=_butt_check() if check else None,
                          **{"part": "filter" if tool == "needles" else "middle"} | (eye or {}))
         if on_eye:
             on_eye(sim.eye)
-        arm.aim, arm.by_joints = sim.eye.aim, True
+        arm.aim, arm.by_joints, arm.begin, arm.again = sim.eye.aim, True, sim.eye.begin, sim.eye.again
     if series:
         arm.follow.go(arm.drop[0])
     at, yaw = sim.spot()
@@ -209,7 +212,7 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
                 sim.eye.floor = low
         r = pick(arm, *at, yaw + p.rng.normal(0, noise.yaw), settings, low, gap)
         for _ in range(visits - 1):
-            if r.picked or r.stopped or decoy:
+            if r.picked or r.stopped or decoy or r.reasons[-1:] == ["not a butt"]:
                 break
             spent, (at, yaw) = dict(r.seconds), sim.spot()    # the body camera looks where the butt lies now
             more = pick(arm, *(at + p.calib + p.rng.normal(0, noise.xy, 2)), yaw + p.rng.normal(0, noise.yaw), settings, low, gap)
@@ -219,6 +222,12 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
     finally:
         if rendered:
             camera.close()
+
+
+@cache
+def _butt_check():
+    from rover_vision.butt_check import ButtCheck
+    return ButtCheck()
 
 
 def _case(a) -> dict:

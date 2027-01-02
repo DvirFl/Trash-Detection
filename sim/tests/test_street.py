@@ -37,3 +37,11 @@ def test_every_target_gets_one_stop_within_reach():
 def test_a_bottle_cap_is_no_bottle():
     from garbage_sim import nature
     assert max(nature.trash("bottle_cap", np.random.default_rng(0)).size) < .035
+
+
+@pytest.mark.skipif(not (tip_camera.HANDS / "field_arm_tweezer.xml").exists(), reason="needs the drawn hands")
+def test_the_butt_check_leaves_a_pebble():
+    pytest.importorskip("rover_vision.butt_check")
+    pytest.importorskip("onnxruntime")
+    r, sim = real_run.run(6003, "street", budget.CASES["no cords, one elbow"], "tweezer", budget.MAST, looking(FAST), rendered=True, decoy="white_pebble", check=True)
+    assert r.reasons == ["not a butt"] and not sim.wrong() and r.tries == 1

@@ -166,15 +166,19 @@ def field_test() -> str:
     rows, out = load("field_test"), []
     if len({r["code"] for r in rows}) > 1:
         raise ValueError("rows made with different code")
-    names = dict(perfect="sees every butt, no false alarms", street="as measured on rendered pavement", photos="as measured on real photos")
-    for c, what in names.items():
-        for run in sorted({r["run"] for r in rows}):
-            x = [r for r in rows if r["case"] == c and r["run"] == run]
-            butts = [r for r in x if r["kind"].startswith("butt")]
-            done = sum(r["binned"] for r in butts)
-            out.append([what, run, done, 50 - len(butts), len(butts) - done, len(x) - len(butts), sum(len(r["wrong"]) for r in x), x[0]["stops"],
-                        f"{sum(r['time'] for r in x) / 60 + x[0]['drive_s'] / 60:.0f}"])
-    return table(["Body camera", "Layout", "Butts in the tin, of 50", "Not seen", "Missed by the arm", "False alarms", "Wrong things in the tin", "Stops", "Minutes"], out)
+    names = {("photos", False): "real photos, one picture", ("photos", True): "real photos, one picture", ("rolling", True): "rendered, 7 pictures averaged",
+             ("more", True): "the same, half as many mistakes again", ("perfect", True): "sees every butt, no false alarms"}
+    for (c, check), what in names.items():
+        runs = [[r for r in rows if r["case"] == c and r["check"] == check and r["run"] == n] for n in sorted({r["run"] for r in rows})]
+        x = [r for rs in runs for r in rs]
+        butts = [r for r in x if r["kind"].startswith("butt")]
+        done = [sum(r["binned"] for r in rs) for rs in runs]
+        away = sum(not r["binned"] and r["reasons"][-1:] == ["not a butt"] for r in butts)
+        minutes = [sum(r["time"] for r in rs) / 60 + rs[0]["drive_s"] / 60 for rs in runs]
+        out.append([what, "yes" if check else "no", ", ".join(map(str, done)), 50 * len(runs) - len(butts), away, len(butts) - sum(done) - away,
+                    len(x) - len(butts), sum(len(r["wrong"]) for r in x), f"{min(minutes):.0f} to {max(minutes):.0f}"])
+    return table(["Body camera's detector", "Butt check", "Butts in the tin, of 50", "Not seen", "Turned away", "Missed by the arm", "False alarms",
+                  "Wrong things in the tin", "Minutes"], out)
 
 
 TABLES = {"street": street, "field_test": field_test, "ground_height": ground_height, "cracks": cracks, "trash": trash, "camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}

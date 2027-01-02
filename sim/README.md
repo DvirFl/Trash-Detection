@@ -134,30 +134,29 @@ Made with: model printed arm, arms 8276f3cedb, code 7120bb764c, seeds 8100 to 82
 <!-- end -->
 
 - The tweezer's lasting misses on tuning butts came mostly from a pebble or a raised stone right beside the butt, on which a blade lands. Opening the blades less on later tries didn't help.
-- `python -m garbage_sim.camera_loop --ground street --decoy` sends the arm to a look-alike on purpose. **The arm does not notice the mistake:** the tip camera's finder looks for an outline, not for a butt.
+- `python -m garbage_sim.camera_loop --ground street --decoy` sends the arm to a look-alike on purpose. Without `--check` the arm does not notice the mistake: the tip camera's finder looks for an outline, not for a butt.
 - Sizes and colours are general knowledge, to be replaced after the first clips. Labelled pictures: `street.make` and `dataset.write(names=("street",))`.
 
 ## The first field test
 
-`python -m garbage_sim.field_test`: one arm with the tweezer on a hand cart, 50 butts and 100 look-alikes on 3 x 8.3 m. Every pick is simulated with its tip camera, in slow mode, and a butt that is missed three times gets a second visit. What the body camera misses or mistakes is drawn from the vision thread's measured rates. Three layouts that nothing was tuned on, goal 45 of 50:
+`python -m garbage_sim.field_test`: one arm with the tweezer on a hand cart, 50 butts and 100 look-alikes on 3 x 8.3 m. Every pick is simulated with its tip camera, in slow mode, and a butt that is missed three times gets a second visit. What the body camera misses or mistakes is drawn from the vision thread's measured rates. Before the hand goes down, the tip camera can check that the thing is a butt (`rover_vision.butt_check`), and if unsure it looks again with the hand turned by 145 to 180 degrees. Three layouts that nothing was tuned on, goal 45 of 50. All counts except the third column are for the three together:
 
 <!-- table field_test -->
-| Body camera | Layout | Butts in the tin, of 50 | Not seen | Missed by the arm | False alarms | Wrong things in the tin | Stops | Minutes |
+| Body camera's detector | Butt check | Butts in the tin, of 50 | Not seen | Turned away | Missed by the arm | False alarms | Wrong things in the tin | Minutes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| sees every butt, no false alarms | 2 | 50 | 0 | 0 | 0 | 0 | 45 | 14 |
-| sees every butt, no false alarms | 3 | 50 | 0 | 0 | 0 | 0 | 44 | 14 |
-| sees every butt, no false alarms | 4 | 49 | 0 | 1 | 0 | 1 | 40 | 14 |
-| as measured on rendered pavement | 2 | 34 | 16 | 0 | 11 | 4 | 40 | 16 |
-| as measured on rendered pavement | 3 | 32 | 18 | 0 | 13 | 8 | 43 | 16 |
-| as measured on rendered pavement | 4 | 30 | 19 | 1 | 11 | 8 | 35 | 14 |
-| as measured on real photos | 2 | 22 | 28 | 0 | 28 | 23 | 44 | 16 |
-| as measured on real photos | 3 | 27 | 22 | 1 | 36 | 30 | 56 | 21 |
-| as measured on real photos | 4 | 29 | 21 | 0 | 37 | 31 | 57 | 21 |
+| real photos, one picture | no | 30, 31, 29 | 58 | 0 | 2 | 116 | 98 | 22 to 26 |
+| real photos, one picture | yes | 29, 30, 27 | 58 | 6 | 0 | 116 | 23 | 16 to 20 |
+| rendered, 7 pictures averaged | yes | 35, 37, 38 | 28 | 11 | 1 | 18 | 11 | 12 to 14 |
+| the same, half as many mistakes again | yes | 34, 40, 40 | 28 | 7 | 1 | 24 | 11 | 12 to 15 |
+| sees every butt, no false alarms | yes | 45, 47, 47 | 0 | 9 | 2 | 0 | 0 | 15 to 16 |
 <!-- end -->
 
-- **The arm is good enough, the body camera's detector is not yet.** It costs nearly all the lost butts, and its false alarms put more twigs and olive stones in the tin than anything else.
+- **The check stops most false alarms and costs some butts.** Twigs pass it most often.
+- **What the body camera doesn't see is now the largest loss.**
+- **The second look rarely saves a butt:** on tuning seeds 1 of 6, while it let 3 of 9 look-alikes through.
 - **Assumed:** walking at 0.5 m/s and 6 s to place the cart and take a picture, so the minutes are rough. Cart height and tilt change by 3 mm and 0.5 degrees from stop to stop, and the arm forgets the ground height each time. Four look-alikes per m2. The detector misses or mistakes the same thing at every stop.
-- The real-photo case has 54% of butts found and 44% of alarms right, with the kinds of mistakes from the rendered pictures.
+- The real-photo case has 54% of butts found and 44% of alarms right, in single pictures. How much averaging helps on real video is not known. The kinds of mistakes are those from rendered pictures.
+- The check was trained on real photos but sees rendered pictures here, so its figures may differ on a real pavement.
 - Not simulated: wind, people, a full tin, and the cart touching a butt.
 
 ## General trash with the rake hand, if the camera sees the item perfectly

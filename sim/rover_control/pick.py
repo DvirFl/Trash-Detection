@@ -33,6 +33,8 @@ class Arm:
     home: np.ndarray | None = None                        # None: stay at drop[0], ready for the next butt
     ground: Ground | None = None                          # remembers felt heights from pick to pick. Use one, and share it with TipEye
     by_joints: bool = False                               # True: aim already goes by the joint readings, as TipEye does
+    begin: Callable[[], None] | None = None               # called before each try: what aim knew about the butt no longer counts
+    again: Callable[[float, float, float], None] | None = None      # second look after Unsure, from x, y and roll angle. Raises NotAButt
 
 
 @dataclass(frozen=True)
@@ -68,6 +70,7 @@ class Settings:
     grab_time: float = .5                # s
     open_time: float = .3                # s
     tries: int = 3
+    roll: float = np.radians(145)        # the roll joint turns this far either way: for looking from the other side
     turns: tuple = (0., np.pi / 9, -np.pi / 9)           # heading added in each try
 
 
@@ -85,6 +88,14 @@ class Report:
 
 class Failed(Exception):
     """This try failed. Another may work."""
+
+
+class NotAButt(Exception):
+    """The tip camera says so. Leave it."""
+
+
+class Unsure(Exception):
+    """`Arm.aim` can't tell whether it is a butt and wants to see it from the other side, with `Arm.again`."""
 
 
 class Lost(Exception):
@@ -108,6 +119,10 @@ def pick(arm: Arm, x: float, y: float, yaw: float, set: Settings = Settings(), l
                 break
             except Lost as e:
                 out.reasons.append(str(e))
+                break
+            except NotAButt as e:
+                out.reasons.append(str(e))
+                _retreat(arm, set)
                 break
             except Failed as e:
                 out.reasons.append(str(e))
@@ -143,6 +158,8 @@ def _try(arm: Arm, x, y, yaw, turn, set: Settings, low: float, aside: float | No
     arm.hand.ready()                                      # needles: in, and the foot sensor must read "up"
     f.go(_solve(arm, x, y, set.above, yaw), _solve(arm, x, y, set.aim_at, yaw), **_pace(arm, set))
     f.phase = "aim"
+    if arm.begin:
+        arm.begin()
     x, y, yaw = _aim(arm, x, y, yaw, turn, set)
     if aside is not None:                                 # over a crack: look again from close above, for less than a millimetre
         _line(arm, x, y, yaw, set.aim_at, set.near, set.down, set)
@@ -183,7 +200,7 @@ def _aim(arm: Arm, x, y, yaw, turn, set: Settings):
     f = arm.follow
     for _ in range(set.aims):
         f.arrive(within=np.radians(4), still=set.still)
-        better = arm.aim(x, y, yaw)
+        better = _look(arm, x, y, yaw, set)
         if better is None:
             raise Failed("butt not seen from above")
         bx, by, byaw = better
@@ -199,6 +216,22 @@ def _aim(arm: Arm, x, y, yaw, turn, set: Settings):
             break
     f.arrive()
     return x, y, yaw
+
+
+def _look(arm: Arm, x, y, yaw, set: Settings):
+    """One look, and if need be a second one from the other side, as far as the roll joint turns, to be sure that it is a butt."""
+    try:
+        return arm.aim(x, y, yaw)
+    except Unsure:
+        f, here = arm.follow, _solve(arm, x, y, set.aim_at, yaw)
+        other = here.copy()
+        other[-1] -= np.copysign(min(np.pi, set.roll + abs(here[-1])), here[-1])
+        f.go(other, **_pace(arm, set))
+        f.arrive(within=np.radians(4), still=set.still)
+        arm.again(x, y, other[-1])
+        f.go(here, **_pace(arm, set))
+        f.arrive(within=np.radians(4), still=set.still)
+        return arm.aim(x, y, yaw)
 
 
 def _ahead(arm: Arm, x, y, yaw, height) -> np.ndarray:
