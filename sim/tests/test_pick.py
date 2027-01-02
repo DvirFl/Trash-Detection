@@ -8,7 +8,7 @@ from rover_control.bus import Bus
 from rover_control.fake import FakePort
 from rover_control.follow import Follower
 from rover_control.hand import BusJaw, HallFoot, Locked, NeedleLock, Needles, Tweezer
-from rover_control.pick import Arm, pick
+from rover_control.pick import FAST, Arm, Settings, pick
 from rover_control.pico.lock import Lock, travel
 from rover_control.servos import BusServos, Limits, Motor
 
@@ -39,6 +39,9 @@ class World:
 
     def solve(self, x, y, height, yaw):
         return np.array([x, height * 5, y, 0, yaw])
+
+    def forward(self, q):
+        return q[0], q[2], q[1] / 5, q[4]
 
     def travel(self):
         return float(np.clip(self.ground - self.servos.read()[1] / 5, 0, .014))
@@ -150,6 +153,18 @@ def test_path_ends_at_its_last_pose():
         assert np.allclose(w.arm.follow.q, last)
 
 
+def test_hand_is_slow_unless_told_otherwise():
+    """0.25 m/s for the first runs on real hardware. FAST is for later."""
+    top = {}
+    for name, set in (("slow", Settings()), ("fast", FAST)):
+        w, way = World("tweezer"), []
+        step = w.arm.follow.step
+        w.arm.follow.step = lambda q, *a, **k: (way.append(w.forward(np.asarray(q))[:3]), step(q, *a, **k))
+        assert pick(w.arm, .3, .05, 0, set).picked
+        top[name] = np.linalg.norm(np.diff(way, axis=0), axis=1).max() / w.arm.follow.dt
+    assert top["slow"] < .27 < top["fast"]
+
+
 def test_default_speeds_stay_within_the_servo_limit():
     """Else BusServos cuts the targets short, and the arm is not where the sequence thinks it is."""
     w, rates = World("tweezer"), []
@@ -160,7 +175,7 @@ def test_default_speeds_stay_within_the_servo_limit():
         write(q)
         rates.append(np.abs(w.servos.target - q).max())
     w.servos.write = spy
-    assert pick(w.arm, .3, .05, 0).picked
+    assert pick(w.arm, .3, .05, 0, FAST).picked
     assert max(rates[1:]) < 1e-9                                        # no time has passed before the first
 
 

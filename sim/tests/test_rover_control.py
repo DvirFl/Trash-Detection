@@ -105,3 +105,14 @@ def test_tune_finds_hunting_and_restores_the_dead_band(monkeypatch):
     assert [r["hunts"] for r in rows] == [False] * 7 + [True]          # 9 down to 3, then 2
     assert rows[6]["step_deg"] < rows[0]["step_deg"]
     assert port.get(1, "dead_cw") == port.get(1, "dead_ccw") == 9
+
+
+def test_lag_is_measured_apart_from_the_dead_band(monkeypatch):
+    c = Clock()
+    monkeypatch.setattr(bench.time, "sleep", lambda s: setattr(c, "t", c.t + s))
+    for true in (.05, .1):
+        port = FakePort([1], c)
+        port.lag = true
+        s = BusServos(Bus(port), [Motor(1, 0)], Limits(np.array([-2.]), np.array([2.]), speed=2.5), c)
+        late, _ = bench.lag(s)
+        assert abs(late - true) < .025

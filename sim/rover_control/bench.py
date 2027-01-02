@@ -4,6 +4,7 @@
     python -m rover_control.bench hold  --minutes 30 -o heat.csv     # holds still and logs: push the stick, or hang the weight
     python -m rover_control.bench steps                              # 0.1 degree steps until the servo moves
     python -m rover_control.bench tune                               # with the weight on: smallest dead band without hunting
+    python -m rover_control.bench lag                                # how late it follows: swings 40 degrees, keep clear
     python -m rover_control.bench dead-band 2                        # new dead band, in steps of 0.088 degrees
 
 Play behind the gears doesn't show in the servo's own sensor: measure it at the end of the stick.
@@ -20,8 +21,8 @@ from .bus import Bus, open_port
 from .servos import TICK, BusServos, Limits, Motor, Tripped
 
 
-def one(bus: Bus, servo: int, reach: float = np.radians(120)) -> BusServos:
-    return BusServos(bus, [Motor(servo, 0)], Limits(np.array([-reach]), np.array([reach]), speed=.6))
+def one(bus: Bus, servo: int, reach: float = np.radians(120), speed: float = .6) -> BusServos:
+    return BusServos(bus, [Motor(servo, 0)], Limits(np.array([-reach]), np.array([reach]), speed=speed))
 
 
 def hold(s: BusServos, seconds: float, out: str | None, every: float = .2) -> None:
@@ -61,6 +62,27 @@ def steps(s: BusServos, size: float = .1, most: int = 30, settle: float = .3) ->
         if abs((s.read() - first)[0]) > 1.5 * TICK:
             return k * size
     return None
+
+
+def lag(s: BusServos, speeds=(.3, .6, .9, 1.2), swing: float = np.radians(40), every: float = .02) -> tuple[float, float]:
+    """Swings to and fro at each speed. Returns s of lag for `Follower`, and the degrees it trails at any speed (dead band, friction).
+
+    Uses the same order as Follower: write where the servo should be at the end of the step, wait, read."""
+    s.start()
+    first, off = s.read().copy(), []
+    for v in speeds:
+        n = int(swing / v / every)
+        for way in (1, -1):
+            for k in range(1, n + 1):
+                goal = first + v * every * (k if way > 0 else n - k)
+                s.write(goal)
+                time.sleep(every)
+                if k > n / 2:                            # by then it moves evenly
+                    off.append((v, way * float((goal - s.read())[0])))
+                else:
+                    s.read()                             # watches the limits
+    slope, rest = np.polyfit(*np.array(off).T, 1)
+    return float(slope), float(np.degrees(rest))
 
 
 def hunting(s: BusServos, seconds: float = 4.0, every: float = .02) -> tuple[float, int]:
@@ -110,7 +132,7 @@ def dead_band(bus: Bus, servo: int, value: int) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(prog="rover_control.bench", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("info", "hold", "steps", "tune", "dead-band"):
+    for name in ("info", "hold", "steps", "tune", "lag", "dead-band"):
         q = sub.add_parser(name)
         q.add_argument("--port", default="/dev/ttyUSB0")
         q.add_argument("--id", type=int, default=1)
@@ -131,6 +153,9 @@ def main() -> None:
     elif a.cmd == "tune":
         good = [r["dead_band"] for r in tune(bus, a.id) if not r["hunts"]]
         print("smallest dead band that held still:", min(good) if good else "none", "- the old one is back in place")
+    elif a.cmd == "lag":
+        late, rest = lag(one(bus, a.id, speed=2.5))
+        print(f"follows {late:.3f} s late, and {rest:.2f} degrees behind at any speed. Put the first number into Follower(lag=...)")
     else:
         dead_band(bus, a.id, a.value)
         print("dead band is now", bus.read(a.id, "dead_cw"), "and", bus.read(a.id, "dead_ccw"))

@@ -41,9 +41,9 @@ class Follower:
         self.wait(self.dt)
         self.spent[self.phase] = self.spent.get(self.phase, 0.0) + self.dt
 
-    def go(self, *via, speed: float = 1.2, hurry: float = 6.0, blend: float = .4) -> None:
+    def go(self, *via, speed: float = 1.2, hurry: float = 6.0, blend: float = .4, hand: Callable | None = None, hand_speed: float = np.inf) -> None:
         """Through the poses in `via` to the last one, without stopping between. speed [rad/s] and hurry [rad/s2]: limits of every
-        joint. blend: how much of each leg overlaps the next, which rounds the corners."""
+        joint. blend: how much of each leg overlaps the next, which rounds the corners. hand: joints -> where the hand is [m], which then moves no faster than hand_speed."""
         poses = [self.q.copy(), *(np.asarray(q, float) for q in via)]
         legs, begin, t = [], 0.0, 0.0
         for a, b in zip(poses, poses[1:]):
@@ -58,7 +58,11 @@ class Follower:
         total = max(s + n for s, n, _ in legs)                       # a short last leg may end before the one ahead of it
         glide = lambda t: sum(d * (u := np.clip((t - s) / n, 0, 1)) * u * (3 - 2 * u) for s, n, d in legs)  # noqa: E731
         fine = np.array([glide(t) for t in np.linspace(0, total, 100)])
-        total_slow = total * max(1.0, np.abs(np.diff(fine, axis=0)).max() / (total / 99) / speed)          # overlapping legs add up
+        stretch = np.abs(np.diff(fine, axis=0)).max() / (total / 99) / speed                # overlapping legs add up
+        if hand and hand_speed < np.inf:
+            way = np.array([hand(poses[0] + d) for d in fine])
+            stretch = max(stretch, np.linalg.norm(np.diff(way, axis=0), axis=1).max() / (total / 99) / hand_speed)
+        total_slow = total * max(1.0, stretch)
         n = max(int(np.ceil(total_slow / self.dt)), 1)
         for t in np.linspace(0, total, n + 1)[1:]:
             self.step(poses[0] + glide(t))
