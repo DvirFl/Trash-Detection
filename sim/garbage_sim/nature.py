@@ -62,7 +62,7 @@ def trash(kind: str, rng) -> Thing:
         b = litter.make(kind, rng)
         return Thing(kind, "cigarette_butt", True, (b.length, b.width, b.height), b.mass, butt=b)
     base, _, state = kind.partition("_")
-    if base in ("can", "bottle", "cup"):
+    if base in ("can", "bottle", "cup") and state in ("", "crushed"):
         crush = rng.uniform(.5, 1) if state == "crushed" else 0.0
         m, img, opt, size, mass = dict(can=_can, bottle=_bottle, cup=_cup)[base](rng, crush)
         return Thing(kind, base, True, size, mass, [(m, img, opt)], round=not crush)
