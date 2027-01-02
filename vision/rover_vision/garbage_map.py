@@ -176,8 +176,8 @@ class GarbageMap:
         elif outcome == Outcome.NOT_TRASH or t.attempts >= self.max_attempts:
             t.state = ReportState.NOT_FOUND
 
-    def likely(self, least=0.1, min_looks=2) -> list[Track]:
-        """Items whose average over all pictures is at least `least`. Use it with `patient`, and pictures about 10 cm apart."""
+    def likely(self, least=0.12, min_looks=2) -> list[Track]:
+        """Items whose average over all pictures is at least `least`. Higher: fewer false alarms, fewer finds. Use it with `patient`, and pictures about 10 cm apart."""
         return [t for t in self.tracks.values() if t.open and len(t.said) >= min_looks and t.average >= least]
 
     def confirmed(self, min_looks=2, min_p=0.7) -> list[Track]:
