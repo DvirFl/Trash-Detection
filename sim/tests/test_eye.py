@@ -2,18 +2,21 @@
 import numpy as np
 import pytest
 
-from garbage_sim import real_run
+from garbage_sim import real_run, tip_camera
 from garbage_sim.control import Noise
 from garbage_sim.real_arm import field_arm
 from rover_control.follow import Follower
+from rover_control.pick import FAST
 
 pytest.importorskip("rover_vision.pick")
 
 
+@pytest.mark.skipif(not (tip_camera.HANDS / "field_arm_tweezer.xml").exists(), reason="needs the drawn hands")
 def test_picks_butts_it_sees_in_rendered_pictures():
+    from rover_control.eye import looking
     done = []
     for k in range(1000, 1004):
-        r, sim = real_run.run(k, "pavers", field_arm(), "tweezer", Noise(xy=.0018, yaw=np.radians(7.5)), rendered=True)
+        r, sim = real_run.run(k, "pavers", field_arm(), "tweezer", Noise(xy=.0018, yaw=np.radians(7.5)), looking(FAST), rendered=True)
         done.append(r.picked and sim.p.in_bin())
     assert sum(done) >= 3
 

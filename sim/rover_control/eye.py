@@ -5,11 +5,20 @@ Needs the package `rover_vision` with `pick.py`. Nothing here moves the arm: the
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from typing import Callable
 
 import numpy as np
 
 from .follow import Follower
+from .pick import Settings
+
+LOOK, SEARCH = .060, .020      # m: look height and how far off the butt may be; best of 25 to 80 mm and 15 to 25 mm in rendered pictures
+
+
+def looking(settings: Settings, height: float = LOOK) -> Settings:
+    """The pick settings for a real tip camera: look from `height` and come in 20 mm above it."""
+    return replace(settings, aim_at=height, above=max(settings.above, height + .02))
 
 
 class TipEye:
@@ -20,11 +29,13 @@ class TipEye:
     """
 
     def __init__(self, camera, kinematics, take: Callable[[], tuple[np.ndarray, float]], follow: Follower, looks: int = 3,
-                 clock: Callable[[], float] = time.monotonic, patience: float = 2.0, height: float = .025, **settings):
-        """patience: s without a usable picture before it gives up. settings: for rover_vision.pick.Settings."""
-        from rover_vision.pick import Picker, Settings, State
+                 clock: Callable[[], float] = time.monotonic, patience: float = 2.0, height: float = LOOK, search: float = SEARCH, **settings):
+        """patience: s without a usable picture before it gives up. height: the same as the pick's Settings.aim_at.
+        settings: for rover_vision.pick.Settings."""
+        from rover_vision.pick import Picker, State
+        from rover_vision.pick import Settings as Looks
         self.take, self.follow, self.clock, self.patience, self.arm = take, follow, clock, patience, kinematics
-        self.gave_up, self.set = State.GAVE_UP, Settings(looks=looks, height=height, controller=True, **settings)
+        self.gave_up, self.set = State.GAVE_UP, Looks(looks=looks, height=height, search=search, controller=True, **settings)
         self.picker = lambda start: Picker(camera, kinematics, start, self.set)
         self.why = ""                                     # why the last look found nothing
 
