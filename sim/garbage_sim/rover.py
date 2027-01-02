@@ -24,9 +24,16 @@ SPRING = 2.0      # N m, peak of the shoulder spring, so that the joints carry w
 if os.environ.get("ROVER_ARM") == "field":       # the printed arm's link lengths and servos, until the package has it as a model
     _s, _one = design.SIZES["long"], servos.STS3215
     _kg, _spring = ((.25, .355, .13, .08), 4.0) if os.environ.get("ROVER_ARM_MASS") == "v1.1" else ((.311, .401, .239, .023), SPRING)
-    design.SIZES["long"] = (_s[0], .27, .25, _s[3], (_one, _one.paired(), _one.paired(), _one), _kg, _spring, *_s[7:])
+    design.SIZES["long"] = (_s[0], .27, .25, _s[3], (_one, _one.paired(), _one.paired(), _one), _kg, _spring, *(0. for _ in _s[7:]))
+    # from arms v1.3 on: no tilt of the spring's post, and no elbow spring, which the printed arm doesn't have
     design.ARMS = tuple(design.arm(a.name, "long", a.mount[:2], a.swaps) for a in design.ARMS)
     design.BY_NAME = {a.name: a for a in design.ARMS}
+    # its butt tin, from arms-field/cad/field.py: straight ahead of the left arm's turret
+    _x, _y = design.BY_NAME["fl"].mount[:2]
+    _tin = ("front_tin", (_x + .112, _y, design.DECK_Z - .092), (.070, .082, .120), .20)
+    design.BINS = tuple(_tin if b[0] == "front_tin" else b for b in design.BINS)
+    _drop = design.drop
+    design.drop = lambda a, name: (_x + .112, _y, design.DECK_Z - .002) if name == "front_tin" else _drop(a, name)      # 30 mm above its rim
 
 from rover_arms import analysis, grippers, ik, mjcf  # noqa: E402
 
