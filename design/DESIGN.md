@@ -160,7 +160,7 @@ Vision's timing model (real sight distance, 2% memory drift, gripper changes inc
   - real-photo rates, one picture (main case): 29, 30 and 27, and 23 wrong things instead of 98. Without the check 30, 31 and 29
   - averaging 7 pictures while rolling up, rendered pictures: 35, 37 and 38, with 11 wrong things
   - body camera sees every butt: 45, 47 and 47, because the check turns away 6% of butts
-- The check alone, on real photos: turns away 2.1% of butts, lets through 2.6% of ordinary ground, but 26% of the things that already fooled the body camera (only 13 photos). Goal there was 10%, so it is missed.
+- The check alone, on unseen real photos: turns away 1.6% of butts, lets through 4.8% of ordinary ground, but 34% of the things that already fooled the body camera (only 13 photos). The goal there was 10%, so it is missed. One look decides, because a second one took 7 s and hardly helped. The field test figures above used a slightly stricter limit and the second look.
 - **So the body camera's detector is the weakest link, not the arm.** The goal of 45 needs the GPU training and local clips.
 - **If the camera sees the butt perfectly**, same 100 butts on paving stones, first try / within three / seconds per pick, without driving and picture processing:
   - full arm: tweezer 97 / 99 / 9.9, needles 90 / 96 / 10.7
