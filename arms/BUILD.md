@@ -51,7 +51,8 @@ Together about 638 g, without supports.
 
 | Part | Count | Size as printed, mm | Plastic, g each | Supports |
 |---|---|---|---|---|
-| hand_base | 1 | 82 x 82 x 28 | 11.2 | camera frame |
+| hand_base | 1 | 77 x 82 x 28 | 11.3 | camera frame |
+| camera_frame | 1 | 38 x 38 x 7 | 2.2 | no |
 | hand_carriage | 1 | 38 x 82 x 29 | 18.7 | yes |
 | pinion | 1 | 22 x 22 x 8 | 1.3 | no |
 | magnet_ring | 1 | 18 x 11 x 4 | 0.4 | no |
@@ -61,13 +62,13 @@ Together about 638 g, without supports.
 | needle_holder_l | 1 | 19 x 16 x 6 | 0.4 | no |
 | needle_holder_r | 1 | 19 x 16 x 6 | 0.4 | no |
 
-Together about 69 g, without supports.
+Together about 71 g, without supports.
 
 **Rake hand**
 
 | Part | Count | Size as printed, mm | Plastic, g each | Supports |
 |---|---|---|---|---|
-| rake_frame | 1 | 92 x 51 x 55 | 28.7 | yes |
+| rake_frame | 1 | 87 x 51 x 55 | 29.0 | yes |
 | rake_left | 1 | 126 x 45 x 60 | 25.1 | yes |
 | rake_right | 1 | 126 x 45 x 60 | 25.6 | yes |
 | rake_puck | 1 | 18 x 18 x 8 | 1.3 | no |
@@ -109,6 +110,8 @@ Together about 10 g, without supports.
 5. Cheeks, cross blocks and tubes. Then the elbow, wrist and roll.
    - **Elbow blank:** the standard arm has one elbow servo, with ID 4. In the other pocket goes the printed `elbow_blank`, with the same screws. Press a 688-2RS bearing (8 x 16 x 5 mm) into it and put `elbow_blank_rotor` through, held from behind by an M3 x 12 screw and washer. The cheek screws to the rotor as to a servo horn. For the rake, fit servo 5 there instead.
 6. Needle hand: servo and pinion first. Then the nose on its two guide rods, holders and crosshead, and the cover last. Slide it by hand: the tips must stay inside the V. Check that the needles do not touch each other.
+   - **Tip camera:** screw the board to the back of `camera_frame`, and the frame between the two arms of the base with four M3 x 8 screws. Set the screws in the curved slots to the middle, which points the camera 45 mm beyond the tips, and tighten. Calibrate the camera again after every change, because the lens moves by about 1 mm.
+   - **Paint:** matt dark grey on everything below the base plate that the camera sees: carriage, nose, cover, V guide, jaws and blades. Not the needles, the rubber tips, or sliding faces. Hide the needles behind the foot while you paint.
    - **Foot sensor:** glue the 49E into the pocket in the carriage, wires up, and the magnet into `magnet_ring`. Glue the ring onto the head of the left slide screw. Write down the reading at 0, 2, 7 and 14 mm of travel. If 0 and 2 mm look alike, turn the magnet over or use a stronger one.
    - **Needle servo cable:** run it on its own to the Pico board, not in the chain with the other servos. Ground is shared. The servo bus is one wire for both directions, so the board needs a small joining circuit. That circuit is not drawn yet.
    - **Tweezer instead of needles:** take off the cover, crosshead, holders and nose. Slide the two jaws onto the same guide rods, at equal distance from the middle. Blades: 4 x 0.9 mm spring steel, outline in `blade` in `cad/tweezer.py`. Round the corners, and dip the last 8 mm in liquid rubber, 0.5 mm thick on the inside.

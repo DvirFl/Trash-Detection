@@ -15,6 +15,9 @@ COLOR = {"servo": ".12 .12 .13 1", "tube": ".75 .77 .8 1", "blade_l": ".8 .8 .85
          "slide_s": ".8 .8 .85 1", "butt": ".35 .5 .7 1"}
 
 
+DARK = ("needle_nose", "needle_cover", "jaw_", "magnet_ring", "blade_cover", "tweezer_carriage", "camera_frame", "needle_cross", "needle_hold")
+
+
 def main(out="cad_arm.png", hand="needle"):
     r = np.radians
     q = F.solve(300, 40, 40 - F.DECK, hand=hand)
@@ -27,7 +30,7 @@ def main(out="cad_arm.png", hand="needle"):
                 export_stl(p, f"{d}/{n}.stl", tolerance=0.05, angular_tolerance=0.3)
                 mesh += f'<mesh name="{n}" file="{d}/{n}.stl" scale=".001 .001 .001" inertia="shell"/>'
                 c = next((v for k, v in COLOR.items() if n.startswith(k) and "plate" not in n), ".93 .45 .13 1")
-                if n in ("cart_wheels", "cart_mast"):
+                if n in ("cart_wheels", "cart_mast") or n.startswith(DARK):
                     c = ".3 .3 .3 1"
                 geom += (f'<body pos="{" ".join(map(str, tf[link][:3, 3] / 1000))}" quat="{" ".join(map(str, quat))}">'
                          f'<geom type="mesh" mesh="{n}" rgba="{c}"/></body>')

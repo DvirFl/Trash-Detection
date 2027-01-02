@@ -51,14 +51,14 @@ def links(where="cart", hand="needle") -> dict:
     }
     if hand == "tweezer":
         return out | {
-            "roll": {"tweezer_base": Z.base(), "slide_screws": Z.slide_screws(), "magnet_ring": Z.magnet_ring(), "magnet": Z.magnet(), "camera": H.camera((Z.BLADE[2], 0, 0))},
+            "roll": {"tweezer_base": Z.base(), "slide_screws": Z.slide_screws(), "magnet_ring": Z.magnet_ring(), "magnet": Z.magnet(), "camera_frame": H.camera_frame((Z.BLADE[2], 0, 0)), "camera": H.camera((Z.BLADE[2], 0, 0))},
             "slide": {"tweezer_carriage": Z.carriage(), "guide_rods": Z.guide_rods(), "foot_sensor": Z.sensor(), "servo_tweezer": Z.SERVO * servo()},
             "jaw_a": {"jaw_left": Z.jaw(), "blade_cover_l": Z.cover(), "blade_l": Z.blade(), "blade_pad_l": Z.pad()},
             "jaw_b": {"jaw_right": Z.jaw_right(), "blade_cover_r": Z.cover(False), "blade_r": Z.blade(False), "blade_pad_r": Z.pad(False)},
             "pinion": {"pinion": Z.pinion()}}
     if hand == "needle":
         return out | {
-            "roll": {"tweezer_base": Z.base(), "slide_screws": Z.slide_screws(), "magnet_ring": Z.magnet_ring(), "magnet": Z.magnet(), "camera": H.camera((Z.BLADE[2], 0, 0))},
+            "roll": {"tweezer_base": Z.base(), "slide_screws": Z.slide_screws(), "magnet_ring": Z.magnet_ring(), "magnet": Z.magnet(), "camera_frame": H.camera_frame((Z.BLADE[2], 0, 0)), "camera": H.camera((Z.BLADE[2], 0, 0))},
             "slide": {"tweezer_carriage": Z.carriage(), "guide_rods": Z.guide_rods(), "foot_sensor": Z.sensor(), "servo_needle": Z.SERVO * servo(),
                       "needle_nose": N.nose(), "needle_cover": N.cover()},
             "cross": {"needle_crosshead": N.crosshead()},
@@ -66,7 +66,7 @@ def links(where="cart", hand="needle") -> dict:
             "jaw_b": {"needle_holder_r": N.holder(-1), "needle_r": N.needle(-1), "needle_pin_r": N.pin(-1)},
             "pinion": {"pinion": Z.pinion()}}
     return out | {
-        "roll": {"rake_frame": R.frame(), "servo_rake": R.SERVO * servo(), "rake_pivots": R.pivots(), "camera": H.camera(R.TIP)},
+        "roll": {"rake_frame": R.frame(), "servo_rake": R.SERVO * servo(), "rake_pivots": R.pivots(), "camera_frame": H.camera_frame(R.TIP, 0.0), "camera": H.camera(R.TIP, 0.0)},
         "jaw_a": {"rake_left": R.jaw_left(), "rake_puck": R.puck(), "wires_l": R.wires(True)},
         "jaw_b": {"rake_right": R.jaw_right(), "wires_r": R.wires(False)}}
 

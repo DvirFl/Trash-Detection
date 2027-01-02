@@ -10,7 +10,7 @@ CASES = (("empty can or butt", 0.020, L.SPRING, L.RATED), ("same, no springs", 0
          ("0.25 kg", 0.250, L.SPRING, L.RATED), ("full 0.5 L bottle, STS3250, strong springs", 0.520, L.STRONG_SPRING, L.RATED_STRONG))
 
 
-HANDS, ROLLS = ("needle", "rake", "tweezer"), (0.0, np.pi / 4, np.pi / 2)
+HANDS, ROLLS = ("needle", "rake", "tweezer"), (-np.pi / 2, -np.pi / 4, 0.0, np.pi / 4, np.pi / 2)    # half a turn: every heading of a butt
 
 
 def _sweep(job) -> tuple:

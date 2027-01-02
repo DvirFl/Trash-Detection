@@ -73,7 +73,7 @@ def build(hand="needle") -> str:
         for name, p in ps.items():
             for k, piece in enumerate(_split(name, p)):
                 mesh.append(f'<mesh name="{name}_{k}" vertex="{_num(_hull(piece).ravel())}"/>')
-                rows.append(f'<geom name="{name}_{k}" mesh="{name}_{k}" class="{"needle" if name in ("needle_l", "needle_r") else "arm"}"/>')
+                rows.append(f'<geom name="{name}_{k}" mesh="{name}_{k}" class="{"needle" if name in ("needle_l", "needle_r") else "front" if link in ("slide", "cross", "jaw_a", "jaw_b") else "arm"}"/>')
         bodies[link] = rows
 
     def joint(n):
@@ -84,7 +84,10 @@ def build(hand="needle") -> str:
         bodies["turret"].append(f'<site name="fl_spring_{s}_a" pos="0 {y / 1000} {top}"/>')
         bodies["upper"].append(f'<site name="fl_spring_{s}_b" pos="{J.SPRING_PIN / 1000} {y / 1000} 0"/>')
     bodies["slide"].append(f'<site name="fl_tip" pos="{N.CROSS / 1000 if hand == "needle" else 0.098} 0 0"/>')
-    bodies["roll"].append(f'<site name="fl_camera" pos="{_num(H.LENS, 1e-3)}"/>')
+    back = np.array(H.LENS) - (Z.BLADE[2] + H.BEYOND, 0, 0)
+    up = np.cross(back / np.linalg.norm(back), (0, 1, 0))
+    bodies["roll"].append(f'<site name="fl_camera" pos="{_num(H.LENS, 1e-3)}"/><camera name="fl_tip" pos="{_num(H.LENS, 1e-3)}" '
+                          f'xyaxes="0 1 0 {_num(up)}" fovy="{2 * np.degrees(np.arctan(270 / 739)):.3f}"/>')
     x = '<joint name="{}" type="slide" axis="{}" range="{}" damping="{}" armature="0.02"/>'
     d = (-N.CO, N.S)
     hands = {"needle": {"cross": ("needle_cross", "-1 0 0", N.STROKE), "jaw_a": ("needle_a", f"{d[0]:.6f} {d[1]:.6f} 0", N.STROKE / N.CO),
@@ -118,7 +121,7 @@ def build(hand="needle") -> str:
 <compiler angle="radian" inertiafromgeom="false"/>
 <option integrator="implicitfast" timestep="0.002"/>
 <default><geom type="mesh" friction="0.6 0.005 0.0001"/><site size="0.003"/>
-<default class="arm"><geom rgba="0.96 0.45 0.12 1"/></default><default class="needle"><geom rgba="0.1 0.1 0.1 1"/></default></default>
+<default class="arm"><geom rgba="0.96 0.45 0.12 1"/></default><default class="front"><geom rgba="0.22 0.22 0.23 1"/></default><default class="needle"><geom rgba="0.1 0.1 0.1 1"/></default></default>
 <asset>{nl.join(mesh)}</asset>
 <worldbody><light pos="0.3 -1 2" dir="-0.1 0.4 -1"/><geom name="ground" type="plane" size="1 1 0.1" rgba="0.7 0.7 0.7 1"/>
 {slide}</worldbody>

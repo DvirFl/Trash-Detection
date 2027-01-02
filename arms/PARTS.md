@@ -28,6 +28,7 @@ Servos: turret 1, shoulder 2, elbow 1, wrist 1, roll 1, hand 1. The options belo
 | Steel rod, 3 mm | 2 x 82 mm | ₪10, guess |
 | Analogue Hall sensor 49E ([SS49E](https://uk.farnell.com/honeywell/ss49e/sensor-hall-effect-linear/dp/1225624) or similar) and a 5 x 2 mm magnet | 1 each | ₪15, guess |
 | **Required for the field test:** Raspberry Pi Pico board, for the needle lock | 1 | ₪35 with VAT for the [Pico W at Piitel](https://piitel.co.il/shop/raspberry-pi-pico-w/), stock not checked. The plain Pico does too |
+| Matt dark grey paint for plastic, for the parts that the tip camera sees | 1 can | ₪30, guess |
 | Emergency stop button and 10 A fuse, in the 12 V line | 1 | ₪40, guess |
 | Screws, nuts and heat-set inserts, below | | ₪100, guess |
 
@@ -39,6 +40,7 @@ Servos: turret 1, shoulder 2, elbow 1, wrist 1, roll 1, hand 1. The options belo
 | M3 x 12 cap, with washer | 1 | elbow blank's rotor |
 | M2 x 8 self-tapping | 5 | needle cover 1, camera 4 |
 | M2 x 20 self-tapping | 2 | needle hand, wide end of the cover. Measure first |
+| M3 x 8 cap, cut into the plastic | 4 | tip camera's holder, each hand |
 | M3 x 6 cap | 8 | each hand to the roll horn |
 | M3 x 8 cap | 4 | wrist yoke to horn |
 | M3 x 8 grub | 4 | pinion to the needle hand's horn |

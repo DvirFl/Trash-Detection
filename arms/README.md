@@ -29,7 +29,7 @@ python3 -m cad.aim                 # aim error
 | Rake | cans, cups, cartons, bags, and damp butts if the test allows | Two combs of spring wire close under the item |
 | Tweezer | dry and damp butts, caps, foil | Two spring steel blades with 0.5 mm of rubber at the tips, opening 30 mm |
 
-- **Needles or tweezer is open.** In the final simulation of the standard arm, the tweezer picked 97 of 100 butts at the first try, and the needles 91. That assumed a tip camera that always finds the butt. With rendered camera pictures of the drawn hands in the loop it is 84 and 72, mostly because of the aim along the butt. The simulation can't show how well needles hold in a real butt, so [the hand test](TEST_PLAN.md) compares both.
+- **Needles or tweezer is open.** In the final simulation of the standard arm, the tweezer picked 97 of 100 butts at the first try, and the needles 91. That assumed a tip camera that always finds the butt. With rendered pictures of the drawn hands from the tip camera, on 100 new butts, it is 86 and 88, so neither is clearly better. The simulation can't show how well needles hold in a real butt, so [the hand test](TEST_PLAN.md) compares both.
 - The tweezer uses the needle hand's base, slide, servo, pinion and sensor. To change one into the other, swap the front parts, which takes a few minutes. The simulated tweezer has the same 4 x 0.9 mm blades, but opens 38 mm instead of 30, and its blades are free over 50 mm instead of 46, so they are about a fifth softer.
 - The needle tips always stay 1 mm behind the guide's edges, so they never touch flat ground. Without power the servo holds them where they are. Put a cap on the hand whenever it is not working.
 - The software may push the needles out only when the foot rests on something. A small magnetic sensor on the slide measures that. Rules for the software:
@@ -80,11 +80,14 @@ The tip camera and the foot sensor stay in every version: without the camera the
 
 | Hand, height above the ground | 25 mm | 40 mm |
 |---|---|---|
-| Tweezer, open | 100%, 36 px | 100%, 53 px |
-| Needles | 60%, touching | 99%, touching |
-| Needles, lens 30 mm further out and 13 mm lower: not drawn | 99%, touching | 100%, 37 px |
+| Tweezer, open | 100%, 36 px | 100%, 55 px |
+| Needles | 59%, touching | 99%, touching |
 
-The printed parts are orange here, which is close to the colour of a filter. Paint the front of the hand matt black or dark grey. The rest stays light, because of the sun.
+The needle hand's 59 and 99% are for the worst position, a butt lying 6 mm to the side or across. Under the guide it is 96 and 100%.
+
+- **Camera angle:** it points 45 mm beyond the tips, 19 degrees from the tool axis, and can be set 5 degrees either way and locked. The software looks from 40 mm above the ground. In simulation this did best, and a longer holder that moves the lens out did worse. On the rake it points at the tips.
+- **Colour:** everything of the hand that the camera sees is matt dark grey. Orange looks like a filter, and white like cigarette paper.
+- **Every butt direction:** the needles lie along the butt and the tweezer closes across it, so the roll joint stands a quarter turn apart for the two hands. Both reach every direction with the roll between -90 and 90 degrees, and nothing collides there.
 
 ## Loads
 

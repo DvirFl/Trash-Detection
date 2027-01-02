@@ -8,7 +8,7 @@ pytest.importorskip("fcl")
 from build123d import Pos, Rot  # noqa: E402
 
 from cad import aim, check, needle as n, rake as k, tweezer as z  # noqa: E402
-from cad import joints  # noqa: E402
+from cad import hand, joints  # noqa: E402
 from cad.build import PARTS  # noqa: E402
 
 from cad.common import FRONT, HORN, SX0, SX1, SY, SZ, box, rod  # noqa: E402
@@ -82,6 +82,13 @@ def test_elbow_blank_bolts_in_like_a_servo():
     assert rotor.bounding_box().max.Z == pytest.approx(HORN)
     for pose in joints.PAIR[1:]:
         assert shared(pose * blank, joints.pair_housing(tube=25)) < 0.01
+
+
+@pytest.mark.parametrize("tilt", [-hand.TILT, 0, hand.TILT])
+def test_camera_tilts_between_its_arms(tilt):
+    target = (z.BLADE[2], 0, 0)
+    frame, board = hand.camera_frame(target, tilt=tilt), hand.camera(target, tilt=tilt)
+    assert shared(frame, z.base()) + shared(board, z.base()) + shared(board, frame) < 0.01
 
 
 def test_tweezer_opens_30_mm_and_its_pads_do_not_meet_first():

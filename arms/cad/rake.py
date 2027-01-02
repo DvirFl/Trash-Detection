@@ -95,7 +95,8 @@ def frame() -> Part:
     for x, y in SCREWS:
         f -= rod(M2_CLEAR, (PX + x, PY + y, 0), 40) + rod(5, (PX + x, PY + y, FRONT + 1.4), 9)
     f -= rod(4.0, (PX, -PY, -60), 120)                                               # M4 cut into the plastic, or a 4 mm pin
-    return f + camera_holder(TIP)
+    room = SERVO * box(SX0 - GAP, SX1 + GAP, -SY - GAP, SY + GAP, -SZ - 30, FRONT)
+    return f + (camera_holder(TIP, 0.0) - room)                # aimed at the tips
 
 
 def pivots() -> Part:

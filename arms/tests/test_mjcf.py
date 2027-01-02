@@ -40,6 +40,17 @@ def test_arm_holds_still_without_touching_itself(arm):
     assert all(abs(d.joint("fl_" + j).qpos[0] - q[j]) < 0.05 for j in JOINTS)
 
 
+def test_tip_camera_looks_past_the_tips(arm):
+    from cad import hand as H
+    _, m = arm
+    d = mujoco.MjData(m)
+    mujoco.mj_forward(m, d)
+    look = -d.camera("fl_tip").xmat.reshape(3, 3)[:, 2]
+    tool = d.body("fl_roll").xmat.reshape(3, 3)
+    tilt = np.degrees(np.arctan2(-(tool.T @ look)[2], (tool.T @ look)[0]))
+    assert tilt == pytest.approx(np.degrees(np.arctan2(H.LENS[2], 104 + H.BEYOND - H.LENS[0])), abs=0.1)
+
+
 def test_v_guide_is_open_in_the_model():
     m = mujoco.MjModel.from_xml_string(mjcf.build("needle"))
     d = mujoco.MjData(m)

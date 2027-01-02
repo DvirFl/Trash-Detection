@@ -14,7 +14,7 @@ from . import hand as H, needle as N, tweezer as Z
 from .common import *
 
 F, W, HIGH = 739.0, 960, 540                     # px: the focal length that vision and simulation use, 66 deg wide
-AIM = (Z.BLADE[2], 0.0, 0.0)                     # the lens points here
+AIM = (Z.BLADE[2] + H.BEYOND, 0.0, 0.0)          # the lens points here
 HEIGHTS = (25, 40, 60)
 LOW = {"needle": N.GUIDE, "tweezer": Z.BLADE[2]}
 
@@ -22,7 +22,7 @@ LOW = {"needle": N.GUIDE, "tweezer": Z.BLADE[2]}
 @dataclass(frozen=True)
 class View:
     lens: tuple = H.LENS
-    colour: str = ".95 .45 .12 1"
+    colour: str = ".22 .22 .23 1"
 
 
 def parts(hand: str) -> dict:

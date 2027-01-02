@@ -4,7 +4,7 @@ from pathlib import Path
 
 from build123d import export_step, export_stl
 
-from . import field as F, joints as J, needle as N, rake as R, turret as T, tweezer as Z, wrist as W
+from . import field as F, hand as H, joints as J, needle as N, rake as R, turret as T, tweezer as Z, wrist as W
 from .assembly import MAST_TOP, TUBE_F, TUBE_U
 from .common import Pos, Rot
 from .loads import ASA, FILL
@@ -36,6 +36,7 @@ ARM = {
 }
 NEEDLE = {
     "hand_base": (Z.base, 1, Rot(0, -90, 0), "camera frame"),
+    "camera_frame": (H.camera_frame, 1, Rot(0, -90, 0), "no"),
     "hand_carriage": (Z.carriage, 1, UP, "yes"),
     "pinion": (Z.pinion, 1, Rot(180, 0, 0), "no"),
     "magnet_ring": (Z.magnet_ring, 1, Rot(0, 90, 0), "no"),
