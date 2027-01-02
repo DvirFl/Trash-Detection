@@ -10,7 +10,8 @@ import numpy as np
 from download_data import FILES, NATURE, nature_path
 
 from rover_vision.taxonomy import type_of
-from rover_vision.types import BUTT, LABELS
+from rover_vision.types import BUTT
+from rover_vision.types import TRAINED as LABELS
 
 TILE = 640
 
