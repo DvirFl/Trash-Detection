@@ -21,7 +21,7 @@ from .servos import TICK, BusServos, Limits, Motor, Tripped
 
 
 def one(bus: Bus, servo: int, reach: float = np.radians(120)) -> BusServos:
-    return BusServos(bus, [Motor(servo, 0)], Limits(np.array([-reach]), np.array([reach])))
+    return BusServos(bus, [Motor(servo, 0)], Limits(np.array([-reach]), np.array([reach]), speed=.6))
 
 
 def hold(s: BusServos, seconds: float, out: str | None, every: float = .2) -> None:

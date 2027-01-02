@@ -115,19 +115,27 @@ A controller that corrects the joints until they arrive is a must, and lowering 
 | Module | Purpose |
 |---|---|
 | `bus.py`, `servos.py`, `fake.py`, `bench.py` | ST3215 bus; limits on load, heat, speed and angle; fake servos; bench tests |
-| `follow.py` | moves the joints and corrects them until they arrive |
+| `follow.py` | moves the joints without stopping at corners, and corrects them until they arrive |
 | `pick.py` | approach, aim at 25 mm, go down until the foot feels the ground, grab, lift, check, drop, retry up to 3 times |
 | `hand.py` | tweezer, needles, foot sensor, and the lock that lets the needles out only when the foot is pressed |
 | `pico/` | the same lock for a separate board, which pulls the needles in if the main computer goes silent |
 
-50 butts on paving stones, same arm errors as above, play closed (`ROVER_ARM=field python -m garbage_sim.real_run`, rows in `results/real_arm_code.jsonl`). First try / within 3 tries:
+100 butts on paving stones that no setting was tuned on, same arm errors as above, play closed (`ROVER_ARM=field python -m garbage_sim.real_run`, rows in `results/real_arm_code.jsonl`):
 
-| Arm | Tweezer | Needles |
-|---|---|---|
-| Field arm | 49 / 50 | 38 / 45 |
-| Without cords, one elbow servo | 50 / 50 | 40 / 47 |
+| Arm, hand | First try | Within 3 tries | Time per butt |
+|---|---|---|---|
+| Field arm, tweezer | 97 | 98 | 9.2 s |
+| Without cords, one elbow servo, tweezer | 98 | 100 | 9.5 s |
+| Field arm, needles | 94 | 97 | 9.5 s |
+| Without cords, one elbow servo, needles | 95 | 99 | 9.6 s |
 
-A pick takes about 27 s. Speed has not been tuned. The settings were tuned on these 50 butts. On 50 new ones the cheaper arm got 49 / 49 with the tweezer and 35 / 46 with the needles.
+The first version took about 27 s from the parked pose and back, and picked 97 / 100 (tweezer) and 94 / 99 (needles) of the same butts with the cheaper arm. The time is now from in front of the tin and back to it, as between two butts. Where a first-try pick spends it, cheaper arm with tweezer: 1.7 s there, 2.1 s aiming, 1.1 s down, 0.5 s closing, 0.4 s lift and check, 2.6 s to the tin, 0.3 s opening, 0.7 s back.
+
+- Joints turn at up to 1.2 rad/s, a quarter of the servo's no-load speed. Load stays below 35% of stall except for moments under 0.05 s.
+- The code leads each target by the servo's lag, a guess of 0.1 s. With a true lag of 0.05 or 0.15 s, an earlier version still picked 38 and 37 of 40 at the first try. Measure it on the first servo.
+- The arm settles 14 mm above the ground before it touches down. Without that, the elbow crosses its dead band on the way down and the tip drifts 5 to 10 mm.
+- Not counted: driving, and the time the camera program needs for a picture.
+- The tweezer needs no Pico. Only the needles do.
 
 Not done: `pico/main.py` has never run on a board and refuses to start until the foot table and needle positions are measured. The circuit that joins its UART to the one-wire servo bus is not drawn. In the simulation the camera sees the butt's true place with a small error; vision's picker is not connected yet.
 

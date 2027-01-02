@@ -18,6 +18,9 @@ from .real_arm import Effects, RealPicker, soften
 from .rover import design, ik
 
 
+AHEAD = np.array([.12, 0, .02])          # m, from the drop point over the tin to the pose in front of it
+
+
 class SimArm:
     """Servos, foot, jaw and tip camera of one simulated arm."""
 
@@ -111,12 +114,15 @@ class SimArm:
         return x + off[0], y + off[1], true + p.rng.normal(0, np.radians(3))
 
     def holds(self):
-        return self.p.holding()
+        """Is the butt between the tips? Stands in for the tip camera."""
+        p = self.p
+        return bool(np.linalg.norm(p.d.body(p.body).xpos - p.d.site(p.tool.site).xpos) < p.item.length / 2 + .005)
 
 
 def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise = Noise(), settings: Settings = Settings(), on_step=None,
-        **params) -> tuple[Report, SimArm]:
-    """fx.add_up and the fixes that control the way down are not used: that is rover_control's part."""
+        series: bool = True, **params) -> tuple[Report, SimArm]:
+    """series: start and end in front of the tin, as between two butts, instead of in the parked pose.
+    fx.add_up and the fixes that control the way down are not used: that is rover_control's part."""
     def modify(spec):
         soften(spec, fx)
         if tool == "needles":
@@ -129,9 +135,11 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
     hand = Needles(NeedleLock(jaw, sim)) if tool == "needles" else Tweezer(jaw)
     tips = np.array(design.drop(sim.arm, p.bin))
     over = ik.solve(sim.arm, tips, tool=p.tool.gripper)
-    raised = p._transit(over[p.names[0]])
+    front = ik.solve(sim.arm, tips + AHEAD, tool=p.tool.gripper)          # clear of the tin's front wall
     pose = lambda d: np.array([d[n] for n in p.names])  # noqa: E731
-    arm = Arm(Follower(sim, sim.wait), sim, hand, sim, sim.aim, sim.holds, [pose(raised), pose(over)], p.q.copy())
+    arm = Arm(Follower(sim, sim.wait), sim, hand, sim, sim.aim, sim.holds, [pose(front), pose(over)], None if series else p.q.copy())
+    if series:
+        arm.follow.go(arm.drop[0])
     at, yaw = sim.spot()
     at = at + p.calib + p.rng.normal(0, noise.xy, 2)
     return pick(arm, *at, yaw + p.rng.normal(0, noise.yaw), settings), sim
@@ -141,14 +149,14 @@ def _case(a):
     from . import budget
     tool, arm, seed = a
     r, sim = run(seed, "pavers", budget.CASES[arm], tool, budget.MAST)
-    return dict(tool=tool, arm=arm, seed=seed, binned=bool(sim.p.in_bin()), time=round(float(sim.p.d.time), 1), **vars(r))
+    return dict(tool=tool, arm=arm, seed=seed, binned=bool(sim.p.in_bin()), time=round(sum(r.seconds.values()), 1), **(vars(r) | dict(seconds={k: round(v, 2) for k, v in r.seconds.items()})))
 
 
-def main(n=50, out="results/real_arm_code.jsonl"):
+def main(n=100, first=3000, out="results/real_arm_code.jsonl"):
     """The real arm's code on n butts, with both tools, on the full and the cheaper arm."""
     import json
     from concurrent.futures import ProcessPoolExecutor
-    todo = [(t, c, k) for t in ("tweezer", "needles") for c in ("field arm", "no cords, one elbow") for k in range(n)]
+    todo = [(t, c, k) for t in ("tweezer", "needles") for c in ("field arm", "no cords, one elbow") for k in range(first, first + n)]
     with ProcessPoolExecutor() as pool:
         rows = list(pool.map(_case, todo))
     with open(out, "w") as f:
@@ -156,7 +164,7 @@ def main(n=50, out="results/real_arm_code.jsonl"):
     for t, c, _ in todo[::n]:
         x = [r for r in rows if (r["tool"], r["arm"]) == (t, c)]
         print(f"{t}, {c}: first try {sum(r['binned'] and r['tries'] == 1 for r in x)}, within 3 {sum(r['binned'] for r in x)} of {n}, "
-              f"wrong reports {sum(r['binned'] != r['picked'] for r in x)}, median {np.median([r['time'] for r in x]):.0f} s")
+              f"wrong reports {sum(r['binned'] != r['picked'] for r in x)}, mean {np.mean([r['time'] for r in x]):.1f} s")
 
 
 if __name__ == "__main__":

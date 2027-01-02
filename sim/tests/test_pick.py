@@ -141,10 +141,25 @@ def test_rules_on_the_safety_board():
     assert k.step(1005, 5, "out") and not k.step(1006, 5, "in")
 
 
+def test_default_speeds_stay_within_the_servo_limit():
+    """Else BusServos cuts the targets short, and the arm is not where the sequence thinks it is."""
+    w, rates = World("tweezer"), []
+    w.servos.limits = Limits(np.full(5, -1.5), np.full(5, 1.5))
+    write = w.servos.write
+
+    def spy(q):
+        write(q)
+        rates.append(np.abs(w.servos.target - q).max())
+    w.servos.write = spy
+    assert pick(w.arm, .3, .05, 0).picked
+    assert max(rates[1:]) < 1e-9                                        # no time has passed before the first
+
+
 @pytest.mark.parametrize("tool", ["tweezer", "needles"])
 def test_same_code_picks_butts_in_physics(tool):
     done = []
     for k in range(3):
         r, sim = real_run.run(k, "sidewalk", field_arm(), tool, NOISE)
         done.append(r.picked and sim.p.in_bin())
+        assert sum(r.seconds.values()) < 12 * r.tries
     assert sum(done) >= 2

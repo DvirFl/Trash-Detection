@@ -40,7 +40,7 @@ class Motor:
 class Limits:
     low: np.ndarray                      # rad, per joint
     high: np.ndarray
-    speed: float = .6                    # rad/s, for the targets
+    speed: float = 2.5                   # rad/s, for the targets. Above Settings.speed, because Follower leads the servo's lag
     load: float = .35                    # share of the stall torque: 10 of 30 kg.cm is the ST3215's rating
     load_time: float = .5                # s above `load` before it counts
     temperature: int = 65                # deg C, from arms/TEST_PLAN.md
@@ -82,7 +82,7 @@ class BusServos:
             raise ValueError(f"bad joint target {q}")
         if (q < self.limits.low).any() or (q > self.limits.high).any():
             raise ValueError(f"outside the joint limits: {np.degrees(q).round(1)} deg")
-        most = self.limits.speed * min(now - self.wrote, .1)      # after a pause the target must not jump
+        most = self.limits.speed * min(now - self.wrote, .04)      # after a pause the target must not jump
         self.target, self.wrote = self.target + np.clip(q - self.target, -most, most), now
         self._send()
 

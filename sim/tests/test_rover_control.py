@@ -52,11 +52,11 @@ def test_a_pair_pushes_against_itself():
 
 
 def test_speed_is_limited_also_after_a_pause():
-    c, _, s = arm()
+    c, _, s = arm(speed=.6)
     s.start()
     c.t += 60
     s.write([1.0, 0])
-    assert s.target[0] <= .6 * .1 + 1e-9
+    assert s.target[0] <= .6 * .04 + 1e-9
 
 
 @pytest.mark.parametrize("bad", [[2.0, 0], [np.nan, 0], [0.0]])

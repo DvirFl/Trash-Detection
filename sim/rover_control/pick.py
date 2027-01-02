@@ -28,21 +28,31 @@ class Arm:
     aim: Callable[[float, float, float], tuple | None]    # commanded x, y, yaw at aiming height -> better ones, or None: not seen
     holds: Callable[[], bool | None]                      # does the tip camera see a butt in the hand? None: can't tell
     drop: list                                            # joint poses: on the way, then over the tin
-    home: np.ndarray
+    home: np.ndarray | None = None                        # None: stay at drop[0], ready for the next butt
 
 
 @dataclass(frozen=True)
 class Settings:
-    above: float = .10                   # m, height of the way to and from the butt
+    above: float = .06                   # m, height of the way to and from the butt
+    lift: float = .05                    # m, where to check that the hand holds something
     aim_at: float = .025                 # m, where the tip camera looks
     aims: int = 5                        # looks at most
-    close: float = .002                  # m, good enough
-    speed: float = .6                    # rad/s, mean of the fastest joint
-    down: float = .04                    # m/s
+    close: float = .0015                 # m, good enough
+    still: float = np.radians(.5)        # most movement in 0.1 s while the camera looks
+    trust: float = .004                  # m: after a smaller correction, go down without another look
+    speed: float = 1.2                   # rad/s, limit of every joint. BusServos must allow it
+    hurry: float = 6.0                   # rad/s2
+    gentle: float = 3.0                  # rad/s2, while it carries something
+    down: float = .08                    # m/s
+    pause: float = .014                  # m: settle here before touching. On the way down the elbow crosses its dead band, 5-10 mm at the tip
+    firm: float = .2                     # Follower's gain on the way down
+    feel: float = .02                    # m/s, where the ground is expected
+    up: float = .15                      # m/s
     deepest: float = -.020               # m: below the expected ground, the search for the ground ends
     touch: float = .002                  # m of slide travel that counts as on the ground
     press: float = .003                  # m of travel to stand on while grabbing. More than NeedleLock.pressed
-    grab_time: float = .6                # s
+    grab_time: float = .5                # s
+    open_time: float = .3                # s
     tries: int = 3
     turns: tuple = (0., np.pi / 9, -np.pi / 9)           # heading added in each try
 
@@ -53,6 +63,7 @@ class Report:
     tries: int = 0
     reasons: list[str] = field(default_factory=list)      # why each try failed
     stopped: str = ""                                     # not empty: a limit or the needle lock stopped the arm
+    seconds: dict[str, float] = field(default_factory=dict)        # in each phase, all tries together
 
 
 class Failed(Exception):
@@ -65,7 +76,8 @@ class Lost(Exception):
 
 def pick(arm: Arm, x: float, y: float, yaw: float, set: Settings = Settings()) -> Report:
     """x, y, yaw: where the body camera saw the butt."""
-    out = Report()
+    out = Report(seconds=arm.follow.spent)
+    arm.follow.spent.clear()
     try:
         for turn in set.turns[:set.tries]:
             out.tries += 1
@@ -79,7 +91,9 @@ def pick(arm: Arm, x: float, y: float, yaw: float, set: Settings = Settings()) -
             except Failed as e:
                 out.reasons.append(str(e))
                 _retreat(arm, set)
-        arm.follow.go(arm.home, set.speed)
+        arm.follow.phase = "home"
+        if arm.home is not None:
+            arm.follow.go(arm.home, speed=set.speed, hurry=set.hurry)
     except (Tripped, Locked) as e:
         out.stopped = str(e)
         arm.hand.safe()                                   # needles in first, then hold still
@@ -100,55 +114,79 @@ def _solve(arm: Arm, *at) -> np.ndarray:
 
 def _try(arm: Arm, x, y, yaw, turn, set: Settings) -> None:
     f = arm.follow
-    f.go(_solve(arm, x, y, set.above, yaw), set.speed)
+    f.phase = "go there"
     arm.hand.ready()                                      # needles: in, and the foot sensor must read "up"
-    _line(arm, x, y, yaw, set.above, set.aim_at, 3 * set.down, set)
+    f.go(_solve(arm, x, y, set.above, yaw), _solve(arm, x, y, set.aim_at, yaw), speed=set.speed, hurry=set.hurry)
+    f.phase = "aim"
     x, y, yaw = _aim(arm, x, y, yaw, turn, set)
+    f.phase = "feel for the ground"
     height = _down(arm, x, y, yaw, set)
+    f.phase = "grab"
     arm.hand.grab()
     f.hold(set.grab_time, freeze=True)
-    _line(arm, x, y, yaw, height, set.above, 3 * set.down, set)
+    f.phase = "lift"
+    _line(arm, x, y, yaw, height, set.lift, set.up, set)
     if arm.holds() is False:
         raise Failed("nothing in the hand")
-    for q in arm.drop:
-        f.go(q, set.speed)
-    f.arrive()
+    f.phase = "carry"
+    f.go(_solve(arm, x, y, set.above, yaw), *arm.drop, speed=set.speed, hurry=set.gentle)
+    f.arrive(within=np.radians(3), still=np.radians(1), most=1.0)
     lost = arm.holds() is False
+    f.phase = "let go"
     arm.hand.let_go()
-    f.hold(set.grab_time)
-    for q in arm.drop[-2::-1]:
-        f.go(q, set.speed)
+    f.hold(set.open_time)
+    f.phase = "home"
+    f.go(*arm.drop[-2::-1], speed=set.speed, hurry=set.hurry)
     if lost:
         raise Lost("butt lost on the way to the tin")
 
 
 def _aim(arm: Arm, x, y, yaw, turn, set: Settings):
+    """Look, correct, and look again until the correction is small enough to trust. The arm need not have arrived for a look, only be
+    slow: the joint readings tell how far it still has to go."""
+    f = arm.follow
     for _ in range(set.aims):
-        arm.follow.arrive()
+        f.arrive(within=np.radians(4), still=set.still)
         better = arm.aim(x, y, yaw)
         if better is None:
             raise Failed("butt not seen from above")
         bx, by, byaw = better
+        dx, dy, dyaw = _ahead(arm, x, y, yaw, set.aim_at)
+        bx, by, byaw = bx - dx, by - dy, byaw - dyaw
         byaw = yaw + (byaw + turn - yaw + np.pi / 2) % np.pi - np.pi / 2      # the butt looks the same after half a turn
-        if np.hypot(bx - x, by - y) < set.close:
-            return x, y, yaw
-        x, y, yaw = bx, by, byaw
-        arm.follow.go(_solve(arm, x, y, set.aim_at, yaw), set.speed / 2)
-    arm.follow.arrive()
+        step = np.hypot(bx - x, by - y)
+        if step > set.close:
+            x, y, yaw = bx, by, byaw
+            f.go(_solve(arm, x, y, set.aim_at, yaw), speed=set.speed, hurry=set.hurry)
+        if step < set.trust:
+            break
+    f.arrive()
     return x, y, yaw
+
+
+def _ahead(arm: Arm, x, y, yaw, height) -> np.ndarray:
+    """x, y, yaw still to go from where the joints are now, to first order."""
+    at, d = np.array([x, y, yaw]), .005
+    q = _solve(arm, x, y, height, yaw)
+    slope = np.array([(_solve(arm, *(at + s)[:2], height, at[2] + s[2]) - q) / d for s in np.eye(3) * d]).T
+    lift = (_solve(arm, x, y, height + d, yaw) - q) / d
+    return np.linalg.lstsq(np.column_stack([slope, lift]), q - arm.follow.seen, rcond=None)[0][:3]
 
 
 def _down(arm: Arm, x, y, yaw, set: Settings) -> float:
     """Straight down until the foot stands on the ground. Nothing moves sideways after the first touch."""
     f, h = arm.follow, set.aim_at
+    _line(arm, x, y, yaw, h, set.pause, set.down, set)
+    f.arrive(most=.6)
+    h = set.pause
     while not (t := arm.foot.travel()) >= set.press:
         if np.isnan(t):
             raise Locked("the foot sensor gives no reading")
         if h <= set.deepest:
             raise Failed("no ground felt")
         touching = t >= set.touch
-        h -= (set.down / 4 if h < .005 or touching else set.down) * f.dt       # slowly where the ground is expected
-        f.step(_solve(arm, x, y, h, yaw), freeze=touching)
+        h -= (set.feel if h < .005 or touching else set.down) * f.dt       # slowly where the ground is expected
+        f.step(_solve(arm, x, y, h, yaw), freeze=touching, gain=set.firm)
     return h
 
 
@@ -160,6 +198,7 @@ def _line(arm: Arm, x, y, yaw, start, end, speed, set: Settings) -> None:
 
 def _retreat(arm: Arm, set: Settings) -> None:
     """Needles in, then up and away."""
+    arm.follow.phase = "retreat"
     arm.hand.safe()
     arm.follow.hold(.3, freeze=True)
-    arm.follow.go(arm.drop[0], set.speed)
+    arm.follow.go(arm.drop[0], speed=set.speed, hurry=set.hurry)
