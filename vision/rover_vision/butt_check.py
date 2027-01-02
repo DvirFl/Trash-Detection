@@ -1,7 +1,8 @@
 """Is it a butt? Looks at what the tip camera's outline holds, just before the grab.
 
 The model is two small networks that vote, trained by scripts/train_check.py on real photos. It answers with a number: above `Limits.yes`
-it is a butt, below `Limits.no` it is not, and in between the arm should look again from the other side and pass the first number on as `before`.
+it is a butt, below `Limits.no` it is not. By default both are the same, so one look decides. With `TWO_LOOKS` there is a gap between them, in which
+the arm should look again from the other side and pass the first number on as `before`. In the simulation that took 7 s and hardly helped.
 """
 from __future__ import annotations
 
@@ -25,15 +26,18 @@ class Answer(StrEnum):
 
 @dataclass(frozen=True)
 class Limits:
-    """From cross-validation on the training photos: 3, 5 and 10 % of real butts score below them."""
+    """From cross-validation on the training photos: 3 % of real butts score below -2.73, 5 % below -2.15 and 10 % below -0.90."""
     no: float = -2.73
     both: float = -2.15                  # for the mean of two looks
-    yes: float = -0.90
+    yes: float = -2.73
 
     def answer(self, score: float, before: float | None = None) -> Answer:
         if before is not None:
             return Answer.YES if (score + before) / 2 > self.both else Answer.NO
         return Answer.YES if score > self.yes else Answer.NO if score < self.no else Answer.UNSURE
+
+
+TWO_LOOKS = Limits(yes=-0.90)
 
 
 def chip(image, centre, yaw: float, mm: float, hand=None) -> np.ndarray:
