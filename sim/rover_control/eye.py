@@ -13,7 +13,7 @@ import numpy as np
 from .follow import Follower
 from .pick import Settings
 
-LOOK, SEARCH = .060, .020      # m: look height and how far off the butt may be; best of 25 to 80 mm and 15 to 25 mm in rendered pictures
+LOOK, SEARCH = .040, .020      # m: look height and how far off the butt may be; best of 25 to 80 mm and 15 to 25 mm in rendered pictures
 
 
 def looking(settings: Settings, height: float = LOOK) -> Settings:

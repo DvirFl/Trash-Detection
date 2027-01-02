@@ -158,7 +158,7 @@ def run(seed: int, scene: str, fx: Effects, tool: str = "tweezer", noise: Noise 
     arm = Arm(Follower(sim, sim.wait), sim, hand, sim, sim.aim, sim.holds, [pose(front), pose(over)], None if series else p.q.copy())
     if rendered:
         camera = tip_camera.TipCamera(sim, mount)
-        sim.eye = TipEye(mount.nominal(), sim, camera.take, arm.follow, clock=lambda: p.d.time, height=settings.aim_at, **(eye or {}))
+        sim.eye = TipEye(mount.nominal(tool == "needles"), sim, camera.take, arm.follow, clock=lambda: p.d.time, height=settings.aim_at, **(eye or {}))
         if on_eye:
             on_eye(sim.eye)
         arm.aim, arm.by_joints = sim.eye.aim, True

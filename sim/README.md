@@ -48,24 +48,35 @@ The vision thread's picker finds the butt in rendered pictures, the real arm's c
 <!-- table camera_loop -->
 | Hand | Ground | First try | Within 3 | Butts | Mean time |
 | --- | --- | --- | --- | --- | --- |
-| tweezer | paving stones | 39 | 42 | 50 | 11.8 s |
-| tweezer | flat concrete | 45 | 46 | 50 | 10.9 s |
-| needles | paving stones | 30 | 38 | 50 | 15.2 s |
-| needles | flat concrete | 42 | 45 | 50 | 12.4 s |
+| tweezer | paving stones | 42 | 45 | 50 | 11.2 s |
+| tweezer | flat concrete | 44 | 46 | 50 | 10.7 s |
+| needles | paving stones | 44 | 48 | 50 | 11.0 s |
+| needles | flat concrete | 44 | 47 | 50 | 10.5 s |
 
-Made with: model printed arm, arms 3c91246cce, look 0.06, search 0.02, code 8b5723ede3, seeds 7000 to 7049.
+Made with: model printed arm, arms 3c91246cce, look 0.04, search 0.02, code 860d1a6d0a, seeds 7000 to 7049.
 <!-- end -->
 
 ```bash
 export PYTHONPATH=../vision ROVER_HANDS_DIR=.../models      # rover_vision with pick.py, and the folder with field_arm_tweezer.xml and field_arm_needle.xml
-python -m garbage_sim.camera_loop --hand tweezer needles --look 0.06 -n 40 --misses out_dir
+python -m garbage_sim.camera_loop --hand tweezer needles --look 0.04 -n 40 --misses out_dir
 ```
 
-`--look`, `--search` and `--lens` set the look height, the search radius and the camera's place. Tune on `--first 6000`, and test only the final choice on `--first 7000`.
+`--look`, `--search`, `--lens` and `--ahead` set the look height, the search radius, the camera's place and where it points. Tune on `--first 6000`, and test only the final choice on `--first 7000`.
 
-- **Look height and search:** of 25, 35, 45, 60 and 80 mm, 60 mm was best on tuning butts in total (tweezer 55 of 64, needles 39 of 48), though the needles on flat concrete did slightly better at 45 mm. Of 15, 20 and 25 mm, a 20 mm search was best. Neighbouring settings differ by only a few butts.
-- **What still goes wrong:** mostly the butt is seen but its filter is placed wrongly along the butt. On 64 tuning butts, correcting only that raised the first tries from 56 to 60 (tweezer) and from 54 to 58 (needles). Correcting the height of the ground did not help.
-- The camera sits where the arm's drawing puts it, and the drawn hand is in the picture. Light, butts and ground are still simple models, so a real camera may do better or worse. Nothing has run on a real arm.
+- **Camera place:** the lens stays where it is drawn (45 mm off the tool, 87 mm above the tips), but points 50 mm beyond the tips, so 18 instead of 27 degrees from the tool. Aimed at the tips, the butt lies near the picture's lower edge. First tries on 64 tuning butts per hand, hand painted dark grey:
+
+  | Lens | Points at | Look from | Tweezer | Needles |
+  |---|---|---|---|---|
+  | as drawn | the tips | 40 mm | 52 | 53 |
+  | as drawn | the tips | 60 mm | 56 | 46 |
+  | **as drawn** | **50 mm beyond** | **40 mm** | **56** | **54** |
+  | as drawn | 50 mm beyond | 60 mm | 57 | 48 |
+  | 30 mm further out, 13 mm lower | 50 mm beyond | 40 mm | 49 | 45 |
+  | 30 mm further out, 13 mm lower | 50 mm beyond | 60 mm | 55 | 44 |
+
+- **The needle hand sits a quarter turn from the tweezer on the roll joint,** because its needles stab along the butt and the jaws grip across it. So its lens looks at the butt from the side. An earlier version had this wrong.
+- **What still goes wrong with the tweezer:** mostly the butt is seen but the picker's aim along it is off. On 64 tuning butts (an earlier setting), correcting only that raised the first tries from 56 to 60. Correcting the height of the ground did not help.
+- Light, butts and ground are still simple models, so a real camera may do better or worse. Nothing has run on a real arm.
 
 ## Single pickups with an ideal arm (arms v1.1)
 
