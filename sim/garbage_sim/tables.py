@@ -105,7 +105,26 @@ def camera_loop() -> str:
         ", ".join(f"{k} {v.pop()}" for k, v in made.items()) + f", seeds {seeds[0]} to {seeds[-1]}."
 
 
-TABLES = {"camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
+def trash() -> str:
+    """The rake on general trash."""
+    rows, out = load("trash"), []
+    joints, rated = ("turret", "shoulder", "elbow", "wrist", "roll"), np.array([.98, 1.96, 1.96, .98, .98])
+    made = {k: {str(r[k]) for r in rows} for k in ("model", "arms", "code")}
+    if any(len(v) > 1 for v in made.values()):
+        raise ValueError(f"rows made with different settings: {made}")
+    for k, g in dict.fromkeys((r["kind"], r["ground"]) for r in rows):
+        x = [r for r in rows if (r["kind"], r["ground"]) == (k, g)]
+        peak = 100 * np.max([r["peak"] for r in x], axis=0) / rated
+        out.append([k, {"pavers": "paving stones", "sidewalk": "flat concrete"}[g], sum(r["picked"] and r["tries"] == 1 for r in x),
+                    sum(r["picked"] for r in x), len(x), f"{np.mean([r['time'] for r in x]):.1f} s", *(f"{p:.0f}%" for p in peak)])
+    mean = 100 * np.mean([r["mean"] for r in rows], axis=0) / rated
+    seeds = sorted({r["seed"] for r in rows})
+    return table(["Item", "Ground", "First try", "Within 3", "Items", "Mean time", *(f"Peak, {j}" for j in joints)], out) + \
+        "\n\nMean load over a pick: " + ", ".join(f"{j} {m:.0f}%" for j, m in zip(joints, mean)) + ". Made with: " + \
+        ", ".join(f"{k} {v.pop()}" for k, v in made.items()) + f", seeds {seeds[0]} to {seeds[-1]}."
+
+
+TABLES = {"trash": trash, "camera_loop": camera_loop, "more_picks": more_picks, "pick_code": pick_code, "needles": needles, "arm_errors": arm_errors, "cheaper_arm": cheaper_arm}
 
 
 def fill(text: str) -> str:
